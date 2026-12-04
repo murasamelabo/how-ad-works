@@ -1,0 +1,13 @@
+{
+  "name": "how-ad-works",
+  "private": true,
+  "type": "module",
+  "description": "Figure definitions and drawing tools for How the Active Directory works 2026",
+  "scripts": {
+    "render": "node tools/svgfig/render.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "1.43.0",
+    "sharp": "0.35.4"
+  }
+}
