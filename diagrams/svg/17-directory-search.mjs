@@ -309,10 +309,10 @@ export const figures = [
       { name: '認証の失敗', detail: 'TLS やバインドで\n失敗した', icon: 'key-round' }] }] }],
     footer: '0件をそのまま削除や停止に結び付けない：権限の問題や一時的な障害でも0件になり、実在するアカウントを誤って処理するおそれがある', footerStrong: true },
 
-  { id: '17-directory-search-29', title: '候補の選択で変わる訪問件数', message: '1件だけを返す検索でも、インデックスの有無で、DC が調べる候補の数が変わる',
+  { id: '17-directory-search-29', title: '候補の選択で変わるアクセスしたエントリ数', message: '1件だけを返す検索でも、インデックスの有無で、DC が調べる候補の数が変わる',
     blocks: [{ type: 'topology', gap: 60, groups: [
-      { id: 'r1', title: '(sAMAccountName=aoi)：インデックスで直接たどる', icon: 'zap', nodes: [n('a1', '訪問 1件', 'idx_sAMAccountName で\n候補を選ぶ', undefined, 'ok'), n('a2', 'フィルターと ACL', '1件を評価する'), n('a3', '返却 1件', '参照したページ 32')] },
-      { id: 'r2', title: '(department=Engineering)：インデックスがなく範囲内を順にたどる', icon: 'list', nodes: [n('b1', '訪問 5,655件', 'DNT_index で\n範囲内を順にたどる', undefined, 'warn'), n('b2', 'フィルターと ACL', '5,655件を評価する'), n('b3', '返却 1件', '参照したページ 50,054')] }
+      { id: 'r1', title: '(sAMAccountName=aoi)：インデックスで直接たどる', icon: 'zap', nodes: [n('a1', 'アクセス 1件', 'idx_sAMAccountName で\n候補を選ぶ', undefined, 'ok'), n('a2', 'フィルターと ACL', '1件を評価する'), n('a3', '返却 1件', '参照したページ 32')] },
+      { id: 'r2', title: '(department=Engineering)：インデックスがなく範囲内を順にたどる', icon: 'list', nodes: [n('b1', 'アクセス 5,655件', 'DNT_index で\n範囲内を順にたどる', undefined, 'warn'), n('b2', 'フィルターと ACL', '5,655件を評価する'), n('b3', '返却 1件', '参照したページ 50,054')] }
     ], links: [{ from: 'a1', to: 'a2', label: '候補' }, { from: 'a2', to: 'a3', label: '一致' }, { from: 'b1', to: 'b2', label: '候補' }, { from: 'b2', to: 'b3', label: '一致' }] }],
     footer: '数は画面17-17の例である' },
 

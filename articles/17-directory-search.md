@@ -14,7 +14,7 @@
 - [AD DS](../GLOSSARY.md#term-ad-ds) の検索は標準の [LDAP](../GLOSSARY.md#term-ldap) v3 に従い、大規模な分散ディレクトリでの[アクセス制御リスト](../GLOSSARY.md#term-acl)（ACL）の評価・件数上限の保護・差分同期に向けてクエリポリシーと拡張制御を備えています。
 - LDAP 検索の結果は、どの[ドメインコントローラー](../GLOSSARY.md#term-dc)（DC）に接続し、どこを起点にどの範囲を検索するかで変わります。同じ検索条件でも、接続先や起点を変えると結果が異なることがあります。
 - 多数のオブジェクトを複数回に分けて受け取るのが[ページング](../GLOSSARY.md#term-ldap-paging)で、1つの属性にある多数の値を分けて読むのが[範囲取得](../GLOSSARY.md#term-range-retrieval)（range retrieval）です。どちらも、データベースのページサイズとは関係がありません。
-- 検索で調べた（訪問した）件数と、返った件数は別です。検索条件や[インデックス](../GLOSSARY.md#term-directory-index)が前者に影響し、アクセス権は何が結果に見えるかにも関わります。
+- 検索でアクセスしたエントリ数と、返った件数は別です。検索条件や[インデックス](../GLOSSARY.md#term-directory-index)が前者に影響し、アクセス権は何が結果に見えるかにも関わります。
 
 **目次**
 
@@ -33,7 +33,7 @@
   - [2.8 アクセス制御と見える範囲](#ch17-search-visibility)
   - [2.9 ページングと range retrieval](#ch17-paging-and-range)
   - [2.10 検索を使うアプリケーションの設計](#ch17-application-design)
-  - [2.11 候補の選択と訪問件数](#ch17-search-plans-ac97b93)
+  - [2.11 候補の選択とアクセスしたエントリ数](#ch17-search-plans-ac97b93)
   - [2.12 状態の確認に使う値とコマンド](#ch17-observations)
 - [3. 詳細：検索を支える内部構造・検索計画・クエリポリシー](#ch17-details)
   - [3.1 DC の中で検索を処理する層](#ch17-search-workflow-c31690a)
@@ -49,7 +49,7 @@
   - [4.3 スコープによる検索範囲の違いを確認する](#ch17-observe-search-messages)
   - [4.4 フィルターと ANR の一致条件を確認する](#ch17-observe-filter-evaluation)
   - [4.5 検索の起点によるリフェラルの違いを確認する](#ch17-observe-referrals)
-  - [4.6 訪問件数と使われたインデックスを確認する](#ch17-observe-search-plans)
+  - [4.6 アクセスしたエントリ数と使われたインデックスを確認する](#ch17-observe-search-plans)
   - [4.7 LDAP ポリシーの設定値と検索の打ち切りを確認する](#ch17-observe-query-limits)
   - [4.8 大きなグループの属性値の取得範囲を確認する](#ch17-observe-paging-and-range)
   - [4.9 LDAP の制御による検索結果の違いを確認する](#ch17-observe-search-controls)
@@ -110,7 +110,7 @@ AD DS の検索は、標準 LDAP v3 に基づき、各 DC が自分の持つ NC 
 | 複雑な条件評価と認証済み接続の確立 | 構文や型に応じた正確な一致判定と、安全なバインド・接続再利用を両立すること | フィルターの評価・`objectCategory`・ANR、接続とバインド（[2.4節](#ch17-filter-evaluation)、[2.5節](#ch17-connection-bind)） |
 | 分散した NC・複数ドメイン・リンク属性の横断 | 保持しない NC への検索を適切に誘導し、GC 部分レプリカとリンク属性の境界を保つこと | リフェラルと `crossRef`、GC 検索とリンク属性（[2.6節](#ch17-referrals)、[2.7節](#ch17-gc-and-links)） |
 | 権限に応じた可視性の制御 | 検索結果のオブジェクトと属性を主体の権限と暗号化状態に応じて絞り込むこと | ACL 判定、機密属性とセキュリティ記述子の取得制御（[2.8節](#ch17-search-visibility)） |
-| 上限を超える大量取得と負荷の抑止 | クエリポリシーの範囲で全件を漏れなく取得し、訪問件数を抑えた安全なアプリ設計を行うこと | ページングと範囲取得、差分同期と完全性確認、候補選択と訪問件数（[2.9節](#ch17-paging-and-range)〜[2.11節](#ch17-search-plans-ac97b93)） |
+| 上限を超える大量取得と負荷の抑止 | クエリポリシーの範囲で全件を漏れなく取得し、アクセスするエントリ数を抑えた安全なアプリ設計を行うこと | ページングと範囲取得、差分同期と完全性確認、候補選択とアクセスしたエントリ数（[2.9節](#ch17-paging-and-range)〜[2.11節](#ch17-search-plans-ac97b93)） |
 
 <a id="ch17-overview-9cd48fd" name="ch17-overview-9cd48fd"></a>
 
@@ -1455,27 +1455,27 @@ $conn.Dispose()
 
 <a id="ch17-search-plans-ac97b93" name="ch17-search-plans-ac97b93"></a>
 
-### 2.11 候補の選択と訪問件数
+### 2.11 候補の選択とアクセスしたエントリ数
 
-サーバーが候補として調べた（訪問した）オブジェクトの件数と、そのうち返した件数が、検索の効率を表します。サーバーは、基本 DN とスコープで範囲を決め、使えるインデックスで候補を選び、候補ごとにフィルターとアクセス制御を評価してから、要求された属性を読み出します。フィルターに複数の条件があれば、サーバーはそれぞれに使えるインデックスを調べ、候補が最も少なくなりそうなものを選びます[[33]](#ch17-ref-33)。インデックスで候補を数件に絞れれば訪問は少なく済みますが、どの条件にもインデックスが使えなければ、範囲内のオブジェクトを順に調べることになります。ただし、インデックスのある属性を条件に1つ含めれば必ず速くなるわけではありません。その属性の値で候補がどれだけ絞れるか（選択性）、AND・OR・NOT の組み方、返す属性の量、多値属性の値の数、サーバーの負荷によって、訪問する件数も読むデータの量も変わります。同じ1件を返す2つの検索で、サーバーが訪問する候補件数がどれほど違うかを[図17-38](#figure-17-directory-search-29)で比べます。
+サーバーが候補としてアクセスしたエントリの数（Entries Visited）と、そのうち返した件数が、検索の効率を表します。サーバーは、基本 DN とスコープで範囲を決め、使えるインデックスで候補を選び、候補ごとにフィルターとアクセス制御を評価してから、要求された属性を読み出します。フィルターに複数の条件があれば、サーバーはそれぞれに使えるインデックスを調べ、候補が最も少なくなりそうなものを選びます[[33]](#ch17-ref-33)。インデックスで候補を数件に絞れればアクセスするエントリは少なく済みますが、どの条件にもインデックスが使えなければ、範囲内のオブジェクトを順に調べることになります。ただし、インデックスのある属性を条件に1つ含めれば必ず速くなるわけではありません。その属性の値で候補がどれだけ絞れるか（選択性）、AND・OR・NOT の組み方、返す属性の量、多値属性の値の数、サーバーの負荷によって、アクセスするエントリの数も読むデータの量も変わります。同じ1件を返す2つの検索で、サーバーがアクセスする候補の数がどれほど違うかを[図17-38](#figure-17-directory-search-29)で比べます。
 
 <a id="figure-17-directory-search-29" name="figure-17-directory-search-29"></a>
 
-![図17-38 候補の選択で変わる訪問件数](../images/17-directory-search-29.png)
+![図17-38 候補の選択で変わるアクセスしたエントリ数](../images/17-directory-search-29.png)
 
-**図17-38**　候補の選択で変わる訪問件数
+**図17-38**　候補の選択で変わるアクセスしたエントリ数
 
-[図17-38](#figure-17-directory-search-29)では、インデックスのある `sAMAccountName` を条件にした検索では1件に直接たどり着くため訪問件数も1件で済みますが、インデックスのない `department` を条件にした検索では範囲内を順に調べるため訪問件数が5,655件に膨らみます。返される結果はいずれも同じ1件であり、この件数は[4.6.1節](#ch17-screen-verify-15-04-section)の[画面17-17](#ch17-screen-verify-15-04)の実測値に対応しています。
+[図17-38](#figure-17-directory-search-29)では、インデックスのある `sAMAccountName` を条件にした検索では1件に直接たどり着くためアクセスしたエントリ数も1件で済みますが、インデックスのない `department` を条件にした検索では範囲内を順に調べるためアクセスしたエントリ数が5,655件に膨らみます。返される結果はいずれも同じ1件であり、この件数は[4.6.1節](#ch17-screen-verify-15-04-section)の[画面17-17](#ch17-screen-verify-15-04)の実測値に対応しています。
 
 さらに詳しく：[3.2 インデックスと検索計画](#ch17-search-plans)
 
-実機で確かめる：[4.6 訪問件数と使われたインデックスを確認する](#ch17-observe-search-plans)
+実機で確かめる：[4.6 アクセスしたエントリ数と使われたインデックスを確認する](#ch17-observe-search-plans)
 
 <a id="ch17-observations" name="ch17-observations"></a>
 
 ### 2.12 状態の確認に使う値とコマンド
 
-LDAP 検索の調査では、基本 DN とスコープは検索の範囲、非ページ検索の最終結果は件数上限での打ち切り、`member;range=…` の終端は属性値の取得位置、イベント 1644 は訪問件数と使用インデックスというように、画面やログの値ごとに示す状態が異なります。主な確認対象とコマンドを次の表にまとめます。
+LDAP 検索の調査では、基本 DN とスコープは検索の範囲、非ページ検索の最終結果は件数上限での打ち切り、`member;range=…` の終端は属性値の取得位置、イベント 1644 はアクセスしたエントリ数と使用インデックスというように、画面やログの値ごとに示す状態が異なります。主な確認対象とコマンドを次の表にまとめます。
 
 | 値・状態 | 意味 | 確認方法・コマンド | 説明と実例の節 |
 | --- | --- | --- | --- |
@@ -1512,7 +1512,7 @@ DSA が扱うのは、オブジェクトの名前とグローバル一意識別�
 
 ### 3.2 インデックスと検索計画
 
-前提：[2.4 フィルターの構成と評価](#ch17-filter-evaluation)、[2.11 候補の選択と訪問件数](#ch17-search-plans-ac97b93)
+前提：[2.4 フィルターの構成と評価](#ch17-filter-evaluation)、[2.11 候補の選択とアクセスしたエントリ数](#ch17-search-plans-ac97b93)
 
 検索の対象になるレプリカが決まると、DC はその中から、フィルターに一致する候補を探します。この探し方を決めるのがインデックスです。インデックスがデータベースの中でどう格納されるかは、[第3章](03-data-store.md#ch03-indexes-and-search)で扱っています。
 
@@ -1540,9 +1540,9 @@ one-level の検索では、条件の値を持つオブジェクトが多くの�
 
 `(cn=prefix*)` と `(cn=*middle*)` は似たフィルターに見えますが、候補の選び方が大きく違います。通常のインデックスは値の順に並んでいるので、先頭の文字が決まっている前方一致なら、インデックスのその位置から必要な範囲だけを読めます。中間一致や後方一致では先頭が決まらないので、通常のインデックスでは範囲を絞れず、範囲内のオブジェクトをすべて調べることになります[[32]](#ch17-ref-32)[[33]](#ch17-ref-33)。中間一致を速くする tuple インデックスもありますが、値を多数の断片に分けて登録するので、インデックスが大きくなり、更新も遅くなります[[32]](#ch17-ref-32)。値を断片に展開する処理は、32,767 文字で止まります[[32]](#ch17-ref-32)。tuple インデックスを加える前に、検索に使う値を正規化して別の属性に持たせる、検索の範囲を OU で絞る、UI で入力の最小文字数や検索の頻度を制限する、といったアプリケーション側の工夫で済まないかを考えるほうが、DC への負担が少ないです。
 
-tuple インデックスは、3文字以上の部分文字列の断片をキーとして登録し、`*middle*` のような中間一致検索で候補に直接たどり着けるようにします[[32]](#ch17-ref-32)。MS-ADTS の `fTUPLEINDEX`（`searchFlags` のビット32）はインデックス作成を DC に求める指定であり、1文字や2文字の部分文字列では断片キーによる絞り込みは働かず、3文字以上で初めて候補の絞り込みに使われます[[32]](#ch17-ref-32)（[4.6.2節](#ch17-observe-tuple-index)）。性能を比べるときは、同じ DC、属性、検索範囲で部分文字列の長さを替え、検索統計に出る使用インデックス、訪問件数、返った件数を照合します（[4.6.2節](#ch17-observe-tuple-index)）。返った件数が違う試行では、時間だけでは文字数の影響を判断できません。
+tuple インデックスは、3文字以上の部分文字列の断片をキーとして登録し、`*middle*` のような中間一致検索で候補に直接たどり着けるようにします[[32]](#ch17-ref-32)。MS-ADTS の `fTUPLEINDEX`（`searchFlags` のビット32）はインデックス作成を DC に求める指定であり、1文字や2文字の部分文字列では断片キーによる絞り込みは働かず、3文字以上で初めて候補の絞り込みに使われます[[32]](#ch17-ref-32)（[4.6.2節](#ch17-observe-tuple-index)）。性能を比べるときは、同じ DC、属性、検索範囲で部分文字列の長さを替え、検索統計に出る使用インデックス、アクセスしたエントリ数、返った件数を照合します（[4.6.2節](#ch17-observe-tuple-index)）。返った件数が違う試行では、時間だけでは文字数の影響を判断できません。
 
-同じ長さの部分文字列でも、よく出る文字の並びなら候補が多く、まれな並びなら少ないです。tuple インデックスがあるだけで候補が少なくなるわけではなく、効果は検索する文字列が十分に特定的かどうかで決まります[[32]](#ch17-ref-32)。また、1つの属性の値から多数の断片をインデックスに登録するので、値を更新するときの負荷は通常のインデックスより大きく、データベースも大きくなります[[32]](#ch17-ref-32)。削除済みオブジェクトの検索では残る属性や使われるインデックスが有効なオブジェクトと異なる場合があるため（[3.4.9節](#ch17-search-controls-4801aa0)）、`Show Deleted` 制御を付けた検索そのものに対して検索統計やイベント 1644 を取り、訪問件数と使用インデックスを確かめてください。
+同じ長さの部分文字列でも、よく出る文字の並びなら候補が多く、まれな並びなら少ないです。tuple インデックスがあるだけで候補が少なくなるわけではなく、効果は検索する文字列が十分に特定的かどうかで決まります[[32]](#ch17-ref-32)。また、1つの属性の値から多数の断片をインデックスに登録するので、値を更新するときの負荷は通常のインデックスより大きく、データベースも大きくなります[[32]](#ch17-ref-32)。削除済みオブジェクトの検索では残る属性や使われるインデックスが有効なオブジェクトと異なる場合があるため（[3.4.9節](#ch17-search-controls-4801aa0)）、`Show Deleted` 制御を付けた検索そのものに対して検索統計やイベント 1644 を取り、アクセスしたエントリ数と使用インデックスを確かめてください。
 
 <a id="ch17-search-plans-6706c5a" name="ch17-search-plans-6706c5a"></a>
 
@@ -1599,7 +1599,7 @@ Get-ADObject -Server 'dc01' -SearchBase $sch `
 
 [画面17-8](#ch17-screen-verify-15-36)では、`msTPM-SrkPubThumbprint`（`searchFlags : 11`＝`1+2+8`）、`msFVE-VolumeGuid` と `msFVE-RecoveryGuid`（`27`＝`1+2+8+16`）、`msDS-SourceAnchor`（`10`＝`2+8`）が抽出されています。いずれもビット `2`（one-level 検索向けのコンテナー単位インデックス）が単独ではなく属性インデックス（`1`）や削除時保持（`8`）などと組み合わせて設定されており、ビットマスクによる判定でなければ漏れなく確認できないことがわかります。
 
-実機で確かめる：[4.6.2 tuple インデックスの有無で訪問件数と使用インデックスが変わることを確認する](#ch17-observe-tuple-index)、[4.13.2 検索性能のイベント 1644の記録条件と読み方](#ch17-diagnosis-a0398b7)
+実機で確かめる：[4.6.2 tuple インデックスの有無でアクセスしたエントリ数と使用インデックスが変わることを確認する](#ch17-observe-tuple-index)、[4.13.2 検索性能のイベント 1644の記録条件と読み方](#ch17-diagnosis-a0398b7)
 
 <a id="ch17-query-limits" name="ch17-query-limits"></a>
 
@@ -1898,7 +1898,7 @@ Windows Server 2025 の32KB のページに対応したデータベース（[第
 
 ### 3.7 設定値・既定値・上限の一覧
 
-前提：[2.1 検索の全体像と構成要素](#ch17-search-workflow)〜[2.11 候補の選択と訪問件数](#ch17-search-plans-ac97b93)
+前提：[2.1 検索の全体像と構成要素](#ch17-search-workflow)〜[2.11 候補の選択とアクセスしたエントリ数](#ch17-search-plans-ac97b93)
 
 本章で扱った LDAP のポート、クエリポリシー、cookie プール、`searchFlags` のビット、主な照合規則・制御 OID、および Windows Server 2025 における保護と診断の既定値を次の表にまとめます。
 
@@ -1921,7 +1921,7 @@ Windows Server 2025 の32KB のページに対応したデータベース（[第
 | 日本語のソート規則 OID | `SortRequestControl` の `orderingRule` | `1.2.840.113556.1.4.1538` | 省略時は英語（米国）の順序になる | [4.9.4節](#ch17-observe-server-sort) |
 | 主な検索制御 OID | `supportedControl` | ページング `...319`、ソート `...473`、VLV `2.16.840.1.113730.3.4.9`、ASQ `...1504`、DirSync `...841`、変更通知 `...528`、Show Deleted `...417`、Show Recycled `...2064`、SD Flags `...801`、Search Stats `...970` | 省略表記 `...` は `1.2.840.113556.1.4.` を表す | [4.9節](#ch17-observe-search-controls)、[4.11節](#ch17-observe-deny-lc-hidden)、[2.3.7節](#ch17-observe-vlv-sort-paged-controls) |
 | fast bind の拡張操作 OID | `supportedExtension` | `1.2.840.113556.1.4.1781`（`LDAP_SERVER_FAST_BIND_OID`） | 資格情報の検証だけを行う接続のモードを有効にする[[57]](#ch17-ref-57) | — |
-| イベント `1644` の記録条件 | `NTDS\Diagnostics\15 Field Engineering` と `NTDS\Parameters` | レベル既定 `0`（記録時は `5`）。しきい値既定：高負荷訪問 `10,000` 件、非効率訪問 `1,000` 件、検索時間 `30,000` ms | 調査期間中だけ変更し、終了後はレベル `0` へ戻してしきい値レジストリを削除する | [4.13.2節](#ch17-diagnosis-a0398b7) |
+| イベント `1644` の記録条件 | `NTDS\Diagnostics\15 Field Engineering` と `NTDS\Parameters` | レベル既定 `0`（記録時は `5`）。しきい値既定：高負荷の判定 `10,000` エントリ、非効率の判定 `1,000` エントリ、検索時間 `30,000` ms | 調査期間中だけ変更し、終了後はレベル `0` へ戻してしきい値レジストリを削除する | [4.13.2節](#ch17-diagnosis-a0398b7) |
 | LDAP インターフェイス診断 | `NTDS\Diagnostics\16 LDAP Interface Events` | 既定 `0`（`2` 以上で詳細記録） | `2` で署名なしバインド（`2889`）や cookie プール上限到達（`2898`・`2899`）を記録する | [4.13.2節](#ch17-diagnosis-a0398b7) |
 | Windows Server 2025 の接続保護既定 | DC およびクライアントの LDAP 設定 | 新規 DC：署名必須・チャネルバインディング `When supported`、クライアント：`ldapclientintegrity=1`・`ldapclientconfidentiality=1` | 非暗号化接続での機密属性検索は値が除外されイベント `3079` が記録される | [2.8.5節](#ch17-observe-confidential-3079)、[4.12節](#ch17-observe-ldap-sign-only-pktmon) |
 | 構築属性トークングループ返却上限・SD サイズ警告 | `MaxValRangeTransitive` / `SecurityDescriptorWarningSize` | `4,500` 値 / `61,440` バイト | `dSHeuristics` の `fTreatTokenGroupsAsLDAPTransitiveAttribute` 有効時における `tokenGroups` 系構築属性の返却上限と、`nTSecurityDescriptor` 書き込みサイズ警告しきい値[[12]](#ch17-ref-12) | [4.7.2節](#ch17-screen-verify-15-08-section) |
@@ -2295,36 +2295,36 @@ $conn.Dispose()
 
 <a id="ch17-observe-search-plans" name="ch17-observe-search-plans"></a>
 
-### 4.6 訪問件数と使われたインデックスを確認する
+### 4.6 アクセスしたエントリ数と使われたインデックスを確認する
 
-同じ件数を返す検索でも、属性インデックスや tuple インデックスの有無によって DC が内部で走査する訪問件数と参照ページ数は大きく変わります（[3.2節](#ch17-search-plans)）。
+同じ件数を返す検索でも、属性インデックスや tuple インデックスの有無によって DC が内部でアクセスするエントリ数と参照ページ数は大きく変わります（[3.2節](#ch17-search-plans)）。
 
 <a id="ch17-screen-verify-15-04-section" name="ch17-screen-verify-15-04-section"></a>
 
-#### 4.6.1 ldp の検索統計で訪問件数と返却件数の違いを確認する
+#### 4.6.1 ldp の検索統計でアクセスしたエントリ数と返却件数の違いを確認する
 
-`ldp.exe` で `Search Stats` 制御（`1.2.840.113556.1.4.970`）を付けてインデックスのある属性とない属性を検索し、同じ1件返却でも訪問件数と使用インデックスが大きく変わることを確認します（検索統計の値を得るには、`SeDebugPrivilege` を持つアカウントか、DC のクエリポリシーオブジェクトに対する専用の制御アクセス権を持つアカウントで接続します。権限がないと、制御はエラーにならず、訪問件数やページ数が 0 で返ります。[2.11節](#ch17-search-plans-ac97b93)）。
+`ldp.exe` で `Search Stats` 制御（`1.2.840.113556.1.4.970`）を付けてインデックスのある属性とない属性を検索し、同じ1件返却でもアクセスしたエントリ数と使用インデックスが大きく変わることを確認します（検索統計の値を得るには、`SeDebugPrivilege` を持つアカウントか、DC のクエリポリシーオブジェクトに対する専用の制御アクセス権を持つアカウントで接続します。権限がないと、制御はエラーにならず、アクセスしたエントリ数やページ数が 0 で返ります。[2.11節](#ch17-search-plans-ac97b93)）。
 
 <a id="ch17-screen-verify-15-04" name="ch17-screen-verify-15-04"></a>
 
-![画面17-17 ldp の検索統計で訪問件数と返却件数を比べる](../images/captures/VERIFY-17-04.png)
+![画面17-17 ldp の検索統計でアクセスしたエントリ数と返却件数を比べる](../images/captures/VERIFY-17-04.png)
 
-**画面17-17**　ldp の検索統計で訪問件数と返却件数を比べる
+**画面17-17**　ldp の検索統計でアクセスしたエントリ数と返却件数を比べる
 
-`ldp.exe` でルートドメインの DCに接続してバインドし、Search の Options の Controls で Load Predefined から `Search Stats`（OID `1.2.840.113556.1.4.970`）を読み込んで、検索の呼び出しを Extended にして実行すると、[画面17-17](#ch17-screen-verify-15-04)のように、結果の前に統計（`Stats`）が表示されます。ここでは基本 DN をドメインのルート、Scope を Subtree、Attributes を `1.1`（属性を返さない）にして、2つのフィルターを順に実行しています。1回目の `(sAMAccountName=aoi)` は、Entries Returned が 1、Entries Visited も 1、Used Indexes が `idx_sAMAccountName:1:N`、Pages Referenced が 32 です。`sAMAccountName` のインデックスで、目的のオブジェクトに直接たどり着いたことがわかります。2回目の `(department=Engineering)` も Entries Returned は 1 ですが、Entries Visited は 5,655、Used Indexes は `DNT_index:3720:N`、Pages Referenced は 50,054、Call Time は 31 ms です。`department` には属性のインデックスがないので、サーバーは範囲内のオブジェクトを順にたどり、1つずつ条件を調べています。返す件数が同じ1件でも、インデックスが使えるかどうかで、調べる件数は数千倍、読むページの数は千倍以上違います。インデックスを使えない検索の訪問件数は、範囲内のオブジェクトの数に比例して増えるので、データが増えるほど差は広がります。
+`ldp.exe` でルートドメインの DCに接続してバインドし、Search の Options の Controls で Load Predefined から `Search Stats`（OID `1.2.840.113556.1.4.970`）を読み込んで、検索の呼び出しを Extended にして実行すると、[画面17-17](#ch17-screen-verify-15-04)のように、結果の前に統計（`Stats`）が表示されます。ここでは基本 DN をドメインのルート、Scope を Subtree、Attributes を `1.1`（属性を返さない）にして、2つのフィルターを順に実行しています。1回目の `(sAMAccountName=aoi)` は、Entries Returned が 1、Entries Visited も 1、Used Indexes が `idx_sAMAccountName:1:N`、Pages Referenced が 32 です。`sAMAccountName` のインデックスで、目的のオブジェクトに直接たどり着いたことがわかります。2回目の `(department=Engineering)` も Entries Returned は 1 ですが、Entries Visited は 5,655、Used Indexes は `DNT_index:3720:N`、Pages Referenced は 50,054、Call Time は 31 ms です。`department` には属性のインデックスがないので、サーバーは範囲内のオブジェクトを順にたどり、1つずつ条件を調べています。返す件数が同じ1件でも、インデックスが使えるかどうかで、調べる件数は数千倍、読むページの数は千倍以上違います。インデックスを使えない検索のアクセスしたエントリ数は、範囲内のオブジェクトの数に比例して増えるので、データが増えるほど差は広がります。
 
 インデックスの有無（ON／OFF）によって変わる検索計画と負荷をまとめます。
 
-| 属性のインデックス状態 | 検索フィルター例 | 返却件数 | 訪問件数（`Entries Visited`） | 参照ページ数 | 使われたインデックス |
+| 属性のインデックス状態 | 検索フィルター例 | 返却件数 | アクセスしたエントリ数（`Entries Visited`） | 参照ページ数 | 使われたインデックス |
 | --- | --- | --- | --- | --- | --- |
 | インデックスあり（ON） | `(sAMAccountName=aoi)` | `1` 件 | `1` 件 | `32` | `idx_sAMAccountName`（目的行へ直接到達） |
 | インデックスなし（OFF） | `(department=Engineering)` | `1` 件 | `5,655` 件 | `50,054` | `DNT_index`（範囲内を順に走査） |
 
 <a id="ch17-observe-tuple-index" name="ch17-observe-tuple-index"></a>
 
-#### 4.6.2 tuple インデックスの有無で訪問件数と使用インデックスが変わることを確認する
+#### 4.6.2 tuple インデックスの有無でアクセスしたエントリ数と使用インデックスが変わることを確認する
 
-スキーマで `fTUPLEINDEX`（`searchFlags` のビット `32`）を設定した状態と外した状態を比べます。1文字（`*x*`）・2文字（`*xy*`）・3文字（`*xyz*`）の中間一致フィルターは、すべて同じ20件に一致する1,000件の連絡先データに対して送ります。各検索で `Search Stats`（`1.2.840.113556.1.4.970`）を取得し、訪問件数と使用インデックス、および Directory Service ログのインデックス作成・削除イベント（`1840`、`1464`、`1137`）を確認します[[32]](#ch17-ref-32)[[50]](#ch17-ref-50)[[51]](#ch17-ref-51)（[3.2.3節](#ch17-search-plans-3b50195)、[3.2.5節](#ch17-search-plans-f9d49bb)）。
+スキーマで `fTUPLEINDEX`（`searchFlags` のビット `32`）を設定した状態と外した状態を比べます。1文字（`*x*`）・2文字（`*xy*`）・3文字（`*xyz*`）の中間一致フィルターは、すべて同じ20件に一致する1,000件の連絡先データに対して送ります。各検索で `Search Stats`（`1.2.840.113556.1.4.970`）を取得し、アクセスしたエントリ数と使用インデックス、および Directory Service ログのインデックス作成・削除イベント（`1840`、`1464`、`1137`）を確認します[[32]](#ch17-ref-32)[[50]](#ch17-ref-50)[[51]](#ch17-ref-51)（[3.2.3節](#ch17-search-plans-3b50195)、[3.2.5節](#ch17-search-plans-f9d49bb)）。
 
 > [!WARNING]
 > `attributeSchema` の `searchFlags` を変更する操作には Schema Admins 権限が必要であり、変更はフォレスト全体に複製され[[50]](#ch17-ref-50)、各 DC でバックグラウンドのインデックスの構築または削除が行われます[[35]](#ch17-ref-35)。本番フォレストでは実行せず、独立した検証用フォレストに限定してください。変更時は現在の値に対してビット演算（`-bor 32`／`-band (-bnot 32)`）を使い、確認後は `finally` ブロックでビットを元の値に戻して `schemaUpdateNow` を実行し、作成したテスト用 OU と連絡先を確認付きで削除してください。
@@ -2428,7 +2428,7 @@ try {
 
 [画面17-18](#ch17-screen-verify-15-15)では、`flag=32`（tuple インデックス ON）、`flag=0`（ビット解除 OFF）、`flag=32`（再設定 ON）の3段階で検索統計を比べています。
 
-| `fTUPLEINDEX`（ビット `32`） | 検索フィルター | 返却件数 | 訪問件数（`visited`） | 参照ページ数 | 使われたインデックス |
+| `fTUPLEINDEX`（ビット `32`） | 検索フィルター | 返却件数 | アクセスしたエントリ数（`visited`） | 参照ページ数 | 使われたインデックス |
 | --- | --- | --- | --- | --- | --- |
 | ON（`flag=32`） | `(description=*x*)` / `(description=*xy*)`（1〜2文字） | `20` 件 | `1,000` 件 | `15,159` | `PDNT_index`（tuple 対象外のため全件走査） |
 | ON（`flag=32`） | `(description=*xyz*)`（3文字以上） | `20` 件 | **`20` 件** | `447`〜`455` | `INTERSECT_INDEX`（tuple インデックスが有効） |
@@ -2994,7 +2994,7 @@ Remove-Item -Path $etl, $txt -Force -ErrorAction SilentlyContinue
 |検索|基本 DN、スコープ、フィルター、要求する属性|NC、GC 属性集合、ACL|
 |結果分割|最終結果、cookie、range 名|上限到達、続きの未取得|
 |リフェラル|新接続先と認証|信頼・DNS・資格情報の扱い|
-|性能|訪問候補数、返った件数、時間|選択性、インデックス、属性量、並列数|
+|性能|アクセスしたエントリ数、返った件数、時間|選択性、インデックス、属性量、並列数|
 
 <a id="ch17-diagnosis-a0398b7" name="ch17-diagnosis-a0398b7"></a>
 <a id="ch17-observe-1644-diag-toggle" name="ch17-observe-1644-diag-toggle"></a>
@@ -3088,7 +3088,7 @@ try {
 | ログ名 / ソース | `Directory Service` / `Microsoft-Windows-ActiveDirectory_DomainService` | AD DS の検索診断ログ |
 | イベント ID | `1644` | しきい値を超えた LDAP 検索の実行計画と統計を記録 |
 | レベル / タスク | `Information` / `Field Engineering` | 診断レベル `5` で有効化される詳細計測イベント |
-| 主な記録内容 | 接続元クライアント（`[::1]:61590`）、検索起点（`DC=ad,...`）、フィルター（`(description=*...)`）、スコープ（`subtree`）、要求する属性（`name,objectClass,objectGUID`）、制御（`SDflags:0x7;`）、訪問件数（`Visited entries: 7374`）（下段の `Returned entries` 値・`Used indexes`・所要時間はスクロール下部に続く項目で、全文は[画面17-33b](#ch17-screen-verify-15-07-b)・[画面17-33c](#ch17-screen-verify-15-07-c)を参照） | アプリ側のログがなくても、高負荷な検索元・条件・欠けているインデックスを特定できる |
+| 主な記録内容 | 接続元クライアント（`[::1]:61590`）、検索起点（`DC=ad,...`）、フィルター（`(description=*...)`）、スコープ（`subtree`）、要求する属性（`name,objectClass,objectGUID`）、制御（`SDflags:0x7;`）、アクセスしたエントリ数（`Visited entries: 7374`）（下段の `Returned entries` 値・`Used indexes`・所要時間はスクロール下部に続く項目で、全文は[画面17-33b](#ch17-screen-verify-15-07-b)・[画面17-33c](#ch17-screen-verify-15-07-c)を参照） | アプリ側のログがなくても、高負荷な検索元・条件・欠けているインデックスを特定できる |
 
 <a id="ch17-screen-verify-15-07-b" name="ch17-screen-verify-15-07-b"></a>
 
@@ -3125,19 +3125,19 @@ try {
 | 設定の状態 | `15 Field Engineering` | 検索しきい値（`NTDS\Parameters`） | 未インデックス検索（`(description=*...*)` など）でのイベント `1644` |
 | --- | --- | --- | --- |
 | OFF（既定） | `0` | 未設定 | **0件（記録されない）**。高負荷な検索が走っていてもログには現れない |
-| ON（レベル `5` のみ） | `5` | 未設定（既定：訪問 10,000 / 1,000件、30,000 ms） | 既定のしきい値を超えた検索だけ記録（小規模環境では0件になり得る） |
-| ON（レベル `5` ＋ しきい値引き下げ） | `5` | 各しきい値を `1` などへ一時設定 | **即座に記録（1件以上）**。イベントビューアー（[画面17-33a](#ch17-screen-verify-15-07-a)）や `Get-WinEvent` の本文出力（[画面17-33b](#ch17-screen-verify-15-07-b)）で訪問件数・返却件数・使用インデックス・所要時間を確認できる |
+| ON（レベル `5` のみ） | `5` | 未設定（既定：10,000 / 1,000 エントリ、30,000 ms） | 既定のしきい値を超えた検索だけ記録（小規模環境では0件になり得る） |
+| ON（レベル `5` ＋ しきい値引き下げ） | `5` | 各しきい値を `1` などへ一時設定 | **即座に記録（1件以上）**。イベントビューアー（[画面17-33a](#ch17-screen-verify-15-07-a)）や `Get-WinEvent` の本文出力（[画面17-33b](#ch17-screen-verify-15-07-b)）でアクセスしたエントリ数・返却件数・使用インデックス・所要時間を確認できる |
 | 元に戻す（OFF） | `0` へ復元 | 追加したしきい値レジストリを削除 | **イベント `1644` の出力が停止**し、ログ肥大化と負荷が元へ戻る |
 
-既定状態（`15 Field Engineering = 0`、しきい値未設定）で `Get-ADUser -LDAPFilter '(department=Engineering)'` や `(description=*...*)` を実行しても、`Directory Service` ログにイベント `1644` は0件です。また、[画面17-34](#ch17-screen-verify-15-26)のように `15 Field Engineering` だけを `5` に引き上げて未インデックス属性の部分一致検索を実行した場合も、既定のしきい値（高負荷判定の訪問 `10,000` 件、非効率判定の訪問 `1,000` 件、検索時間 `30,000` ms[[39]](#ch17-ref-39)）に届かない小規模な検索では 1644 は出力されず、確認後に元の `0` へ復元されていることがわかります。
+既定状態（`15 Field Engineering = 0`、しきい値未設定）で `Get-ADUser -LDAPFilter '(department=Engineering)'` や `(description=*...*)` を実行しても、`Directory Service` ログにイベント `1644` は0件です。また、[画面17-34](#ch17-screen-verify-15-26)のように `15 Field Engineering` だけを `5` に引き上げて未インデックス属性の部分一致検索を実行した場合も、既定のしきい値（高負荷判定の `10,000` エントリ、非効率判定の `1,000` エントリ、検索時間 `30,000` ms[[39]](#ch17-ref-39)）に届かない小規模な検索では 1644 は出力されず、確認後に元の `0` へ復元されていることがわかります。
 
-これに対して[画面17-33b](#ch17-screen-verify-15-07-b)は、`15 Field Engineering` を `5` にしたうえで3つのしきい値を `1` に下げてから `Get-ADUser -LDAPFilter '(department=Engineering)'` を実行し、記録された 1644 の `Message` を表示した結果です。本文には、検索の起点（ドメインのルート DN）、フィルター、スコープ `subtree`、`Visited entries` の `71`、`Returned entries` の `1`、`Used indexes` の `idx_objectClass:71:N;` が並びます。フィルターを確認すると、`Get-ADUser` が `(department=Engineering)` に `(objectClass=user)` と `(objectCategory=CN=Person,CN=Schema,…)` を AND で加えて送っており、サーバーは `objectClass` のインデックスで候補を71件に絞ってから `department` を調べたことがわかります。同じ `department` の条件だけを ldp で送った[画面17-17](#ch17-screen-verify-15-04)では5,655件を訪問しており、この違いは、`Get-ADUser` が自動的に付与したクラスの絞り込み条件によるものです。
+これに対して[画面17-33b](#ch17-screen-verify-15-07-b)は、`15 Field Engineering` を `5` にしたうえで3つのしきい値を `1` に下げてから `Get-ADUser -LDAPFilter '(department=Engineering)'` を実行し、記録された 1644 の `Message` を表示した結果です。本文には、検索の起点（ドメインのルート DN）、フィルター、スコープ `subtree`、`Visited entries` の `71`、`Returned entries` の `1`、`Used indexes` の `idx_objectClass:71:N;` が並びます。フィルターを確認すると、`Get-ADUser` が `(department=Engineering)` に `(objectClass=user)` と `(objectCategory=CN=Person,CN=Schema,…)` を AND で加えて送っており、サーバーは `objectClass` のインデックスで候補を71件に絞ってから `department` を調べたことがわかります。同じ `department` の条件だけを ldp で送った[画面17-17](#ch17-screen-verify-15-04)では5,655件のエントリにアクセスしており、この違いは、`Get-ADUser` が自動的に付与したクラスの絞り込み条件によるものです。
 
 インデックスを使えない検索が記録される様子は、`Get-ADObject` で確かめられます。`Get-ADObject -LDAPFilter` は、`Get-ADUser` のように `objectClass` などの条件を加えず、指定したフィルターをそのまま送ります。[画面17-33b](#ch17-screen-verify-15-07-b)と同じ設定（`15 Field Engineering` を `5`、3つのしきい値を `1`）にした DC で、ドメインのルート DN を `-SearchBase` にして `Get-ADObject -LDAPFilter '(department=Engineering)'` を実行し、記録されたイベント `1644` をイベントビューアーの **［イベントのプロパティ］**（**［全般］** タブ）で開くと、[画面17-33c](#ch17-screen-verify-15-07-c)のようになります。`Filter` は `(department=Engineering)` だけで、`Visited entries` が `7545` なのに `Returned entries` は `0` です。`Used indexes` は `DNT_index:2100:N;` で、`department` の値で候補を絞るインデックスは使われていません。`Attributes Preventing Optimization` には `department` が出ており、この属性の条件が最適化を妨げたことがイベントから確認できます。
 
-同じイベントを **［詳細］** タブの XML ビューで開くと（[画面17-33d](#ch17-screen-verify-15-07-b-ev)）、`EventData` の各 `<Data>` 要素としてフィルター文字列や訪問件数が格納されていることが確かめられます。この検索は、ldp で同じ条件を送った[画面17-17](#ch17-screen-verify-15-04)（5,655件を訪問、`DNT_index`）と同じ種類です。訪問件数は DC と調べた時期によって変わりますが、`DNT_index` を使い、`department` が最適化を妨げている点は変わりません。
+同じイベントを **［詳細］** タブの XML ビューで開くと（[画面17-33d](#ch17-screen-verify-15-07-b-ev)）、`EventData` の各 `<Data>` 要素としてフィルター文字列やアクセスしたエントリ数が格納されていることが確かめられます。この検索は、ldp で同じ条件を送った[画面17-17](#ch17-screen-verify-15-04)（5,655件のエントリにアクセス、`DNT_index`）と同じ種類です。アクセスしたエントリ数は DC と調べた時期によって変わりますが、`DNT_index` を使い、`department` が最適化を妨げている点は変わりません。
 
-`Visited entries` と `Returned entries` の差、`Used indexes`、`Attributes Preventing Optimization` の3つを確認すれば、大量に訪問して少ししか返さない検索を、アプリケーション側の記録がなくても特定できます。
+`Visited entries` と `Returned entries` の差、`Used indexes`、`Attributes Preventing Optimization` の3つを確認すれば、大量のエントリにアクセスして少ししか返さない検索を、アプリケーション側の記録がなくても特定できます。
 
 スクリプトの `finally` ブロックは、調べ終わると `15 Field Engineering` を元の値に戻し、しきい値の値を削除するので、ログは増え続けません（[画面17-33e](#ch17-screen-verify-15-07-d)）。最後の `GetValueNames()` で `Threshold` を含む値の数が `0` と表示されるので、しきい値の値が残っていないことがわかります。
 
@@ -3186,7 +3186,7 @@ LDAP の問題を後から調べるために役立つ記録の項目は、次の
 | 保持しない NC への検索や複数ドメインの検索はどう処理されるか | 対象 NC を持たない DC は構成 NC の `crossRef` に基づいてリフェラルを返します。フォレスト横断の候補検索は GC（TCP 3268/3269）を使い、PAS 外の属性は保存ドメイン DC で読み直します。 | [2.6節](#ch17-referrals)、[2.7節](#ch17-gc-and-links) |
 | Windows Server 2025 の DC に対して読み取り権限があるのに、検索結果から機密属性の値が消えるのはどのようなときか | TLS または SASL sealing で暗号化されていない接続（署名のみの接続を含む）から検索したときで、DC はエラーにせず機密属性の値だけを除外し、イベント `3079` を記録します。 | [2.8.2節](#ch17-search-visibility-5317d18)、[2.8.5節](#ch17-observe-confidential-3079) |
 | クライアントで `SizeLimit = 0` を指定しても1,000件で打ち切られたり、大きなグループの `member` が空に見えたりするのはなぜか | クライアントの `SizeLimit` ではサーバー側の上限を外せず、DC 側のクエリポリシー `MaxPageSize`（既定 1,000）が1回に返す件数を、`MaxValRange`（既定 1,500）が1属性の1回の値の数を制限するためです。前者はページング制御で空の cookie が返るまで繰り返し取得し、後者は `;range=` による範囲取得で対応します。 | [2.9節](#ch17-paging-and-range)、[3.3.2節](#ch17-query-limits-b8cdd1b) |
-| 返った件数が1件だけの検索でも、DC に大きな負荷がかかることがあるのはなぜか | フィルターの属性にインデックスがない場合や先頭ワイルドカード（tuple インデックスなし）を使う場合、DC はスコープ内の多数の候補を訪問（`Visited entries`）してから1件ずつ条件を評価するためです。 | [2.11節](#ch17-search-plans-ac97b93)、[3.2節](#ch17-search-plans) |
+| 返った件数が1件だけの検索でも、DC に大きな負荷がかかることがあるのはなぜか | フィルターの属性にインデックスがない場合や先頭ワイルドカード（tuple インデックスなし）を使う場合、DC はスコープ内の多数の候補にアクセス（`Visited entries`）してから1件ずつ条件を評価するためです。 | [2.11節](#ch17-search-plans-ac97b93)、[3.2節](#ch17-search-plans) |
 
 <a id="ch17-related" name="ch17-related"></a>
 

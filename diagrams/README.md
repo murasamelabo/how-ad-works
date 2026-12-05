@@ -592,7 +592,7 @@
 | [図17-35](../articles/17-directory-search.md#figure-17-directory-search-43) | メンバーを取得するときの往復の回数 | [PNG](../images/17-directory-search-43.png) |
 | [図17-36](../articles/17-directory-search.md#figure-17-directory-search-44) | 差分同期で使う値と cookie の違い | [PNG](../images/17-directory-search-44.png) |
 | [図17-37](../articles/17-directory-search.md#figure-17-directory-search-38) | 「見つからない」に含まれる7つの状態 | [PNG](../images/17-directory-search-38.png) |
-| [図17-38](../articles/17-directory-search.md#figure-17-directory-search-29) | 候補の選択で変わる訪問件数 | [PNG](../images/17-directory-search-29.png) |
+| [図17-38](../articles/17-directory-search.md#figure-17-directory-search-29) | 候補の選択で変わるアクセスしたエントリ数 | [PNG](../images/17-directory-search-29.png) |
 | [図17-39](../articles/17-directory-search.md#figure-17-directory-search-10) | DC の内側で検索が通る層 | [PNG](../images/17-directory-search-10.png) |
 | [図17-40](../articles/17-directory-search.md#figure-17-directory-search-30) | searchFlags のビット | [PNG](../images/17-directory-search-30.png) |
 | [図17-41](../articles/17-directory-search.md#figure-17-directory-search-32) | DC が使うクエリポリシーの決まり方 | [PNG](../images/17-directory-search-32.png) |

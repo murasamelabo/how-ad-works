@@ -47,7 +47,7 @@
 管理の足場	replace	管理環境	tech	Qiita 3 対 560、Microsoft Learn 0 対 487	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 管理面	ask	管理プレーン	tech	Microsoft Learn 36 対 337。5 章（本全体の語。依頼者の判断待ち）		2026-12-05
 複製要約	replace	複製の概要	tech	repadmin /replsummary の出力	第66章の書き直し（依頼者が全体を了承）	2026-12-05
-訪問件数	ask	試行回数	tech	Microsoft Learn 0 対 763（試行回数）。DNS の候補を順に試す回数を指すとみられるが、「訪問」は比喩的で、何を数えるかが語から分からない。（全章の検査 2026-12-05）		2026-12-05
+訪問件数	replace	アクセスしたエントリ数	tech	LDAP 検索の Entries Visited（イベント 1644、Search Stats）。初めの候補の試行回数は誤り。Microsoft Learn：訪問件数 0、アクセスしたエントリ 2。依頼者が選択	user	2026-12-05
 設定実体	ask	設定の実際の値	tech	Microsoft Learn 0 対 9（設定の実際の値）。定義ファイルとの対比のための造語で、見慣れない。（全章の検査 2026-12-05）		2026-12-05
 認証材料	replace	資格情報	tech	Microsoft Learn：認証材料 0、資格情報 36,182、認証情報 4,001。本のほかの章とそろえる。依頼者が選択	user	2026-12-05
 読取権	replace	読み取り権限	tech	Microsoft Learn 0 対 492（読み取り権限）。本のほかの章とそろえる。対の復号権は復号権限に。依頼者が選択	user	2026-12-05
