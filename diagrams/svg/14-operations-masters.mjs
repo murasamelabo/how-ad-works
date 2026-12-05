@@ -73,11 +73,11 @@ export const figures = [
       results: [{ detail: '複製は全サイトに届く\n隣のサイトへ順に伝わる' }, { ok: true, title: '役割の DC に届く', detail: 'サイト A と直接つながる\n（隣のサイト）' }, { ok: false, title: '直接つながらない', detail: 'パスワードの更新・確認\nRID の範囲の取得\nスキーマの変更ができない' }, { ok: false, title: '直接つながらない', detail: 'サイト C と同じく\n役割の処理が失敗する' }] }],
     footer: '複製が届くことと、役割の DC に直接通信できることは別の条件である', footerStrong: true },
 
-  { id: '14-operations-masters-02', title: '協調転送と強制取得の違い', relabel: { '転送不可': '転送できない' }, message: '旧所有者が応答できれば転送、できなければ強制取得。どちらも同期の後で役割の処理を検証する',
+  { id: '14-operations-masters-02', title: '協調転送と強制移行の違い', relabel: { '転送不可': '転送できない' }, message: '旧所有者が応答できれば転送、できなければ強制移行。どちらも同期の後で役割の処理を検証する',
     blocks: [{ type: 'chains', rowHeight: 150, right: { title: '役割の処理を検証', icon: 'list-checks', detail: '所有者の表示\nNC の受信同期\n呼び出し側からの到達\n処理の成否' }, rows: [
       { items: [{ title: '旧所有者', detail: '動いている\n新 DC から到達できる\n必要な NC も同期できる', icon: S }, { title: '転送（Transfer）', detail: '旧所有者と協調して\n責任を移す\n計画移動の通常の方法' }, { title: '新しい所有者', detail: '所有者の情報を複製\n必要な NC を受信同期', icon: S }], links: ['協調', '移す'], toRightLabel: '同期後' },
-      { tone: 'ng', items: [{ title: '旧所有者', detail: '利用できない\n転送できない\n復帰か隔離かを決める', icon: 'server-off', tone: 'ng' }, { title: '強制取得（Seize）', detail: '最後の手段\n未複製の変更に注意\nRID の消費にも注意', tone: 'ng' }, { title: '新しい所有者', detail: '所有者の情報を複製\n必要な NC を受信同期', icon: S }], links: ['転送できない', '取得'], toRightLabel: '同期後' }
-    ] }], footer: '所有者が止まっていても、役割に依存する処理がない間は影響がない。\n役割が必要になる前に復旧できるなら、強制取得を待ってよい' },
+      { tone: 'ng', items: [{ title: '旧所有者', detail: '利用できない\n転送できない\n復帰か隔離かを決める', icon: 'server-off', tone: 'ng' }, { title: '強制移行（Seize）', detail: '最後の手段\n未複製の変更に注意\nRID の消費にも注意', tone: 'ng' }, { title: '新しい所有者', detail: '所有者の情報を複製\n必要な NC を受信同期', icon: S }], links: ['転送できない', '取得'], toRightLabel: '同期後' }
+    ] }], footer: '所有者が止まっていても、役割に依存する処理がない間は影響がない。\n役割が必要になる前に復旧できるなら、強制移行を待ってよい' },
 
   { id: '14-operations-masters-15', title: '役割を再開する前の初期同期', message: '役割の NC を受信複製し、所有者を確かめてから役割を再開する。必要な NC は役割ごとに違う',
     blocks: [{ type: 'steps', numbered: true, steps: [{ title: '役割の処理をまだ始めない', detail: '再起動の後、または\n属性が自分を指した直後' }, { title: '受信複製を 1回成功させる', detail: '役割を記録した NC を\n複製で受け取る' }, { title: '所有者を確かめる', detail: '複製で届いた情報で\n自分がまだ所有者か見る' }, { title: '役割を再開、または手放す', detail: 'ほかの DC が所有者なら、\n自分の役割を手放す', tone: 'ok' }] },
@@ -87,29 +87,29 @@ export const figures = [
   { id: '14-operations-masters-19', title: '2つの島に所有者が2台できたとき', message: '分断された島でそれぞれの所有者が役割の処理を続けると、つなぎ直した時点で重複と矛盾がすでにある',
     blocks: [{ type: 'compare', panels: [
       { title: '島 1', sub: '旧所有者がいる', flow: [{ title: '旧所有者', icon: S }, { title: 'それぞれ役割の処理を続ける', detail: 'スキーマの定義・ドメイン・RID の範囲を作る' }] },
-      { title: '島 2', sub: '強制取得した新しい所有者がいる', flow: [{ title: '新しい所有者', icon: S }, { title: 'それぞれ役割の処理を続ける', detail: 'スキーマの定義・ドメイン・RID の範囲を作る' }] }
+      { title: '島 2', sub: '強制移行した新しい所有者がいる', flow: [{ title: '新しい所有者', icon: S }, { title: 'それぞれ役割の処理を続ける', detail: 'スキーマの定義・ドメイン・RID の範囲を作る' }] }
     ], shared: { ok: false, label: 'つなぎ直す', title: '重複して矛盾する結果', detail: 'つなぎ直した時点で、スキーマの定義、ドメイン、RID の範囲がすでに重なっている。\nRID の範囲が重なると、同じ SID の別々のアカウントができ、一方が他方の権限を得る。', height: 120 } }],
     footer: 'PDC エミュレーターとインフラストラクチャマスターは、結果として残すデータを持たない。\nつなぎ直した後に長く続く問題は起こさないが、その間の認証・時刻・参照の食い違いは起こりうる' },
 
-  { id: '14-operations-masters-16', title: '強制取得で RID の開始位置が進む', message: 'Ntdsutil で強制取得すると、未割り当ての範囲の始まりが 6100 から 16100 へ進み、その間の RID は使えなくなる',
+  { id: '14-operations-masters-16', title: '強制移行で RID の開始位置が進む', message: 'Ntdsutil で強制移行すると、未割り当ての範囲の始まりが 6100 から 16100 へ進み、その間の RID は使えなくなる',
     blocks: [{ type: 'range', rows: [
-      { label: '強制取得の前', segs: [{ name: '割り当て済み', range: '〜 6099', kind: 'done', w: 2.2 }, { name: 'まだ割り当てていない範囲', range: '6100 〜 1073741823', kind: 'free', w: 7.3 }] },
-      { label: '強制取得の後', segs: [{ name: '割り当て済み', range: '〜 6099', kind: 'done', w: 2.2 }, { name: '使えない 10,000個', range: '6100 〜 16099', kind: 'lost', w: 2.4 }, { name: 'まだ割り当てていない範囲', range: '16100 〜 1073741823', kind: 'free', w: 4.9 }] }
+      { label: '強制移行の前', segs: [{ name: '割り当て済み', range: '〜 6099', kind: 'done', w: 2.2 }, { name: 'まだ割り当てていない範囲', range: '6100 〜 1073741823', kind: 'free', w: 7.3 }] },
+      { label: '強制移行の後', segs: [{ name: '割り当て済み', range: '〜 6099', kind: 'done', w: 2.2 }, { name: '使えない 10,000個', range: '6100 〜 16099', kind: 'lost', w: 2.4 }, { name: 'まだ割り当てていない範囲', range: '16100 〜 1073741823', kind: 'free', w: 4.9 }] }
     ], shift: { at: [[1, 1], [1, 2]], label: '始まりが 10,000 進む' }, scaleNote: '目盛りの間隔は数の大きさを表さない',
       notes: [{ title: 'なぜ進めるのか', detail: '旧所有者が最後に割り当てた範囲は、まだ複製されていないかもしれない。\nそのまま割り当てると SID が重複する。' }, { title: '進める量', detail: 'Ntdsutil の roles コマンド：10,000\nPowerShell のコマンドレット：30,000\nフォレストの回復の 100,000 とは別' }] }] },
 
   { id: '14-operations-masters-17', title: '旧所有者を戻す2つの方法', message: 'バックアップから戻すと役割の所有者として戻る。初期化して昇格し直すと、役割を持たない別の DC になる',
     blocks: [{ type: 'compare', panels: [
-      { title: 'バックアップから復元', flow: [{ title: 'バックアップを復元する', detail: '強制取得した旧所有者の DC を\nバックアップから戻す' }, { title: '役割の所有者として戻る', detail: 'バックアップの時点の所有者の\n情報を持ったまま戻る' }], result: { ok: false, title: '役割が重なる', detail: '強制取得した新しい DC と\n同じ役割を持つ状態になる' } },
+      { title: 'バックアップから復元', flow: [{ title: 'バックアップを復元する', detail: '強制移行した旧所有者の DC を\nバックアップから戻す' }, { title: '役割の所有者として戻る', detail: 'バックアップの時点の所有者の\n情報を持ったまま戻る' }], result: { ok: false, title: '役割が重なる', detail: '強制移行した新しい DC と\n同じ役割を持つ状態になる' } },
       { title: '初期化して再構築', flow: [{ title: '初期化または強制降格', detail: 'ディスクを初期化して OS を入れ直す\nまたは強制的に降格する' }, { title: 'メタデータを削除する', detail: 'ほかの DC で、その DC の\nメタデータを削除する' }], result: { ok: true, title: '改めて昇格する', detail: '新しい DSA とデータベース\n転送しない限り役割はない' } }
     ] }] },
 
   { id: '14-operations-masters-09', title: 'RID の上限の保護が働く段階', message: '残りが 10% に近づくと警告、上限の範囲を割り当てた後で割り当てが止まる。その間に調査と対処を進める',
     blocks: [{ type: 'steps', numbered: true, steps: [{ title: '上限に近づく', detail: '残りが全体の 10% に\n近づくと、警告の\nイベント 16656 が出る', tone: 'warn' }, { title: '割り当てが止まる', detail: 'RID マスターが\nmsDS-RIDPoolAllocationEnabled\nを FALSE にする\nイベント 16657（エラー）', tone: 'ng' }, { title: 'DC が範囲を使い切る', detail: '受け取り済みの範囲が\nある間は作成できる\n使い切ると作成できない', tone: 'ng' }],
-      responsesTitle: '管理者の対処', responses: [{ title: '緊急：31ビット目を解放', detail: '全体を 2,147,483,648 に倍増\n元に戻すにはフォレストの回復\n互換性の問題がありうる\n（イベント 16655）', tone: 'warn' }, { title: '再開：属性を TRUE に戻す', detail: '割り当てが再開される\n次の上限はない\n使い切るとフォレストの回復か\nドメインの移行だけになる', tone: 'warn' }, { title: '強制取得は解決しない', detail: 'RID マスターは停止していない\n強制取得すると RID を\nさらに消費する', tone: 'ng' }] }] },
+      responsesTitle: '管理者の対処', responses: [{ title: '緊急：31ビット目を解放', detail: '全体を 2,147,483,648 に倍増\n元に戻すにはフォレストの回復\n互換性の問題がありうる\n（イベント 16655）', tone: 'warn' }, { title: '再開：属性を TRUE に戻す', detail: '割り当てが再開される\n次の上限はない\n使い切るとフォレストの回復か\nドメインの移行だけになる', tone: 'warn' }, { title: '強制移行は解決しない', detail: 'RID マスターは停止していない\n強制移行すると RID を\nさらに消費する', tone: 'ng' }] }] },
 
-  { id: '14-operations-masters-20', title: 'アカウントを作れない原因と強制取得', message: 'RID が原因で作れない場合は 4 通り。強制取得で解決するのは RID マスターが停止している場合だけ',
-    blocks: [{ type: 'verdicts', head: ['原因', 'RID マスターを強制取得すると'], rows: [
+  { id: '14-operations-masters-20', title: 'アカウントを作れない原因と強制移行', message: 'RID が原因で作れない場合は 4 通り。強制移行で解決するのは RID マスターが停止している場合だけ',
+    blocks: [{ type: 'verdicts', head: ['原因', 'RID マスターを強制移行すると'], rows: [
       { cause: 'RID マスターが停止', detail: 'DC は新しい範囲を得られない', icon: 'server-off', ok: true, verdict: '解決する', vdetail: 'RID マスターを移して割り当てを再開する' },
       { cause: '特定の DC が範囲切れ', detail: 'その DC だけが手元の範囲を使い切った', icon: S, ok: false, verdict: '解決しない', vdetail: '範囲を大きく進める分だけ RID をさらに消費する' },
       { cause: 'ドメイン全体が枯渇', detail: 'ドメインの RID を使い切った', icon: 'database', ok: false, verdict: '解決しない', vdetail: '範囲を大きく進める分だけ RID をさらに消費する' },

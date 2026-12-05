@@ -490,13 +490,13 @@
 | [図14-10](../articles/14-operations-masters.md#figure-14-operations-masters-12) | ファントムが更新される流れ | [PNG](../images/14-operations-masters-12.png) |
 | [図14-11](../articles/14-operations-masters.md#figure-14-operations-masters-13) | インフラストラクチャマスターの仕事の有無 | [PNG](../images/14-operations-masters-13.png) |
 | [図14-12](../articles/14-operations-masters.md#figure-14-operations-masters-14) | 複製が届いても役割の DC に届かない例 | [PNG](../images/14-operations-masters-14.png) |
-| [図14-13](../articles/14-operations-masters.md#figure-14-operations-masters-02) | 協調転送と強制取得の違い | [PNG](../images/14-operations-masters-02.png) |
+| [図14-13](../articles/14-operations-masters.md#figure-14-operations-masters-02) | 協調転送と強制移行の違い | [PNG](../images/14-operations-masters-02.png) |
 | [図14-14](../articles/14-operations-masters.md#figure-14-operations-masters-15) | 役割を再開する前の初期同期 | [PNG](../images/14-operations-masters-15.png) |
 | [図14-15](../articles/14-operations-masters.md#figure-14-operations-masters-19) | 2つの島に所有者が2台できたとき | [PNG](../images/14-operations-masters-19.png) |
-| [図14-16](../articles/14-operations-masters.md#figure-14-operations-masters-16) | 強制取得で RID の開始位置が進む | [PNG](../images/14-operations-masters-16.png) |
+| [図14-16](../articles/14-operations-masters.md#figure-14-operations-masters-16) | 強制移行で RID の開始位置が進む | [PNG](../images/14-operations-masters-16.png) |
 | [図14-17](../articles/14-operations-masters.md#figure-14-operations-masters-17) | 旧所有者を戻す2つの方法 | [PNG](../images/14-operations-masters-17.png) |
 | [図14-18](../articles/14-operations-masters.md#figure-14-operations-masters-09) | RID の上限の保護が働く段階 | [PNG](../images/14-operations-masters-09.png) |
-| [図14-19](../articles/14-operations-masters.md#figure-14-operations-masters-20) | アカウントを作れない原因と強制取得 | [PNG](../images/14-operations-masters-20.png) |
+| [図14-19](../articles/14-operations-masters.md#figure-14-operations-masters-20) | アカウントを作れない原因と強制移行 | [PNG](../images/14-operations-masters-20.png) |
 | [図14-20](../articles/14-operations-masters.md#figure-14-operations-masters-21) | 役割が健全といえる4つの条件 | [PNG](../images/14-operations-masters-21.png) |
 | [図14-21](../articles/14-operations-masters.md#figure-14-operations-masters-18) | RID マスター停止の影響を受ける DC | [PNG](../images/14-operations-masters-18.png) |
 

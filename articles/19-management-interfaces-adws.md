@@ -342,7 +342,7 @@ ADWS が TCP 9389 上で使う通信仕様は、Microsoft Open Specifications �
 - **アプリケーション層（`[MS-WSDS]`・`[MS-ADDM]`・`[MS-ADCAP]`）**：
   - **`[MS-WSDS]`**（Web Services for Directory Services）：WS-Transfer（`Get`・`Put`・`Create`・`Delete`）と WS-Enumeration（`Enumerate`・`Pull`・`Release`）をディレクトリ操作へ拡張したプロトコルです[[3]](#ch19-ref-3)。単一オブジェクトの読み書きや LDAP フィルターによる一覧検索を担当します。
   - **`[MS-ADDM]`**（Active Directory Data Model）：ディレクトリオブジェクトや属性、シンタックス、拡張プロパティ（例：ユーザーアカウントの有効状態やロックアウト時刻の扱い）を XML スキーマとして定義します[[4]](#ch19-ref-4)。
-  - **`[MS-ADCAP]`**（Active Directory Web Services: Custom Action Protocol）：標準の WS-Transfer や WS-Enumeration では表現できない Active Directory 固有の管理操作をカスタムアクションとして定義します[[5]](#ch19-ref-5)。具体的には、`Get-ADPrincipalGroupMembership`（トークンや入れ子を含む所属グループ取得）、`Move-ADDirectoryServerOperationMasterRole`（FSMO 役割の転送・強制取得）、`Set-ADAccountPassword`（パスワード変更・リセット）、`Get-ADDomainController`（DC 情報の収集）、`Get-ADOptionalFeature` などが `[MS-ADCAP]` のエンドポイントを呼び出します。
+  - **`[MS-ADCAP]`**（Active Directory Web Services: Custom Action Protocol）：標準の WS-Transfer や WS-Enumeration では表現できない Active Directory 固有の管理操作をカスタムアクションとして定義します[[5]](#ch19-ref-5)。具体的には、`Get-ADPrincipalGroupMembership`（トークンや入れ子を含む所属グループ取得）、`Move-ADDirectoryServerOperationMasterRole`（FSMO 役割の転送・強制移行）、`Set-ADAccountPassword`（パスワード変更・リセット）、`Get-ADDomainController`（DC 情報の収集）、`Get-ADOptionalFeature` などが `[MS-ADCAP]` のエンドポイントを呼び出します。
 
 このように、同じ `ActiveDirectory` モジュールのコマンドレットであっても、`Get-ADUser` のような検索系は `[MS-WSDS]` の WS-Enumeration を使い、FSMO 移動やパスワード変更は `[MS-ADCAP]` の専用アクションを使う構造になっています。TCP 9389 配下で公開される代表的な WCF エンドポイントと対応プロトコルは次の表のとおりです。
 
