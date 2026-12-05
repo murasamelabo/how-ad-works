@@ -404,7 +404,7 @@ PingCastle、BloodHound、Microsoft Defender for Identity（MDI）のセキュ�
 
 | 優先度 | 対象となる指摘の分類 | 具体例 | 対処の基本方針 |
 |---|---|---|---|
-| 最優先（P1） | **Tier 0 到達経路を直接生む項目** | 非特権の主体に付与された DCSync 権、`AdminSDHolder` への書き込み権、DC 用 GPO の編集権、[Active Directory Certificate Services](../GLOSSARY.md#term-ad-cs)（AD CS）の ESC1／ESC8（強制認証＋NT LAN Manager（[NTLM](../GLOSSARY.md#term-ntlm)）リレー）、非制約委任（Unconstrained Delegation）を持つ非 DC サーバー、保護されない Tier 0 アカウントのセッション露出 | 攻撃者が1回の操作でフォレスト全体を奪える経路。即座に ACL・テンプレート・委任設定を修正し、再計測で経路消滅を確認する |
+| 最優先（P1） | **Tier 0 到達経路を直接生む項目** | 非特権の主体に付与された DCSync 権、`AdminSDHolder` への書き込み権、DC 用 GPO の編集権、[Active Directory Certificate Services](../GLOSSARY.md#term-ad-cs)（AD CS）の ESC1／ESC8（強制認証と NT LAN Manager（[NTLM](../GLOSSARY.md#term-ntlm)）リレー。強制認証は coerced authentication のこと）、非制約委任（Unconstrained Delegation）を持つ非 DC サーバー、保護されない Tier 0 アカウントのセッション露出 | 攻撃者が1回の操作でフォレスト全体を奪える経路。即座に ACL・テンプレート・委任設定を修正し、再計測で経路消滅を確認する |
 | 高優先（P2） | **横展開・権限昇格を許す項目** | 業務用の通常ユーザーに付与された [SPN](../GLOSSARY.md#term-spn)（Kerberoasting 対象）、事前認証不要（AS-REP Roasting 対象）、全端末共通のローカル管理者パスワード（[Windows Local Administrator Password Solution](../GLOSSARY.md#term-windows-laps)（LAPS）未導入）、LDAP・Server Message Block（SMB）の署名を要求しない設定と、NTLM リレーを許す設定、広すぎる委任グループ | 端末侵害から管理権限へ広がる足場。Windows LAPS 導入、gMSA／dMSA 移行、LDAP／SMB 署名と CBT 強制など、計画的に解消する |
 | 通常優先（P3） | **衛生・ライフサイクル項目** | 休眠アカウント・休眠コンピューター、古い OS バージョンの残存、パスワード無期限設定の一般ユーザー、機能レベルの未引き上げ、`krbtgt` の長期未更新 | 運用ルール（週次・四半期サイクル）へ組み込み、継続的に減少させる |
 

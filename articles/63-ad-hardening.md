@@ -75,7 +75,7 @@
 | 資格情報へのアクセス：Kerberoasting、AS-REP roasting | [3.2.1節](62-security-attacks-defense-tier-model.md#ch62-kerberos-protection-5050fba) | 特権アカウントの SPN の除去、事前認証を省く例外の解消、RC4 の除去 | 2.4節、[2.5節](#ch63-protocols) |
 | 横展開：窃取したハッシュの再利用 | [3.1.2節](62-security-attacks-defense-tier-model.md#ch62-credential-protection-4453b22) | 端末ごとに違うローカル管理者のパスワード、NT LAN Manager（[NTLM](../GLOSSARY.md#term-ntlm)）の制限 | 2.5節 |
 | 横展開：上位の資格情報が下位の端末に残る | [3.1.3節](62-security-attacks-defense-tier-model.md#ch62-credential-protection-0a24a57) | 常設メンバーの削減、特権グループのログオン先の制限 | [2.2節](#ch63-reduce-privilege)、[2.3節](#ch63-logon-restriction) |
-| 資格情報へのアクセス：強制認証 | [3.3.1節](62-security-attacks-defense-tier-model.md#ch62-ntlm-coercion) | DC の Print Spooler の無効化、プリンターのリモート プロシージャ コール（[RPC](../GLOSSARY.md#term-rpc)）の設定 | [2.6節](#ch63-dc-protection) |
+| 資格情報へのアクセス：強制認証（coerced authentication） | [3.3.1節](62-security-attacks-defense-tier-model.md#ch62-ntlm-coercion) | DC の Print Spooler の無効化、プリンターのリモート プロシージャ コール（[RPC](../GLOSSARY.md#term-rpc)）の設定 | [2.6節](#ch63-dc-protection) |
 | 資格情報へのアクセス：NTLM リレー | [3.3.2節](62-security-attacks-defense-tier-model.md#ch62-ntlm-relay-protocols) | Server Message Block（SMB）の署名、[Lightweight Directory Access Protocol](../GLOSSARY.md#term-ldap)（LDAP）の署名とチャネル バインディング、NTLM の制限 | 2.5節 |
 | 権限昇格：[アクセス制御リスト](../GLOSSARY.md#term-acl)（ACL）、グループ、[グループ ポリシー オブジェクト](../GLOSSARY.md#term-gpo)（GPO）の変更権限 | [3.4.1節](62-security-attacks-defense-tier-model.md#ch62-delegation-and-policy-38f3c5f) | 特権グループの変更権、委任、GPO の編集権の整理 | 2.2節、2.4節 |
 | 権限昇格：委任の悪用 | [3.4.2節](62-security-attacks-defense-tier-model.md#ch62-delegation-and-policy-c832a20) | コンピューター アカウントの作成枠を 0 にする、非制約委任をなくす | 2.4節 |

@@ -13,7 +13,7 @@
 
 - 1台の業務端末の侵害が[ドメイン コントローラー](../GLOSSARY.md#term-dc)（DC）などのコントロール プレーンへ及ぶかは、端末に残る資格情報と、そこから行使できる変更権限の連鎖で決まります。
 - BloodHound の攻撃経路グラフと PingCastle のリスク評価スコアを併用すると、管理者が気づきにくい最短の権限昇格経路や古い構成の偏りを棚卸しできます。
-- 強制認証（EFSRPC・Print Spooler など）と NT LAN Manager（[NTLM](../GLOSSARY.md#term-ntlm)）リレーの組み合わせは、Server Message Block（SMB）署名だけでなく [Active Directory Certificate Services](../GLOSSARY.md#term-ad-cs)（AD CS）の Web 登録（ESC8）まで含めて保護しないとコントロール プレーンへ到達します。
+- 強制認証（coerced authentication。EFSRPC・Print Spooler など）と NT LAN Manager（[NTLM](../GLOSSARY.md#term-ntlm)）リレーの組み合わせは、Server Message Block（SMB）署名だけでなく [Active Directory Certificate Services](../GLOSSARY.md#term-ad-cs)（AD CS）の Web 登録（ESC8）まで含めて保護しないとコントロール プレーンへ到達します。
 - 検知に使うイベント（`4662`・`5136`・`4769`・`4886` など）は、監査ポリシーと対象オブジェクトの[システム アクセス制御リスト](../GLOSSARY.md#term-sacl)（SACL）がそろって初めて記録され、複数ホストの記録を突き合わせて判断します。
 - 攻撃の多くは正規の AD 機能を使うため1件のイベントでは見分けられず、「あるはずの記録がない」「出どころが合わない」「量と広がりが違う」「主体と操作が合わない」の4つの差を、端末側の Microsoft Defender for Endpoint（MDE）と DC 側のイベント ログ・Microsoft Defender for Identity（MDI）の突き合わせで捉えます。どの手掛かりにも正規の例外と死角があるため、単一指標に頼らず多層で備えます。
 
@@ -33,7 +33,7 @@
 - [3. 詳細：攻撃経路ごとの成立条件、検知、対策](#ch62-details)
   - [3.1 列挙、パスワードスプレー、資格情報の再利用](#ch62-credential-protection)
   - [3.2 Kerberos のチケットと鍵の悪用](#ch62-kerberos-protection)
-  - [3.3 強制認証と NTLM リレー](#ch62-ntlm-protection)
+  - [3.3 強制認証（coerced authentication）と NTLM リレー](#ch62-ntlm-protection)
   - [3.4 ACL、GPO、グループ、委任の濫用](#ch62-delegation-and-policy)
   - [3.5 複製と証明書によるコントロール プレーンの悪用](#ch62-replication-and-pki)
   - [3.6 鍵の登録、サービス ID、ハイブリッド環境](#ch62-hybrid-identity-protection)
@@ -54,7 +54,7 @@
   - [4.13 Kerberoasting を短時間の多数 SPN 要求と後続ログオンの欠落から見つける](#ch62-detect-kerberoasting)
   - [4.14 Golden Ticket を先行する TGT 発行のないサービス チケット要求から見つける](#ch62-detect-golden-ticket)
   - [4.15 特権グループ変更と RBCD 書き換えを主体と直前のコンピューター作成から見つける](#ch62-detect-priv-rbcd)
-  - [4.16 強制認証と NTLM リレーを DC アカウントの非 DC 発信 NTLM ログオンから見つける](#ch62-detect-coercion-ntlm)
+  - [4.16 強制認証（coerced authentication）と NTLM リレーを DC アカウントの非 DC 発信 NTLM ログオンから見つける](#ch62-detect-coercion-ntlm)
   - [4.17 Shadow Credentials を想定外主体の鍵登録と後続の証明書認証から見つける](#ch62-detect-shadow-cred)
   - [4.18 DCSync を非 DC 主体と想定外送信元からの複製要求から見つける](#ch62-detect-dcsync)
   - [4.19 イベントログと Advanced Hunting を前後にたどる一連の調査](#ch62-detect-investigation-flow)
@@ -941,15 +941,15 @@ krbtgt のリセットは、Golden Ticket への対処の中心になる一方�
 実機で確かめる：[4.3.2 krbtgt と RODC 用の krbtgt_29876（PasswordLastSet とキー バージョン）](#ch62-screen-verify-53-04-a-section)、[4.14 Golden Ticket を先行する TGT 発行のないサービス チケット要求から見つける](#ch62-detect-golden-ticket)、[4.18 DCSync を非 DC 主体と想定外送信元からの複製要求から見つける](#ch62-detect-dcsync)
 
 <a id="ch62-ntlm-protection" name="ch62-ntlm-protection"></a>
-### 3.3 強制認証と NTLM リレー
+### 3.3 強制認証（coerced authentication）と NTLM リレー
 
 前提：[2.1 侵害が広がる経路と攻撃の現状](#ch62-incident-spread)、[2.2 守る対象と攻撃経路の全体像](#ch62-control-plane-scope)
 
-NTLM リレーは、被害側のコンピューターやユーザーが攻撃者の用意した中継先へ認証を行うことで初めて成立します。攻撃者は受動的に認証を待つだけでなく、正規のリモート プロシージャ コール（RPC）機能を悪用して DC やサーバーから強制的に発信認証を起こさせる「強制認証（Authentication Coercion）」と NTLM リレーを組み合わせます[[59]](#ch62-ref-59)[[60]](#ch62-ref-60)。強制認証で DC の認証を引き出し、NTLM リレーで別の受信サービスへ通し、その受信サービスが AD CS の Web 登録であれば DC の名義の証明書まで得られます。この3つは一続きの経路として使われることが多く、防御の表も段をつなげて読む必要があります。
+NTLM リレーは、被害側のコンピューターやユーザーが攻撃者の用意した中継先へ認証を行うことで初めて成立します。攻撃者は受動的に認証を待つだけでなく、正規のリモート プロシージャ コール（RPC）機能を悪用して DC やサーバーから強制的に発信認証を起こさせる「強制認証（coerced authentication）」と NTLM リレーを組み合わせます[[59]](#ch62-ref-59)[[60]](#ch62-ref-60)。強制認証で DC の認証を引き出し、NTLM リレーで別の受信サービスへ通し、その受信サービスが AD CS の Web 登録であれば DC の名義の証明書まで得られます。この3つは一続きの経路として使われることが多く、防御の表も段をつなげて読む必要があります。
 
 <a id="ch62-ntlm-coercion" name="ch62-ntlm-coercion"></a>
 
-#### 3.3.1 強制認証（Coercion）の仕組みと代表例
+#### 3.3.1 強制認証（coerced authentication）の仕組みと代表例
 
 強制認証は、ATT&CK の資格情報へのアクセス（TA0006）の T1187（Forced Authentication）に当たります[[73]](#ch62-ref-73)。攻撃者がドメインの一般ユーザーの資格情報を得た後（[3.1.1節](#ch62-credential-protection-6038b3b)）に使う技法で、引き出した認証は NTLM リレー（[3.3.2節](#ch62-ntlm-relay-protocols)）か、非制約委任のホストで TGT を得る経路（[3.4.2節](#ch62-delegation-and-policy-c832a20)）へ渡されます。
 
@@ -970,7 +970,7 @@ DC に印刷機能は不要であるため、MDI の評価や OSConfig ベース
 
 EFSRPC や Print Spooler の呼び出しは正規の管理や印刷でも起こり、DC からの送信の NTLM も古い機器との通信で起こるため、どれか1つの記録だけでは攻撃と断定できません。DC の認証が一般の端末の IP アドレスへ向かったことと、その直後に同じコンピューター アカウントの名義の NTLM ログオンが別のサーバーに現れたこと（3.3.2節の段2）を、時刻でつなげて判断します。
 
-実機で確かめる：[4.16 強制認証と NTLM リレーを DC アカウントの非 DC 発信 NTLM ログオンから見つける](#ch62-detect-coercion-ntlm)
+実機で確かめる：[4.16 強制認証（coerced authentication）と NTLM リレーを DC アカウントの非 DC 発信 NTLM ログオンから見つける](#ch62-detect-coercion-ntlm)
 
 <a id="ch62-ntlm-relay-protocols" name="ch62-ntlm-relay-protocols"></a>
 
@@ -1028,7 +1028,7 @@ SMB 署名にも OS と通信方向による違いがあります。Microsoft �
 
 NTLM の 4624 と 4776 は、IP アドレスで指定した接続や古い機器との通信でも通常どおり記録されるため、NTLM であることだけでは証拠になりません。手掛かりになるのは、コンピューター アカウントの名義のログオンが、そのコンピューター自身の IP アドレス以外から届いていることです。被害側の主体と `IpAddress` の食い違いを、3.3.1節の段3と時刻でつなげて確かめます。
 
-実機で確かめる：[4.4.1 DC・メンバー サーバー・クライアントの SMB 署名の設定](#ch62-screen-verify-53-05-a-section)、[4.4.2 Get-SmbConnection で個々の SMB 接続の署名・方言を確認する](#ch62-observe-smb-signing-conn)、[4.16 強制認証と NTLM リレーを DC アカウントの非 DC 発信 NTLM ログオンから見つける](#ch62-detect-coercion-ntlm)
+実機で確かめる：[4.4.1 DC・メンバー サーバー・クライアントの SMB 署名の設定](#ch62-screen-verify-53-05-a-section)、[4.4.2 Get-SmbConnection で個々の SMB 接続の署名・方言を確認する](#ch62-observe-smb-signing-conn)、[4.16 強制認証（coerced authentication）と NTLM リレーを DC アカウントの非 DC 発信 NTLM ログオンから見つける](#ch62-detect-coercion-ntlm)
 
 <a id="ch62-ntlm-adcs-esc8" name="ch62-ntlm-adcs-esc8"></a>
 
@@ -1070,7 +1070,7 @@ Microsoft の一次ガイダンス（KB5005413）が示す対策は、**主た�
 
 4886 と 4887 は、DC のコンピューター アカウントの証明書の更新でも記録されるため、DC の名義の要求であることだけでは証拠になりません。正常な流れでは、DC は RPC／Distributed Component Object Model（DCOM）の自動登録で、自身の証明書を更新します。差は、この DC のコンピューター アカウントが、HTTP／IIS の Web 登録（`/certsrv`）経由で証明書を要求・取得し、CA サーバーの 4624 に DC 以外の IP アドレスからの NTLM ログオンが残る点にあります。あわせて、IIS ログの接続元、CA サーバーの 4624 の `IpAddress`、後続の PKINIT 4768、および Defender for Identity の強制認証と ESC8 のアラート（`xdr_SuspiciousAdcsEsc8MachineCertificateIssuanceAbuse`・Classic `2432`）を時刻で突き合わせ、不正発行が確認された証明書は、直ちに失効させる必要があります[[7]](#ch62-ref-7)[[81]](#ch62-ref-81)。
 
-実機で確かめる：[4.4.1 DC・メンバー サーバー・クライアントの SMB 署名の設定](#ch62-screen-verify-53-05-a-section)、[4.4.2 Get-SmbConnection で個々の SMB 接続の署名・方言を確認する](#ch62-observe-smb-signing-conn)、[4.6.2 CA の Certification Services 監査設定とイベント 4886・4887 を確認する](#ch62-observe-ca-audit-4886-4887)、[4.16 強制認証と NTLM リレーを DC アカウントの非 DC 発信 NTLM ログオンから見つける](#ch62-detect-coercion-ntlm)
+実機で確かめる：[4.4.1 DC・メンバー サーバー・クライアントの SMB 署名の設定](#ch62-screen-verify-53-05-a-section)、[4.4.2 Get-SmbConnection で個々の SMB 接続の署名・方言を確認する](#ch62-observe-smb-signing-conn)、[4.6.2 CA の Certification Services 監査設定とイベント 4886・4887 を確認する](#ch62-observe-ca-audit-4886-4887)、[4.16 強制認証（coerced authentication）と NTLM リレーを DC アカウントの非 DC 発信 NTLM ログオンから見つける](#ch62-detect-coercion-ntlm)
 
 <a id="ch62-delegation-and-policy" name="ch62-delegation-and-policy"></a>
 
@@ -1373,7 +1373,7 @@ Storm-0501の公開事例は経路の分離と、複数のコントロール プ
 
 ### 3.7 設定値・既定値・上限の一覧
 
-前提：[2.1 侵害が広がる経路と攻撃の現状](#ch62-incident-spread)、[2.3 検知を支える収集、イベント、相関](#ch62-detection-and-correlation)、[3.1 列挙、パスワードスプレー、資格情報の再利用](#ch62-credential-protection)、[3.2 Kerberos のチケットと鍵の悪用](#ch62-kerberos-protection)、[3.3 強制認証と NTLM リレー](#ch62-ntlm-protection)
+前提：[2.1 侵害が広がる経路と攻撃の現状](#ch62-incident-spread)、[2.3 検知を支える収集、イベント、相関](#ch62-detection-and-correlation)、[3.1 列挙、パスワードスプレー、資格情報の再利用](#ch62-credential-protection)、[3.2 Kerberos のチケットと鍵の悪用](#ch62-kerberos-protection)、[3.3 強制認証（coerced authentication）と NTLM リレー](#ch62-ntlm-protection)
 
 本章で扱う監査イベントの記録条件、暗号設定、強制認証・NTLM リレー対策、および主要なセキュリティ更新の既定値・強制段階は次のとおりです。監査イベントの行は、第3部の各表の「記録が残る場所」が記録されるための条件に当たり、設定の行は、同じ表の「リスクを下げる設定」の既定値に当たります。
 
@@ -3752,7 +3752,7 @@ rbcdEdits
 
 <a id="ch62-detect-coercion-ntlm" name="ch62-detect-coercion-ntlm"></a>
 
-### 4.16 強制認証と NTLM リレーを DC アカウントの非 DC 発信 NTLM ログオンから見つける
+### 4.16 強制認証（coerced authentication）と NTLM リレーを DC アカウントの非 DC 発信 NTLM ログオンから見つける
 
 強制認証と NTLM リレーでは、EFSRPC や Print Spooler の呼び出しによって DC やサーバーから攻撃者の端末へ NTLM 認証を発信させ、その認証交換を署名・EPA の欠けた別サーバーや AD CS Web 登録（ESC8）へそのまま中継します（仕組みと防御設定は[3.3.1節](#ch62-ntlm-coercion)・[3.3.2節](#ch62-ntlm-relay-protocols)と[図62-25](#figure-62-security-attacks-defense-tier-model-58)）。受信サーバーのログに痕跡が現れるのは、[図62-51](#figure-62-security-attacks-defense-tier-model-36)のリレーの段2「受信サービスへ中継して認証を通す」です。
 

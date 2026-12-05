@@ -552,7 +552,7 @@ KB5135557 は、監査で署名しない接続がなくなったら、2027年5�
 
 LDAP のチャネルバインディングは、主に NTLM のリレーを防ぐための保護で、TLS と SASL を組み合わせたバインドにだけ適用されます。TLS 上のシンプル バインドは対象外です[[19]](#ch32-ref-19)。Kerberos は相互認証とリプレイの検出でリレーの危険を減らしますが、TLS 上の Kerberos の SASL バインドにも CBT は適用されます[[19]](#ch32-ref-19)。
 
-リレーの多くは、認証を引き起こされたクライアントから始まります。SMB クライアントの NTLM ブロック（[3.6節](#ch32-reduction-plan)）は、クライアントが悪意のあるサーバーへ NTLM を送らないようにするので、送る側から経路を閉じます[[17]](#ch32-ref-17)。受信する側の保護と送る側の制限は、閉じる経路が別なので、両方を併せて使ってください。強制認証による NTLM リレーの具体的な攻撃手順と、認証のきっかけを減らす設計は、[第62章 3.3節](62-security-attacks-defense-tier-model.md#ch62-ntlm-protection)にあります。
+リレーの多くは、認証を引き起こされたクライアントから始まります。SMB クライアントの NTLM ブロック（[3.6節](#ch32-reduction-plan)）は、クライアントが悪意のあるサーバーへ NTLM を送らないようにするので、送る側から経路を閉じます[[17]](#ch32-ref-17)。受信する側の保護と送る側の制限は、閉じる経路が別なので、両方を併せて使ってください。強制認証（coerced authentication）による NTLM リレーの具体的な攻撃手順と、認証のきっかけを減らす設計は、[第62章 3.3節](62-security-attacks-defense-tier-model.md#ch62-ntlm-protection)にあります。
 
 <a id="ch32-observe-smb-auth-rate-limiter" name="ch32-observe-smb-auth-rate-limiter"></a>
 <a id="ch32-observe-smb-signing-config" name="ch32-observe-smb-signing-config"></a>
