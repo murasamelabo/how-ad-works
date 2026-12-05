@@ -544,7 +544,7 @@ $m -replace '^host=', '' -split ',' | Sort-Object | Format-Wide -AutoSize
 
 #### 2.3.7 クライアント端末の SPN 別キャッシュサービスチケットの表示
 
-クライアント端末は利用したサービスごとに別々の SPN に対するサービスチケットを取得してキャッシュします。`klist` でキャッシュされた `Server`（SPN）・暗号型・有効期限を表示するコマンドは次のとおりです。
+クライアント端末は利用したサービスごとに別々の SPN に対するサービスチケットを取得してキャッシュします。`klist` でキャッシュされた `Server`（SPN）・暗号化の種類・有効期限を表示するコマンドは次のとおりです。
 
 ```powershell
 klist | Select-String -Pattern 'Server:|KerbTicket|Start Time|End Time' | Select-Object -First 18
@@ -552,9 +552,9 @@ klist | Select-String -Pattern 'Server:|KerbTicket|Start Time|End Time' | Select
 
 <a id="ch20-screen-verify-17-21" name="ch20-screen-verify-17-21"></a>
 
-![画面20-5 クライアント端末の klist 出力（サービスチケットの Server SPN・暗号型・有効期限）](../images/captures/VERIFY-20-21.png)
+![画面20-5 クライアント端末の klist 出力（サービスチケットの Server SPN・暗号化の種類・有効期限）](../images/captures/VERIFY-20-21.png)
 
-**画面20-5**　クライアント端末の klist 出力（サービスチケットの Server SPN・暗号型・有効期限）
+**画面20-5**　クライアント端末の klist 出力（サービスチケットの Server SPN・暗号化の種類・有効期限）
 
 [画面20-5](#ch20-screen-verify-17-21)では、先頭のチケット付与チケット（[TGT](../GLOSSARY.md#term-tgt)）（`krbtgt/...`）に続き、Server Message Block（SMB）アクセスで取得された `cifs/...` と LDAP アクセスで取得された `ldap/...` のサービスチケットが SPN ごとに別々のエントリとしてキャッシュされており、いずれも `KerbTicket Encryption Type: AES-256-CTS-HMAC-SHA1-96` となっています。同じ接続先ホスト（`DC01`）でも、プロトコルが異なれば、`cifs/` と `ldap/` の別々の SPN でチケットが取得されることが分かります。チケットは `End Time` までの有効期間中キャッシュされて再利用されるため、サービスのアカウントを切り替えた直後は古いチケットが残ります（[図20-14](#figure-20-service-publication-spn-14)）。
 
@@ -808,7 +808,7 @@ dsacls (Get-ADComputer srv01).DistinguishedName |
 | --- | --- | --- | --- |
 | SCP の DN と接続情報 | 公開オブジェクトの配置先とクライアントに案内する接続先の候補 | `Get-ADObject -LDAPFilter '(objectClass=serviceConnectionPoint)'`、[画面20-11](#ch20-screen-verify-17-02) | [2.2.1節](#ch20-service-connection-points-d9b48a5)、[4.2.1節](#ch20-screen-verify-17-02-section) |
 | コンピューターの `dNSHostName` と `servicePrincipalName` | ホストの DNS 名と、アカウントに登録された多値 SPN の一覧 | `Get-ADComputer -Properties dNSHostName,servicePrincipalName`、`setspn -L` | [2.1.3節](#ch20-observe-discovery-and-identity)、[2.3.8節](#ch20-observe-client-spn-list) |
-| クライアントのサービスチケット | キャッシュされたチケットの宛先 SPN、暗号型、有効期限 | `klist`、[画面20-14a](#ch20-screen-verify-17-04-a) | [2.3.2節](#ch20-spn-and-tickets-9820f8a)、[2.3.7節](#ch20-observe-client-klist-spn-tickets)、[4.5.1節](#ch20-screen-verify-17-04-a-section) |
+| クライアントのサービスチケット | キャッシュされたチケットの宛先 SPN、暗号化の種類、有効期限 | `klist`、[画面20-14a](#ch20-screen-verify-17-04-a) | [2.3.2節](#ch20-spn-and-tickets-9820f8a)、[2.3.7節](#ch20-observe-client-klist-spn-tickets)、[4.5.1節](#ch20-screen-verify-17-04-a-section) |
 | `sPNMappings` | コンピューターアカウントの `HOST` SPN で代用されるサービスクラス | `Get-ADObject "CN=Directory Service,..." -Properties sPNMappings`、[画面20-4](#ch20-screen-verify-17-06) | [2.3.4節](#ch20-spn-and-tickets-48cc6dd)、[2.3.6節](#ch20-screen-verify-17-06-section)、[4.10節](#ch20-observe-host-spnmappings) |
 | SPN の所有先と重複の有無 | フォレスト全体での SPN 登録先アカウントと重複グループ | `setspn -F -Q <SPN>`、`setspn -F -X` | [2.3.3節](#ch20-spn-and-tickets-e0677eb)、[4.7節](#ch20-observe-setspn-forest-vs-domain)、[4.8節](#ch20-observe-setspn-x-and-crossref)、[4.12.1節](#ch20-spn-diagnosis-b61c693) |
 | `Validated-SPN` の権限 | コンピューターアカウント自身（`SELF`）に付与された検証付き書き込み ACE | `Get-Acl "AD:\$dn"`、`dsacls` | [2.5.2節](#ch20-spn-registration-c3ef495)、[2.5.7節](#ch20-observe-spn-registration)、[2.5.8節](#ch20-observe-validated-spn-acl) |
@@ -832,7 +832,7 @@ SPN と SCP は、多くの利用者が読める一方で、書き込める者�
 
 SPN を持つアカウントについては、ドメインの通常の利用者でも、そのサービスチケットを KDC に要求できます。サービスチケットの暗号化された部分は、サービスアカウントの鍵で作られているので、攻撃者は正規の手順で得たチケットを使って、サービスアカウントの秘密をオフラインで推測できます（Kerberoasting。[第62章](62-security-attacks-defense-tier-model.md#ch62-kerberos-protection)）。人が設定した弱いパスワードのアカウントに SPN を付けると、この推測が成功しやすいです。そのため、サービスが対応していれば、長く自動で管理される秘密を使う gMSA など（[第35章](35-managed-service-accounts.md#ch35-gmsa-password-and-hosts)）を使い、アカウントの権限は最小にしてください。SPN は認証済みの利用者が検索できる情報なので、SPN を見えにくくすることは主な防御にはなりません。
 
-アカウントに `msDS-SupportedEncryptionTypes` が設定されていないとき、KDC は `DefaultDomainSupportedEncTypes` の値を使います[[18]](#ch20-ref-18)。この既定値は、2026 年 4 月の Windows の更新プログラム以降 `0x18`（AES128 と AES256）です[[17]](#ch20-ref-17)。2026 年 7 月の更新プログラムでは、監査モードと一時的な戻しの設定（`RC4DefaultDisablementPhase`）が削除され、強制モードだけになりました[[16]](#ch20-ref-16)。明示的な設定がないまま RC4 などの古い暗号型に頼るサービスは、サービスチケットを得られないことがあります[[16]](#ch20-ref-16)。SPN を持つアカウントの棚卸しでは、`msDS-SupportedEncryptionTypes` の値と、DC のセキュリティログのイベント 4769 の暗号型を確認してください[[18]](#ch20-ref-18)。
+アカウントに `msDS-SupportedEncryptionTypes` が設定されていないとき、KDC は `DefaultDomainSupportedEncTypes` の値を使います[[18]](#ch20-ref-18)。この既定値は、2026 年 4 月の Windows の更新プログラム以降 `0x18`（AES128 と AES256）です[[17]](#ch20-ref-17)。2026 年 7 月の更新プログラムでは、監査モードと一時的な戻しの設定（`RC4DefaultDisablementPhase`）が削除され、強制モードだけになりました[[16]](#ch20-ref-16)。明示的な設定がないまま RC4 などの古い暗号化の種類に頼るサービスは、サービスチケットを得られないことがあります[[16]](#ch20-ref-16)。SPN を持つアカウントの棚卸しでは、`msDS-SupportedEncryptionTypes` の値と、DC のセキュリティログのイベント 4769 の暗号化の種類を確認してください[[18]](#ch20-ref-18)。
 
 SPN に書き込める者は、ある SPN のチケットをどのアカウントの鍵で作らせるかを変えられます。SCP に書き込める者は、クライアントをどの接続先へ向かわせるかを変えられます。どちらも認証や接続の行き先を左右する権限なので、所有者、委任された管理者、サービス自身がどの権限を持つかを確かめ、変更の記録を残します。ただし、監査の対象を広げるとログの量が増え、記録に個人の情報も含まれるので、対象を絞って設計してください。
 
@@ -864,7 +864,7 @@ Get-ADComputer srv01 -Properties servicePrincipalName, TrustedForDelegation, msD
 
 **画面20-10**　SPN を持つユーザーアカウントの棚卸しと委任属性の分離
 
-[画面20-10](#ch20-screen-verify-17-09)の上段では、SPN を持つユーザーアカウントとして組み込みの `krbtgt`（`SPNCount: 1`、`kadmin/changepw`）だけが検出されています。実運用で通常のユーザーアカウントに SPN が登録されていればここに現れるため、`pwdLastSet` が古いアカウントや弱い暗号型を許可しているアカウントを Kerberoasting 対策の棚卸し対象として抽出できます。下段では、`SRV01` が複数の SPN を持ちつつも `TrustedForDelegation: False`・`msDS-AllowedToDelegateTo: {}` であり、SPN の登録だけでは委任が有効にならないことが分かります。
+[画面20-10](#ch20-screen-verify-17-09)の上段では、SPN を持つユーザーアカウントとして組み込みの `krbtgt`（`SPNCount: 1`、`kadmin/changepw`）だけが検出されています。実運用で通常のユーザーアカウントに SPN が登録されていればここに現れるため、`pwdLastSet` が古いアカウントや弱い暗号化の種類を許可しているアカウントを Kerberoasting 対策の棚卸し対象として抽出できます。下段では、`SRV01` が複数の SPN を持ちつつも `TrustedForDelegation: False`・`msDS-AllowedToDelegateTo: {}` であり、SPN の登録だけでは委任が有効にならないことが分かります。
 
 <a id="ch20-version-differences" name="ch20-version-differences"></a>
 
@@ -1301,7 +1301,7 @@ Get-ADObject -SearchBase "CN=Partitions,$((Get-ADRootDSE).configurationNamingCon
 
 ### 4.10 sPNMappings による HOST 代用範囲とイベント 4769 のサービス名を確認する
 
-[2.3.4節](#ch20-spn-and-tickets-48cc6dd)の動作を追うため、構成 NC の `sPNMappings` 属性、メンバーサーバーの `HOST/` SPN、および DC の Security ログに記録される Kerberos サービスチケット発行イベント（`4769`）の `ServiceName` と暗号型を並べて確かめます。イベント `4769` は、チケットを発行した DC の `Security` ログにだけ、`Default Domain Controllers Policy` などで `Audit Kerberos Service Ticket Operations` の成功監査が有効な場合に記録されます。そのため、あらかじめクライアント端末から `klist get cifs/srv01.ad.example.com` などで `srv01` 宛てのチケットを要求し、発行先 DC 上で次のコマンドを実行してください。Security ログは、イベントビューアー（`eventvwr.msc`）で `Windows Logs`→`Security`（Windows ログ→セキュリティ）を開き、右ペインの `Filter Current Log...`（現在のログをフィルター）でイベント ID に `4769` を入力すると GUI でも絞り込めます（Security ログの閲覧には管理者権限が必要です）。
+[2.3.4節](#ch20-spn-and-tickets-48cc6dd)の動作を追うため、構成 NC の `sPNMappings` 属性、メンバーサーバーの `HOST/` SPN、および DC の Security ログに記録される Kerberos サービスチケット発行イベント（`4769`）の `ServiceName` と暗号化の種類を並べて確かめます。イベント `4769` は、チケットを発行した DC の `Security` ログにだけ、`Default Domain Controllers Policy` などで `Audit Kerberos Service Ticket Operations` の成功監査が有効な場合に記録されます。そのため、あらかじめクライアント端末から `klist get cifs/srv01.ad.example.com` などで `srv01` 宛てのチケットを要求し、発行先 DC 上で次のコマンドを実行してください。Security ログは、イベントビューアー（`eventvwr.msc`）で `Windows Logs`→`Security`（Windows ログ→セキュリティ）を開き、右ペインの `Filter Current Log...`（現在のログをフィルター）でイベント ID に `4769` を入力すると GUI でも絞り込めます（Security ログの閲覧には管理者権限が必要です）。
 
 ```powershell
 $cfg = (Get-ADRootDSE).configurationNamingContext
@@ -1346,9 +1346,9 @@ Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4769 } -MaxEvents 5 
 | ログ名 | `Security` | `Windows Logs` 配下の認証監査ログ（イベント ID `4769` で絞り込む） |
 | ソース | `Microsoft-Windows-Security-Auditing` | DC 上の KDC によるサービスチケット発行監査 |
 | イベント ID | `4769` | Kerberos サービスチケットが要求された記録 |
-| 主な項目 | `ServiceName`（解決されたアカウント名：`<ホスト名>$` や `krbtgt`）、`TicketEncryptionType`（`0x12` = AES256）、`Status`（`0x0` = 成功） | 要求された SPN から解決された所有アカウント名と発行暗号型を確認できる（特定のメンバーサーバー `SRV01$` への `HOST` 代用を追う場合は、クライアントから `klist get cifs/srv01.ad.example.com` を実行した直後に `$d['ServiceName'] -eq 'SRV01$'` で絞り込む） |
+| 主な項目 | `ServiceName`（解決されたアカウント名：`<ホスト名>$` や `krbtgt`）、`TicketEncryptionType`（`0x12` = AES256）、`Status`（`0x0` = 成功） | 要求された SPN から解決された所有アカウント名と発行の暗号化の種類を確認できる（特定のメンバーサーバー `SRV01$` への `HOST` 代用を追う場合は、クライアントから `klist get cifs/srv01.ad.example.com` を実行した直後に `$d['ServiceName'] -eq 'SRV01$'` で絞り込む） |
 
-[画面20-19a](#ch20-screen-verify-17-11)では、`sPNMappings` の `host=alerter,...,cifs,...,www,http,...` の文字列、メンバーサーバー `SRV01` が持つ `HOST/SRV01` と FQDN 形式の `HOST/` SPN、および KDC（DC）が記録したイベント `4769` の一覧を順に確認できます。イベントビューアーの **［イベントのプロパティ］**（**［全般］** タブ：[画面20-19b](#ch20-screen-verify-17-11-ev)）では `Service Name: DC01$` や `Ticket Encryption Type`・`Failure Code` を 1件単位で確認でき、**［詳細］** タブの XML 表示（[画面20-19c](#ch20-screen-verify-17-11-ev-xml)）では `EventData` 内の `Data Name="ServiceName"` 要素として格納されているフィールド名を確認できます。KDC は要求された SPN（`cifs/` など `sPNMappings` 内のクラスを含む）から所有アカウントを解決し、`4769` の `ServiceName` には解決されたアカウント名（画面の例では DC 間の通信などで発行された `<ホスト名>$` や `krbtgt`）、`Enc` にはチケットの暗号型（`0x12` = AES256-CTS-HMAC-SHA1-96）、`Status` には成否（`0x0` = 成功）を記録します。メンバーサーバー `SRV01` への `cifs/srv01.ad.example.com` 要求に対応する記録だけを抽出するときは、別端末から `klist get cifs/srv01.ad.example.com` を実行した直後に `Where-Object { $d['ServiceName'] -eq 'SRV01$' }` を加えて絞り込んでください。
+[画面20-19a](#ch20-screen-verify-17-11)では、`sPNMappings` の `host=alerter,...,cifs,...,www,http,...` の文字列、メンバーサーバー `SRV01` が持つ `HOST/SRV01` と FQDN 形式の `HOST/` SPN、および KDC（DC）が記録したイベント `4769` の一覧を順に確認できます。イベントビューアーの **［イベントのプロパティ］**（**［全般］** タブ：[画面20-19b](#ch20-screen-verify-17-11-ev)）では `Service Name: DC01$` や `Ticket Encryption Type`・`Failure Code` を 1件単位で確認でき、**［詳細］** タブの XML 表示（[画面20-19c](#ch20-screen-verify-17-11-ev-xml)）では `EventData` 内の `Data Name="ServiceName"` 要素として格納されているフィールド名を確認できます。KDC は要求された SPN（`cifs/` など `sPNMappings` 内のクラスを含む）から所有アカウントを解決し、`4769` の `ServiceName` には解決されたアカウント名（画面の例では DC 間の通信などで発行された `<ホスト名>$` や `krbtgt`）、`Enc` にはチケットの暗号化の種類（`0x12` = AES256-CTS-HMAC-SHA1-96）、`Status` には成否（`0x0` = 成功）を記録します。メンバーサーバー `SRV01` への `cifs/srv01.ad.example.com` 要求に対応する記録だけを抽出するときは、別端末から `klist get cifs/srv01.ad.example.com` を実行した直後に `Where-Object { $d['ServiceName'] -eq 'SRV01$' }` を加えて絞り込んでください。
 
 <a id="ch20-observe-cname-spn-target" name="ch20-observe-cname-spn-target"></a>
 

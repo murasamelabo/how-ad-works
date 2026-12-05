@@ -199,7 +199,7 @@ CISA と国際パートナーの「Detecting and Mitigating Active Directory Com
 | Netlogon のリモートプロシージャコール（RPC）の保護 | CVE-2022-38023 の対策では、署名だけではなく sealing を要求します。2023年7月の更新で `RequireSeal` の互換モードは廃止されて完全強制となり、5838（クライアント）・5839（信頼）は署名のみで拒否された接続のエラー記録です。5840 は RC4 の使用を示す警告（`RejectMd5Clients` で拒否した場合は 5841）であり、sealing の要求と RC4 の制限は別です[[51]](#ch62-ref-51)。 | [Netlogon の保護と通信](29-trusts.md#ch29-tdo-and-trust-keys-3c06023) |
 | コンピューター アカウント名と特権属性証明書（[PAC](../GLOSSARY.md#term-pac)）の要求者 | セキュリティアカウントマネージャー（[SAM](../GLOSSARY.md#term-sam)）の 16990・16991 はそれぞれアカウント種類または末尾 `$` 名前の制約による拒否です。KDC の 36・37・38 は PAC 自体の欠落、または PAC の要求者情報の欠落・不一致です。後者は2022年 10月以降の更新で強制となりました[[52]](#ch62-ref-52)[[53]](#ch62-ref-53)。 | [コンピューター アカウント](34-security-principals.md#ch34-computer-accounts-50f550e)、[PAC の要求者](31-kerberos.md#ch31-pac-and-authorization-c2f54b3) |
 | PAC の署名 | KB5020805 は署名の追加と監査を経て、2023年10月の更新で完全強制に移りました。イベント 43・44 で署名の検証失敗と欠落を区別します[[54]](#ch62-ref-54)。 | [PAC の署名](31-kerberos.md#ch31-pac-and-authorization-4bff5cc) |
-| Kerberos のサービス チケットの暗号方式 | 2026年の RC4 関連変更は、主に暗号型が明示されていないアカウントに関係します。更新状況とイベントを、実際のサービスと暗号型に結び付けて確認します[[14]](#ch62-ref-14)。 | [図62-18](#figure-62-security-attacks-defense-tier-model-19) |
+| Kerberos のサービス チケットの暗号方式 | 2026年の RC4 関連変更は、主に暗号化の種類が明示されていないアカウントに関係します。更新状況とイベントを、実際のサービスと暗号化の種類に結び付けて確認します[[14]](#ch62-ref-14)。 | [図62-18](#figure-62-security-attacks-defense-tier-model-19) |
 | 証明書からアカウントへの対応付け | KB5014754 では2025年 2月に完全強制が既定となり、同年9月の更新で互換モードへの切り替えが廃止されました。KDC の記録を使い、証明書が信頼されない失敗と、対応付けの失敗を分けます[[20]](#ch62-ref-20)。 | [強制の日程](58-certificate-account-mapping.md#ch58-enforcement-timeline)、[観測点](58-certificate-account-mapping.md#ch58-mapping-diagnostics) |
 | LDAP 署名とチャネル バインディング | LDAP 署名の要件と、TLS 上の認証を結び付ける CBT は別の設定です。Windows Server 2025 の新規展開と、既存の実効ポリシーを区別します。Directory Service ログで、署名の記録（2889 など）と CBT の記録（3039 など）を照合します[[15]](#ch62-ref-15)[[16]](#ch62-ref-16)。 | [LDAP の保護とイベント](18-ldap-security.md#ch18-hands-on) |
 
@@ -1404,7 +1404,7 @@ Storm-0501の公開事例は経路の分離と、複数の制御面を横断す�
 | `Tests`（`OU=Tests,DC=ad,DC=example,DC=com`） | OU | 4.1 で作成し、各節の試験オブジェクトの格納先として使用 | 第4部完了後に 4.1 の片付け手順で削除 |
 | `prot01` | ユーザー | 4.2.2 で `OU=Tests` 配下に作成し `Protected Users` へ一時追加して挙動を確認 | 4.2.2 末尾でグループから除外・削除 |
 | `laps-reader` / `laps-test01` | ユーザー／コンピューター | 4.2.1 で Windows LAPS の読み取り拡張権限付与前後のメタデータ取得可否を確認 | 4.2.1 末尾で ACE を削除し、試験オブジェクトを削除 |
-| `svc-rc4` / `svc-enc` | ユーザー | 4.3.1 および 4.3.4 で `OU=Tests` 配下に作成し `msDS-SupportedEncryptionTypes`（`4` と `24`）によるチケット暗号型を確認 | 各節の末尾で削除 |
+| `svc-rc4` / `svc-enc` | ユーザー | 4.3.1 および 4.3.4 で `OU=Tests` 配下に作成し `msDS-SupportedEncryptionTypes`（`4` と `24`）によるチケットの暗号化の種類を確認 | 各節の末尾で削除 |
 | `audit01` / `GG-Audit` / `DL-Audit` / `UG-Audit` / `AuditGrp`（`OU=AuditGrp,OU=Tests,...`） | ユーザー・セキュリティ グループ（3種）・OU | 4.5.1 で `OU=Tests` 配下に作成（`audit01` は `OU=AuditGrp` 配下）しメンバー追加・削除のイベント（4728/4732/4756 等）を確認 | 4.5.1 末尾で削除 |
 | `Auditing`（`OU=Auditing,OU=Tests,...`） | OU | 4.5.2 で作成して SACL と `dsacls` 変更・イベント 5136 を確認 | 4.5.2 末尾で削除 |
 | `RbcdTest`（`OU=RbcdTest,OU=Tests,...`） | OU | 4.5.3 で作成して RBCD 試験コンピューターを格納 | 4.5.3 末尾（`finally`）で削除 |
@@ -1777,16 +1777,16 @@ Set-ADUser $u -Replace @{ $e = 24 }; (Get-ADUser $u -Properties $e).$e
 
 <a id="ch62-screen-verify-61-43" name="ch62-screen-verify-61-43"></a>
 
-![画面62-6b msDS-SupportedEncryptionTypes の 4 と 24 の切り替えによるサービス チケット暗号型とイベント 4769 の変化](../images/captures/VERIFY-61-43.png)
+![画面62-6b msDS-SupportedEncryptionTypes の 4 と 24 の切り替えによるサービス チケットの暗号化の種類とイベント 4769 の変化](../images/captures/VERIFY-61-43.png)
 
-**画面62-6b**　msDS-SupportedEncryptionTypes の 4 と 24 の切り替えによるサービス チケット暗号型とイベント 4769 の変化
+**画面62-6b**　msDS-SupportedEncryptionTypes の 4 と 24 の切り替えによるサービス チケットの暗号化の種類とイベント 4769 の変化
 
-[画面62-6b](#ch62-screen-verify-61-43)の赤枠では、同じサービス アカウントに対する TGS 要求でも、`msDS-SupportedEncryptionTypes` の値によって KDC が発行するチケット暗号型が RC4（`0x17`）から AES-256（`0x12`）へ切り替わっています。
+[画面62-6b](#ch62-screen-verify-61-43)の赤枠では、同じサービス アカウントに対する TGS 要求でも、`msDS-SupportedEncryptionTypes` の値によって KDC が発行するチケットの暗号化の種類が RC4（`0x17`）から AES-256（`0x12`）へ切り替わっています。
 
 | 段階 | 設定値 | 画面の表示（赤枠） | 読み方 |
 | --- | --- | --- | --- |
 | `[1]` RC4 のみ許可 | `msDS-SupportedEncryptionTypes = 4` | `KerbTicket Encryption Type: RSADSI RC4-HMAC(NT)`、`14:16:30 4769 (Security log on DC01): Ticket Encryption Type: 0x17` | KDC はアカウントが RC4 のみ対応していると判断し、`0x17`（RC4-HMAC）のサービス チケットを発行します。 |
-| `[2]` AES128 + AES256 | `msDS-SupportedEncryptionTypes = 24` | `KerbTicket Encryption Type: AES-256-CTS-HMAC-SHA1-96`、`14:16:43 4769 (Security log on DC01): Ticket Encryption Type: 0x12` | AES を許可すると KDC は最も強い `0x12`（AES-256）を選び、Kerberoasting のオフライン解析耐性が高い暗号型へ切り替わります。 |
+| `[2]` AES128 + AES256 | `msDS-SupportedEncryptionTypes = 24` | `KerbTicket Encryption Type: AES-256-CTS-HMAC-SHA1-96`、`14:16:43 4769 (Security log on DC01): Ticket Encryption Type: 0x12` | AES を許可すると KDC は最も強い `0x12`（AES-256）を選び、Kerberoasting のオフライン解析耐性が高い暗号化の種類へ切り替わります。 |
 
 <a id="ch62-observe-ntlm-protection" name="ch62-observe-ntlm-protection"></a>
 

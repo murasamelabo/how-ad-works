@@ -159,7 +159,7 @@ Windows はパスワードを最大 256文字の Unicode 文字列として扱�
 
 NT ハッシュ（NT OWF）は、パスワードを MD4 でハッシュした値です。ソルトは使いません[[1]](#ch30-ref-1)。そのため、同じパスワードからは、どのアカウントでも同じ NT ハッシュになります。
 
-NT ハッシュは、いくつもの場面で使われます。ローカル アカウントでログオンすると、Windows は入力から作った NT ハッシュを、手元に保存された値と比べます。NTLM の応答も、サーバーから受け取ったチャレンジを NT ハッシュで計算して作ります[[1]](#ch30-ref-1)。また、ドメイン アカウントの Kerberos ログオン（RC4-HMAC）でも、NT ハッシュが[キー配布センター](../GLOSSARY.md#term-kdc)（KDC）との Kerberos 事前認証の鍵として使われてきました[[1]](#ch30-ref-1)。Windows Server 2025 の KDC は、RC4 の暗号型でチケット付与チケット（[TGT](../GLOSSARY.md#term-tgt)）を発行しなくなりました[[14]](#ch30-ref-14)。[サービスチケット](../GLOSSARY.md#term-service-ticket)の暗号型の扱いは[第31章 2.13節](31-kerberos.md#ch31-encryption-basics)（番号と段階の細部は[第31章 3.4節](31-kerberos.md#ch31-encryption-selection)）で説明します。
+NT ハッシュは、いくつもの場面で使われます。ローカル アカウントでログオンすると、Windows は入力から作った NT ハッシュを、手元に保存された値と比べます。NTLM の応答も、サーバーから受け取ったチャレンジを NT ハッシュで計算して作ります[[1]](#ch30-ref-1)。また、ドメイン アカウントの Kerberos ログオン（RC4-HMAC）でも、NT ハッシュが[キー配布センター](../GLOSSARY.md#term-kdc)（KDC）との Kerberos 事前認証の鍵として使われてきました[[1]](#ch30-ref-1)。Windows Server 2025 の KDC は、RC4 の暗号化の種類でチケット付与チケット（[TGT](../GLOSSARY.md#term-tgt)）を発行しなくなりました[[14]](#ch30-ref-14)。[サービスチケット](../GLOSSARY.md#term-service-ticket)の暗号化の種類の扱いは[第31章 2.13節](31-kerberos.md#ch31-encryption-basics)（番号と段階の細部は[第31章 3.4節](31-kerberos.md#ch31-encryption-selection)）で説明します。
 
 NT ハッシュがそれだけで認証に使えることは、守り方に直接かかわります。認証の相手は、平文を知らなくても、NT ハッシュを持つ者を本人として扱うからです。実際のチャレンジ応答の交換は NTLM 認証プロトコルが行います（[第32章 2.2節](32-ntlm-authentication.md#ch32-three-messages)）。
 
@@ -173,7 +173,7 @@ LM ハッシュは、パスワードを大文字にし、14文字にそろえて
 
 #### 2.1.3 Kerberos の鍵
 
-Kerberos の AES の鍵は、パスワードから暗号型ごとの手順で計算します。ドメインの機能レベルが Windows Server 2008 以上のとき、DC はパスワードが設定されるたびに、RFC 3961 と RFC 3962 の手順で Kerberos の鍵（AES128-SHA1・AES256-SHA1 など）を計算し、`supplementalCredentials` に入れます[[3]](#ch30-ref-3)。Windows Server 2025 では DES が削除されます。既定では無効な RFC 8009 の AES-SHA2 の鍵も、あわせて生成されます（[第31章 3.4.1節](31-kerberos.md#ch31-encryption-selection-10863c4)）。AES の鍵の計算にはソルトが含まれます。ソルトはレルムとアカウント名から作るため、NT ハッシュとは違い、同じパスワードでもアカウントごとに別の値になります（ソルトや暗号型の選択規則は[第31章](31-kerberos.md#ch31-keys-and-kvno-a117841)）。
+Kerberos の AES の鍵は、パスワードから暗号化の種類ごとの手順で計算します。ドメインの機能レベルが Windows Server 2008 以上のとき、DC はパスワードが設定されるたびに、RFC 3961 と RFC 3962 の手順で Kerberos の鍵（AES128-SHA1・AES256-SHA1 など）を計算し、`supplementalCredentials` に入れます[[3]](#ch30-ref-3)。Windows Server 2025 では DES が削除されます。既定では無効な RFC 8009 の AES-SHA2 の鍵も、あわせて生成されます（[第31章 3.4.1節](31-kerberos.md#ch31-encryption-selection-10863c4)）。AES の鍵の計算にはソルトが含まれます。ソルトはレルムとアカウント名から作るため、NT ハッシュとは違い、同じパスワードでもアカウントごとに別の値になります（ソルトや暗号化の種類の選択規則は[第31章](31-kerberos.md#ch31-keys-and-kvno-a117841)）。
 
 AES の鍵は、パスワードを設定したときにしか作られません。そのため、古い機能レベルのときからパスワードを変えていないアカウントには、AES の鍵がありません（[第31章](31-kerberos.md#ch31-keys-and-kvno-a117841)）。
 
@@ -195,7 +195,7 @@ AES の鍵は、パスワードを設定したときにしか作られません�
 | --- | --- | --- | --- | --- |
 | NT ハッシュ | パスワードの MD4 | なし | DC の `unicodePwd`、端末の SAM | NTLM、ローカル アカウントの検証、Kerberos の RC4 |
 | LM ハッシュ | 大文字化と DES | なし | 既定では保存しない（Windows Server 2025 では保存自体が無効） | Windows Server 2022 以前で保存を有効にしたときの古いクライアントとの互換だけ |
-| Kerberos の鍵 | 暗号型ごとの手順 | あり | DC の `supplementalCredentials` | Kerberos の事前認証とチケット |
+| Kerberos の鍵 | 暗号化の種類ごとの手順 | あり | DC の `supplementalCredentials` | Kerberos の事前認証とチケット |
 | キャッシュされた検証値 | NT ハッシュとユーザー名の MD4 | ユーザー名 | メンバーの端末 | DC に届かないときのログオン |
 
 表の出典は[[1]](#ch30-ref-1)と[[3]](#ch30-ref-3)です。
@@ -676,7 +676,7 @@ PSO の主な属性と、対応するドメイン オブジェクトの属性は
 
 - しきい値を設定すると、アカウント名を知っているだけで、だれでもそのアカウントをロックアウトさせられます。
 - ロックされた端末の解除で誤ったパスワードを入れた場合も、失敗に数えられます。
-- 暗号型の交渉のために、Kerberos が自動で試行をやり直し、その分が回数に数えられることがあります。
+- 暗号化の種類の交渉のために、Kerberos が自動で試行をやり直し、その分が回数に数えられることがあります。
 - 盗まれたハッシュをオフラインで解析する攻撃は、この設定では防げません。
 
 <a id="ch30-lockout-counting" name="ch30-lockout-counting"></a>
@@ -2172,7 +2172,7 @@ Active Directory は入力されたパスワードを平文で保持せず、NT 
 - 繰り返すロックアウトの発信元をたどる手順：[第70章 3.5節](70-troubleshooting-diagnostics.md#ch70-lockout-source)
 - パスワードハッシュ同期の段階とコネクタ アカウントの権限：[第73章 2.4節](73-hybrid-identity-entra-connect.md#ch73-cloud-sign-in)
 
-[第31章](31-kerberos.md#ch31-overview)では、パスワードから作った鍵でクライアントが事前認証し、KDC が `krbtgt` とサービスのアカウントの鍵でチケットを暗号化する流れと、選ばれる暗号型を説明します。
+[第31章](31-kerberos.md#ch31-overview)では、パスワードから作った鍵でクライアントが事前認証し、KDC が `krbtgt` とサービスのアカウントの鍵でチケットを暗号化する流れと、選ばれる暗号化の種類を説明します。
 
 <a id="ch30-references" name="ch30-references"></a>
 

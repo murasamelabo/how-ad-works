@@ -39,7 +39,7 @@
   - [4.1 道具、権限、状態を変える操作の注意](#ch25-ho-tools)
   - [4.2 ms-DS-MachineAccountQuota の既定値を確認する](#ch25-observe-quota)
   - [4.3 セキュアチャネルの状態と接続先 DC を確認する](#ch25-observe-secure-channel)
-  - [4.4 コンピューターオブジェクトの userAccountControl・暗号型・パスワード更新日時を確認する](#ch25-observe-computer-attrs)
+  - [4.4 コンピューターオブジェクトの userAccountControl・暗号化の種類・パスワード更新日時を確認する](#ch25-observe-computer-attrs)
   - [4.5 djoin.exe によるオフライン参加の事前作成と後片付けを確認する](#ch25-observe-odj)
   - [4.6 Netlogon\Parameters の保護・更新パラメーターを確認する](#ch25-observe-netlogon-params)
   - [4.7 DC ロケーターの強制再探索とセキュアチャネル検証を確認する](#ch25-observe-dc-locator-verify)
@@ -171,7 +171,7 @@ GUI のシステムのプロパティや PowerShell の `Add-Computer` コマン
 
 さらに詳しく：[3.2 Windows Server 2025 のパスワード保護と NetSetup.LOG](#ch25-ws2025-join-hardening)
 
-実機で確かめる：[4.4 コンピューターオブジェクトの userAccountControl・暗号型・パスワード更新日時を確認する](#ch25-observe-computer-attrs)
+実機で確かめる：[4.4 コンピューターオブジェクトの userAccountControl・暗号化の種類・パスワード更新日時を確認する](#ch25-observe-computer-attrs)
 
 <a id="ch25-join-delegation" name="ch25-join-delegation"></a>
 
@@ -313,7 +313,7 @@ KB5020276 の強制以降、既存のコンピューターオブジェクトを�
 | --- | --- | --- | --- | --- |
 | `ms-DS-MachineAccountQuota` | 一般ユーザーが作成できるコンピューター台数の上限（既定 `10`） | `Get-ADObject` | [2.2節](#ch25-join-delegation) | [4.2節](#ch25-observe-quota) |
 | セキュアチャネル状態 | 端末と接続先 DC の MS-NRPC 接続成否と認証方式 | `Test-ComputerSecureChannel`、`nltest /sc_query` | [2.4節](#ch25-secure-channel) | [4.3節](#ch25-observe-secure-channel) |
-| `userAccountControl`・`PasswordLastSet`・暗号型 | メンバー種別（`4096`）、最終鍵更新時刻、AES 対応ビット（`28`） | `Get-ADComputer` | [2.1節](#ch25-online-join) | [4.4節](#ch25-observe-computer-attrs) |
+| `userAccountControl`・`PasswordLastSet`・暗号化の種類 | メンバー種別（`4096`）、最終鍵更新時刻、AES 対応ビット（`28`） | `Get-ADComputer` | [2.1節](#ch25-online-join) | [4.4節](#ch25-observe-computer-attrs) |
 | ODJ 事前作成オブジェクト | `djoin.exe /provision` が AD へ作成したコンピューターの状態 | `djoin.exe`、`Get-ADComputer` | [2.3節](#ch25-offline-join) | [4.5節](#ch25-observe-odj) |
 | `Netlogon\Parameters` レジストリ | 30日更新周期・自動更新無効化・RPC 署名／シール・強鍵要求 | `Get-ItemProperty` | [2.4節](#ch25-secure-channel)、[3.1節](#ch25-nrpc-internals) | [4.6節](#ch25-observe-netlogon-params) |
 | DC 探索結果とチャネル再検証 | 選択された DC 名・サイト・機能フラグと再認証の成否 | `nltest /dsgetdc`、`nltest /sc_verify` | [1.3節](#ch25-lifecycle)、[2.4節](#ch25-secure-channel) | [4.7節](#ch25-observe-dc-locator-verify) |
@@ -341,7 +341,7 @@ MS-NRPC は、最初に一度だけ認証して終わるのではなく、セッ
 
 [図25-9](#figure-25-domain-join-secure-channel-09)のとおり、AES がネゴシエートされた現行 Windows 環境では、セッション鍵は、共有機械パスワードの NT ハッシュを鍵とする HMAC-SHA256 ベースの鍵導出（`ComputeSessionKeyAES`）で算出します。入力は `ClientChallenge`（8バイト）と `ServerChallenge`（8バイト）で、出力は128ビットのセッション鍵です。旧式の RC4 や DES ベースの鍵導出と異なり、SHA-256 ベースの導出によってオフライン解析への耐性が高められています。[[1]](#ch25-ref-1)
 
-セッション鍵が求まると、クライアントは前回の資格情報（`Credential`）に現在のタイムスタンプを加算した値をセッション鍵で AES-128-CFB8 暗号化して認証子（`NETLOGON_AUTHENTICATOR`）を作成し、RPC 呼び出しごとに添付します。DC は受け取った認証子を復号してタイムスタンプと連鎖状態を検証し、一致すれば応答用の認証子（`ReturnAuthenticator`）を計算して返します。呼び出しごとに資格情報が更新されるため、単純なパケット再送（リプレイ攻撃）は検出されます。確立されたセキュアチャネルでは、認証の検証に加えて、`NetrLogonGetDomainInfo` の呼び出しで、メンバー端末の最新状態が DC へ定期報告されます。報告されるのは、`operatingSystem`・`operatingSystemVersion`・`dNSHostName`・`msDS-SupportedEncryptionTypes` などです。OS のインプレースアップグレード後に AD 側の OS 名や暗号型が自動更新されるのは、この報告機構によるものです。[[1]](#ch25-ref-1)
+セッション鍵が求まると、クライアントは前回の資格情報（`Credential`）に現在のタイムスタンプを加算した値をセッション鍵で AES-128-CFB8 暗号化して認証子（`NETLOGON_AUTHENTICATOR`）を作成し、RPC 呼び出しごとに添付します。DC は受け取った認証子を復号してタイムスタンプと連鎖状態を検証し、一致すれば応答用の認証子（`ReturnAuthenticator`）を計算して返します。呼び出しごとに資格情報が更新されるため、単純なパケット再送（リプレイ攻撃）は検出されます。確立されたセキュアチャネルでは、認証の検証に加えて、`NetrLogonGetDomainInfo` の呼び出しで、メンバー端末の最新状態が DC へ定期報告されます。報告されるのは、`operatingSystem`・`operatingSystemVersion`・`dNSHostName`・`msDS-SupportedEncryptionTypes` などです。OS のインプレースアップグレード後に AD 側の OS 名や暗号化の種類が自動更新されるのは、この報告機構によるものです。[[1]](#ch25-ref-1)
 
 `NetrServerAuthenticate3` でクライアントと DC が交換する `NegotiateFlags` は、双方が利用できる暗号方式と保護機能をビットマスクで表します。現行運用で特に確認対象となるフラグは次のとおりです。[[1]](#ch25-ref-1)
 
@@ -372,7 +372,7 @@ Windows Server 2025 では、パスワードの保護と既定の暗号要件が
 - コンピューターアカウント作成時の既定パスワードはランダム生成へ移行しました。Windows Server 2025 の DC は、コンピューター名と同じ既定パスワードの設定を拒否します。
 - Active Directory 管理センター（ADAC）と Active Directory ユーザーとコンピューター（ADUC）での Windows 2000 以前互換アカウントの作成は廃止されました。
 - DC に対するリモートの SAM RPC パスワード変更では、AES 暗号化を用いる `SamrUnicodeChangePasswordUser4` が既定で受け入れられ、古い `SamrChangePasswordUser`・`SamrOemChangePasswordUser2`・`SamrUnicodeChangePasswordUser2` は既定でブロックされます。
-- KDC は既定で RC4 による [Ticket Granting Ticket](../GLOSSARY.md#term-tgt)（TGT）発行を行わなくなりました。参加から運用まで AES ベースで完結させるには、クライアント・DC 双方で AES 暗号型が有効であることが前提になります。
+- KDC は既定で RC4 による [Ticket Granting Ticket](../GLOSSARY.md#term-tgt)（TGT）発行を行わなくなりました。参加から運用まで AES ベースで完結させるには、クライアント・DC 双方で AES の暗号化の種類が有効であることが前提になります。
 
 仕様側では、`[MS-SAMR]` が `SamrSetInformationUser2` の `UserInternal7Information`／`UserInternal8Information` や `SamrUnicodeChangePasswordUser4` で、RC4 に代わる AES 暗号化形式（`SAMPR_ENCRYPTED_PASSWORD_AES`）を用いる経路を定義しています。[[10]](#ch25-ref-10)[[13]](#ch25-ref-13)[図25-10](#figure-25-domain-join-secure-channel-10)に、従来方式との違いと `NetSetup.LOG` で切り分ける主要エラーコードを示します。[[8]](#ch25-ref-8)[[9]](#ch25-ref-9)
 
@@ -597,7 +597,7 @@ Test-ComputerSecureChannel -Repair -Credential $cred -Verbose
 
 <a id="ch25-observe-computer-attrs" name="ch25-observe-computer-attrs"></a>
 
-### 4.4 コンピューターオブジェクトの userAccountControl・暗号型・パスワード更新日時を確認する
+### 4.4 コンピューターオブジェクトの userAccountControl・暗号化の種類・パスワード更新日時を確認する
 
 [1.1節](#ch25-join-state)と[2.1節](#ch25-online-join)で述べた参加後の AD 側属性を、ドメインコントローラー上でメンバーサーバーのコンピューターオブジェクト（`SRV01`）に対して照会します。`PasswordLastSet` から次回の 30日更新時期を、`userAccountControl` からメンバー種別を、`msDS-SupportedEncryptionTypes` から AES 対応状況を一度に確認できます。
 
@@ -916,7 +916,7 @@ Get-WinEvent -FilterHashtable @{
 
 | 問い | 答え | 詳しい節 |
 | --- | --- | --- |
-| ドメイン参加は AD 側とローカル側に何を作るか | AD 側に `computer` オブジェクト（`userAccountControl` `0x1000`・SPN・暗号型・鍵）、ローカル側に `$MACHINE.ACC`・SAM グループ・プライマリ DNS サフィックス・W32Time の `NT5DS` 階層を作ります。 | [2.1節](#ch25-online-join)、[4.4節](#ch25-observe-computer-attrs) |
+| ドメイン参加は AD 側とローカル側に何を作るか | AD 側に `computer` オブジェクト（`userAccountControl` `0x1000`・SPN・暗号化の種類・鍵）、ローカル側に `$MACHINE.ACC`・SAM グループ・プライマリ DNS サフィックス・W32Time の `NT5DS` 階層を作ります。 | [2.1節](#ch25-online-join)、[4.4節](#ch25-observe-computer-attrs) |
 | 一般ユーザーによる不正な参加と既存アカウントの乗っ取りをどう防ぐか | `ms-DS-MachineAccountQuota` を `0` にして OU 単位で作成・削除権限を委任し、KB5020276 の所有者検証で権限のないアカウントによる既存コンピューター再利用（`0xaac`）を拒否します。 | [2.2節](#ch25-join-delegation)、[3.4節](#ch25-version-differences)、[4.2節](#ch25-observe-quota) |
 | DC へ到達できない環境でのオフライン参加（ODJ）の注意点は何か | `djoin.exe /provision` が書き出す ODJ BLOB には初期機械パスワードが平文相当で含まれるため、暗号化経路で搬送し、対象端末への適用後は速やかに削除します。 | [2.3節](#ch25-offline-join)、[3.3節](#ch25-odj-structure)、[4.5節](#ch25-observe-odj) |
 | 参加後の Netlogon セキュアチャネルはどのように保護されているか | MS-NRPC の相互認証後に AES-CFB8 と認証子連鎖、さらに CVE-2020-1472 以降強制される RPC シールで通信の改ざんやなりすましを防ぎます。 | [2.4節](#ch25-secure-channel)、[3.1節](#ch25-nrpc-internals)、[4.3節](#ch25-observe-secure-channel) |
@@ -924,7 +924,7 @@ Get-WinEvent -FilterHashtable @{
 
 <a id="ch25-related" name="ch25-related"></a>
 
-関係する章は次のとおりです。DNS SRV 照会と DC ロケーターは[第5章](05-dns-ad.md#ch05-dc-locator)、RPC 基盤と暗号化レベルは[第8章](08-rpc.md#ch08-overview)、参加先となる [DC の昇格](../GLOSSARY.md#term-dc-promotion)は[第24章](24-installation-promotion.md#ch24-overview)、ドメイン間信頼での MS-NRPC は[第29章](29-trusts.md#ch29-overview)で解説しています。機械パスワードの保存構造は[第30章](30-passwords-secrets.md#ch30-overview)、参加後の Kerberos チケットと暗号型は[第31章](31-kerberos.md#ch31-overview)、OU 単位の権限委任設計は[第41章](41-administrative-delegation.md#ch41-overview)、`ms-DS-MachineAccountQuota` 悪用と防御策は[第62章](62-security-attacks-defense-tier-model.md#ch62-overview)を参照してください。
+関係する章は次のとおりです。DNS SRV 照会と DC ロケーターは[第5章](05-dns-ad.md#ch05-dc-locator)、RPC 基盤と暗号化レベルは[第8章](08-rpc.md#ch08-overview)、参加先となる [DC の昇格](../GLOSSARY.md#term-dc-promotion)は[第24章](24-installation-promotion.md#ch24-overview)、ドメイン間信頼での MS-NRPC は[第29章](29-trusts.md#ch29-overview)で解説しています。機械パスワードの保存構造は[第30章](30-passwords-secrets.md#ch30-overview)、参加後の Kerberos チケットと暗号化の種類は[第31章](31-kerberos.md#ch31-overview)、OU 単位の権限委任設計は[第41章](41-administrative-delegation.md#ch41-overview)、`ms-DS-MachineAccountQuota` 悪用と防御策は[第62章](62-security-attacks-defense-tier-model.md#ch62-overview)を参照してください。
 
 [第26章](26-virtualized-domain-controllers.md#ch26-overview)では、仮想化ドメインコントローラーを復元・クローンする際に問題となる複製世代の不整合と、[VM-Generation ID](../GLOSSARY.md#term-vm-generation-id) による安全復元・クローン作成の仕組みを説明します。
 

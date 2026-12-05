@@ -85,7 +85,7 @@ AD の運用と調査で参照する記録は性質ごとに分かれます。�
 | --- | --- |
 | 運用 | パスワード総当たり、アカウント ロックアウト、特権グループや[グループ ポリシー オブジェクト](../GLOSSARY.md#term-gpo)（GPO）の変更者を特定する。ログ保持と転送の設計を点検する |
 | セキュリティ | DCSync や RC4 [サービス チケット](../GLOSSARY.md#term-service-ticket)の大量要求、監査ポリシー解除（4719）、ログ消去（1102）、[ディレクトリサービス復元モード](../GLOSSARY.md#term-dsrm)（DSRM）パスワード設定の試み（4794）といった侵害兆候を検知する |
-| 移行と変更 | RC4 無効化や暗号型強化の前に、`4768`・`4769` の暗号の欄から AES 未対応アカウントを洗い出す |
+| 移行と変更 | RC4 無効化や暗号化の種類の強化の前に、`4768`・`4769` の暗号の欄から AES 未対応アカウントを洗い出す |
 
 <a id="ch67-ov-why" name="ch67-ov-why"></a>
 
@@ -209,7 +209,7 @@ Account Logon カテゴリに属するイベントは、資格情報を検証し
 
 [図67-4](#figure-67-security-audit-logs-05)のとおり、Kerberos と NTLM では DC へ届く経路と記録の分担が異なります。Kerberos では、クライアントが DC と直接やり取りし、DC が 4768・4769・4771 を記録します。そのあと接続先サーバーが 4624 を記録します。NTLM では、接続先サーバーが検証要求を DC へ中継し、DC が 4776 を記録します。サーバーは検証の結果を、自身の 4624 または 4625 に記録します。
 
-4768・4769 はクライアントの IP アドレス（IPv4 射影アドレス `::ffff:x.x.x.x` 形式を含む）と暗号型を含みますが、4776 には接続先サーバーの名前も IP アドレスも含まれません[[9]](#ch67-ref-9)[[10]](#ch67-ref-10)。そのため、NTLM でどのサーバーへ接続したかを突き止めるには、接続先サーバーの 4624／4625、または[第32章](32-ntlm-authentication.md#ch32-observe-ntlm-audit)の Restrict NTLM 監査（8004）を併用します。
+4768・4769 はクライアントの IP アドレス（IPv4 射影アドレス `::ffff:x.x.x.x` 形式を含む）と暗号化の種類を含みますが、4776 には接続先サーバーの名前も IP アドレスも含まれません[[9]](#ch67-ref-9)[[10]](#ch67-ref-10)。そのため、NTLM でどのサーバーへ接続したかを突き止めるには、接続先サーバーの 4624／4625、または[第32章](32-ntlm-authentication.md#ch32-observe-ntlm-audit)の Restrict NTLM 監査（8004）を併用します。
 
 さらに詳しく：[3.2 欄の値の辞書](#ch67-field-dictionary)、[3.6 Windows Server 2025 での違い](#ch67-ws2025-diff)
 
@@ -474,12 +474,12 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\EventLog\EventForwar
 | 10 | RemoteInteractive | リモート デスクトップ（RDP）によるサインイン |
 | 11 | CachedInteractive | DC に到達できないオフライン時のキャッシュ ログオン |
 
-**Kerberos 暗号型（4768・4769 の `TicketEncryptionType`／`SessionEncryptionType`）**[[8]](#ch67-ref-8)[[9]](#ch67-ref-9)[[16]](#ch67-ref-16)
+**Kerberos の暗号化の種類（4768・4769 の `TicketEncryptionType`／`SessionEncryptionType`）**[[8]](#ch67-ref-8)[[9]](#ch67-ref-9)[[16]](#ch67-ref-16)
 
-| コード | 暗号型 | 意味と判定 |
+| コード | 暗号化の種類 | 意味と判定 |
 | --- | --- | --- |
-| `0x11` | AES128-CTS-HMAC-SHA1-96 | AES-128。現行の安全な暗号型 |
-| `0x12` | AES256-CTS-HMAC-SHA1-96 | AES-256。Windows 既定の標準暗号型 |
+| `0x11` | AES128-CTS-HMAC-SHA1-96 | AES-128。現行の安全な暗号化の種類 |
+| `0x12` | AES256-CTS-HMAC-SHA1-96 | AES-256。Windows 既定の標準の暗号化の種類 |
 | `0x17` | RC4-HMAC | RC4。NT ハッシュを鍵に使う旧方式。削減・移行の対象 |
 | `0x18` | RC4-HMAC-EXP | 輸出規制時代の旧 RC4。通常は使用されない |
 | `0xffffffff` | なし | 失敗イベントなどでチケットが発行されなかった場合 |
@@ -580,13 +580,13 @@ Windows Server 2019 以降の DC と、2025年1月の累積更新プログラム
 
 Windows Server 2025 の DC は、既定では RC4 の TGT を発行しません[[16]](#ch67-ref-16)。4768・4769 に出力される `MSDS-SupportedEncryptionTypes` 欄は、AD 属性値そのままではなく、KDC が内部条件を加味した処理済みの値です[[16]](#ch67-ref-16)。そのため、AD 属性値と表示が一致しないことがあります。たとえば Windows Server 2022 以前の DC は、旧世代の DC との互換性のために DES と RC4 を常に含めて表示し、Windows Server 2025 の DC は AES-SHA1 以上だけを表示します[[16]](#ch67-ref-16)。この表示の差は DC の OS 世代によって決まり、AD 属性や暗号ポリシーの違いを表すものではありません。4768・4769 の新しい欄を読むことで、RC4 を無効化する前にどのサービス アカウントに AES 鍵や AES 設定が不足しているかを事前に見分けられます（[第31章 2.13節](31-kerberos.md#ch31-encryption-basics)、[第76章 3.4節](76-cloud-identity-migration.md#ch76-rc4-detection)）。
 
-2026年7月の Windows セキュリティ更新プログラムを適用した DC では、RC4 の保護は強制モードだけが残り、監査モードと一時的なレジストリ値 `RC4DefaultDisablementPhase` は撤去されています。明示の暗号型の設定がないサービス アカウントについて、RC4 などの旧い暗号型に頼るサービス チケットの要求は拒否されます[[23]](#ch67-ref-23)（経過は[第31章 3.4.4節](31-kerberos.md#ch31-encryption-selection-b5bd2af)）。RC4 を無効にした環境の例では、拒否は 4769 の `Failure Code` が `0xE`（`KDC_ERR_ETYPE_NOTSUPP`）の失敗として現れます[[16]](#ch67-ref-16)。RC4 が必要なサービス アカウントは `msDS-SupportedEncryptionTypes` に必要な暗号型を明示し、AES 鍵がないアカウントはパスワードを再設定して AES 鍵を生成します[[16]](#ch67-ref-16)。
+2026年7月の Windows セキュリティ更新プログラムを適用した DC では、RC4 の保護は強制モードだけが残り、監査モードと一時的なレジストリ値 `RC4DefaultDisablementPhase` は撤去されています。明示の暗号化の種類の設定がないサービス アカウントについて、RC4 などの旧い暗号化の種類に頼るサービス チケットの要求は拒否されます[[23]](#ch67-ref-23)（経過は[第31章 3.4.4節](31-kerberos.md#ch31-encryption-selection-b5bd2af)）。RC4 を無効にした環境の例では、拒否は 4769 の `Failure Code` が `0xE`（`KDC_ERR_ETYPE_NOTSUPP`）の失敗として現れます[[16]](#ch67-ref-16)。RC4 が必要なサービス アカウントは `msDS-SupportedEncryptionTypes` に必要な暗号化の種類を明示し、AES 鍵がないアカウントはパスワードを再設定して AES 鍵を生成します[[16]](#ch67-ref-16)。
 
 <a id="ch67-observe-4768-fields-ws2025" name="ch67-observe-4768-fields-ws2025"></a>
 
 #### 3.6.1 Windows Server 2025 DC の Security ログ `4768` の表示
 
-Windows Server 2025 の DC でイベントビューアー（`eventvwr.msc`）の **Windows Logs → Security**（Windows ログ → セキュリティ）からイベント ID **`4768`** のプロパティを開くと、TGT 発行時の暗号型とアカウント情報を確認できます。
+Windows Server 2025 の DC でイベントビューアー（`eventvwr.msc`）の **Windows Logs → Security**（Windows ログ → セキュリティ）からイベント ID **`4768`** のプロパティを開くと、TGT 発行時の暗号化の種類とアカウント情報を確認できます。
 
 <a id="ch67-screen-verify-58-16" name="ch67-screen-verify-58-16"></a>
 
@@ -601,7 +601,7 @@ Windows Server 2025 の DC でイベントビューアー（`eventvwr.msc`）の
 | ログ名 / ソース | `Security` / `Microsoft-Windows-Security-Auditing` | DC の Kerberos TGT 監査ログ |
 | イベント ID / タスク | `4768` / `Kerberos Authentication Service` | Kerberos 認証チケット（TGT）の要求結果 |
 | レベル / 対象 | `Information` / 同期アカウント（例：`MSOL_...`）、レルム `AD.EXAMPLE.COM` | どのアカウントがどのレルムで TGT を取得したか |
-| 暗号型と結果 | 上部の `MSDS-SupportedEncryptionTypes`・`Available Keys`、および詳細欄下部の `TicketEncryptionType = 0x12`（AES-256）・`Status = 0x0`（成功） | Windows Server 2025 では既定で RC4（`0x17`）の TGT を発行せず、AES で発行される |
+| 暗号化の種類と結果 | 上部の `MSDS-SupportedEncryptionTypes`・`Available Keys`、および詳細欄下部の `TicketEncryptionType = 0x12`（AES-256）・`Status = 0x0`（成功） | Windows Server 2025 では既定で RC4（`0x17`）の TGT を発行せず、AES で発行される |
 
 RC4 の TGT（`0x17`）が残っていないかを直近 4件で確かめたい場合は、次の PowerShell コマンドを併用します。
 
@@ -733,7 +733,7 @@ auditpol /get /subcategory:$sub | Select-String 'Kerberos'
 | イベント ID | ログ名 | ソース | 主な記録内容 | ここから分かること |
 |---|---|---|---|---|
 | `4624` | `Security` | `Microsoft-Windows-Security-Auditing` | タスク：`Logon`、ログオン種別・対象アカウント・`TargetLogonId` | DC 側へのネットワーク／サービス ログオンの開始（対話型は[画面67-7b](#ch67-screen-verify-61-02-b)） |
-| `4768` / `4769` | `Security` | `Microsoft-Windows-Security-Auditing` | タスク：`Kerberos Authentication Service` / `Kerberos Service Ticket Operations`、IP アドレス・暗号型（`4769` の `TargetUserName` は UPN 形式） | クライアントからの TGT・サービス チケット発行を DC 側で検証した記録 |
+| `4768` / `4769` | `Security` | `Microsoft-Windows-Security-Auditing` | タスク：`Kerberos Authentication Service` / `Kerberos Service Ticket Operations`、IP アドレス・暗号化の種類（`4769` の `TargetUserName` は UPN 形式） | クライアントからの TGT・サービス チケット発行を DC 側で検証した記録 |
 
 <a id="ch67-screen-verify-61-02-b" name="ch67-screen-verify-61-02-b"></a>
 
@@ -901,7 +901,7 @@ Invoke-Command -ComputerName srv01 -ScriptBlock {
 
 | 接続方式（FQDN vs IP アドレス） | DC に残るイベント | メンバー サーバーの 4624 | 調査時の違い |
 |---|---|---|---|
-| FQDN 接続（Kerberos） | `4769`（`ServiceName = SRV01$`、暗号型あり） | `AuthenticationPackageName = Kerberos` | DC のイベントだけで接続先サーバー名まで分かる |
+| FQDN 接続（Kerberos） | `4769`（`ServiceName = SRV01$`、暗号化の種類あり） | `AuthenticationPackageName = Kerberos` | DC のイベントだけで接続先サーバー名まで分かる |
 | IP アドレス接続（NTLM） | `4776`（`Workstation = CLIENT01`、接続先サーバー名なし） | `AuthenticationPackageName = NTLM`、`LmPackageName = NTLM V2` | 4776 だけでは接続先が分からないため、サーバー側の 4624 と突き合わせる |
 
 [画面67-10](#ch67-screen-verify-61-04)では、同じ秒に、ドメインコントローラーの 4776（`Status = 0x0`、`Workstation = CLIENT01`）と、メンバー サーバーの 4624（`Pkg = NTLM V2`）が対になっています。サーバー側の記録を合わせると、接続先と NTLMv2 の利用が確定します。
@@ -910,7 +910,7 @@ Invoke-Command -ComputerName srv01 -ScriptBlock {
 
 ### 4.6 4769 の暗号の欄を確認する
 
-Windows Server 2025 の DC でイベントビューアー（`eventvwr.msc`）の **Windows Logs → Security**（Windows ログ → セキュリティ）を開きます。イベント ID **`4769`** のプロパティを開くと、サービス チケット発行時の暗号型と対応鍵の新しい欄（[3.6節](#ch67-ws2025-diff)）を確認できます。なお、SCT の DC 用セキュリティ ベースライン GPO を適用した DC では成功の `4769` が出なくなるため（[2.1節](#ch67-subcategories)）、事前に `auditpol` で `Success` が有効かを確かめ、必要なら上位の監査 GPO で上書きしてください（[第63章 3.2.4節](63-ad-hardening.md#ch63-bl-dc-audit)）。
+Windows Server 2025 の DC でイベントビューアー（`eventvwr.msc`）の **Windows Logs → Security**（Windows ログ → セキュリティ）を開きます。イベント ID **`4769`** のプロパティを開くと、サービス チケット発行時の暗号化の種類と対応鍵の新しい欄（[3.6節](#ch67-ws2025-diff)）を確認できます。なお、SCT の DC 用セキュリティ ベースライン GPO を適用した DC では成功の `4769` が出なくなるため（[2.1節](#ch67-subcategories)）、事前に `auditpol` で `Success` が有効かを確かめ、必要なら上位の監査 GPO で上書きしてください（[第63章 3.2.4節](63-ad-hardening.md#ch63-bl-dc-audit)）。
 
 <a id="ch67-screen-verify-61-11" name="ch67-screen-verify-61-11"></a>
 
@@ -930,8 +930,8 @@ Windows Server 2025 の DC でイベントビューアー（`eventvwr.msc`）の
 | 暗号設定の状態 | 4769 に現れる値 | RC4 無効化前の判断 |
 |---|---|---|
 | AES 対応済み（`msDS-SupportedEncryptionTypes` に AES あり・AES 鍵生成済み） | `Ticket Encryption Type = 0x12`、`Available Keys` に `AES256-SHA96` | RC4 を無効化しても継続動作できる |
-| RC4 依存あり（旧設定または AES 鍵未生成）、2026年7月の更新プログラムを適用していない DC | 成功の 4769 で `Ticket Encryption Type = 0x17`、`Available Keys` に AES がない | パスワード再設定や暗号型属性の更新が必要（`msDS-SupportedEncryptionTypes` を `4`（RC4）と `24`（AES128／AES256）に切り替えた比較は[第62章 4.3.4節](62-security-attacks-defense-tier-model.md#ch62-screen-verify-61-43)） |
-| RC4 依存あり、2026年7月の更新プログラムを適用した DC（明示の暗号型の設定なし） | チケットは発行されず、4769 の失敗として残る（[3.6節](#ch67-ws2025-diff)） | `msDS-SupportedEncryptionTypes` に必要な暗号型を明示するか、パスワード再設定で AES 鍵を生成する |
+| RC4 依存あり（旧設定または AES 鍵未生成）、2026年7月の更新プログラムを適用していない DC | 成功の 4769 で `Ticket Encryption Type = 0x17`、`Available Keys` に AES がない | パスワード再設定や暗号化の種類の属性の更新が必要（`msDS-SupportedEncryptionTypes` を `4`（RC4）と `24`（AES128／AES256）に切り替えた比較は[第62章 4.3.4節](62-security-attacks-defense-tier-model.md#ch62-screen-verify-61-43)） |
+| RC4 依存あり、2026年7月の更新プログラムを適用した DC（明示の暗号化の種類の設定なし） | チケットは発行されず、4769 の失敗として残る（[3.6節](#ch67-ws2025-diff)） | `msDS-SupportedEncryptionTypes` に必要な暗号化の種類を明示するか、パスワード再設定で AES 鍵を生成する |
 
 PowerShell でイベントのメッセージ（`Message`）の暗号に関する欄を確認するには、次を使います。
 
@@ -1451,7 +1451,7 @@ Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4794} -MaxEvents 1 |
 | 章 | 関係する内容 |
 | --- | --- |
 | [第30章](30-passwords-secrets.md#ch30-overview) | パスワード変更・リセットとロックアウト |
-| [第31章](31-kerberos.md#ch31-overview) | Kerberos の AS／TGS 交換と暗号型 |
+| [第31章](31-kerberos.md#ch31-overview) | Kerberos の AS／TGS 交換と暗号化の種類 |
 | [第32章](32-ntlm-authentication.md#ch32-overview) | NTLM のパススルー認証と監査 |
 | [第33章](33-interactive-logon.md#ch33-overview) | 対話型ログオンとキャッシュ資格情報 |
 | [第38章](38-security-descriptors-acls.md#ch38-overview) | SACL の構造と継承 |

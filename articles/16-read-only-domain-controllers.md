@@ -445,7 +445,7 @@ RODC は Windows Server 2008 で導入され、[フォレスト機能レベル](
 | SYSVOL 複製の前提 | 旧ファイル複製サービス（[FRS](../GLOSSARY.md#term-frs)）または DFSR（FRS をサポートする最後のリリース。機能レベル 2016 のドメインでは DFSR が必須）[[17]](#ch16-ref-17) | DFSR（FRS はサポート外） | DFSR（FRS はサポート外） | DFSR（FRS はサポート外） |
 | データベースページサイズ | 8KB 固定 | 8KB 固定 | 8KB 固定 | 新規に昇格した DC は [32KB ページ](../GLOSSARY.md#term-32kb-pages)対応のデータベースを 8KB ページ互換モードで作成する。32KB ページへの切り替えは、全 DC が Windows Server 2025 で機能レベルが 2025 のときに、任意機能として明示的に有効化する（[第4章](04-database-32k-pages.md#ch04-overview)）[[13]](#ch16-ref-13) |
 | Windows LAPS 属性の FAS 保護 | `Update-LapsADSchema` で追加される `msLAPS-Password` と暗号化パスワード系の属性に `searchFlags = 904`（`512` を含む）。`msLAPS-PasswordExpirationTime` は `0` で FAS 対象外[[14]](#ch16-ref-14) | 同左 | 同左 | 最初の Windows Server 2025 [DC の昇格](../GLOSSARY.md#term-dc-promotion)でスキーマに `msLAPS-CurrentPasswordVersion`（`904`）が加わる。ほかの属性は引き続き `Update-LapsADSchema` で追加される[[14]](#ch16-ref-14) |
-| Kerberos 暗号型・PAC 強化 | 更新プログラムで PAC 署名強化を適用 | 更新プログラムで PAC 署名強化を適用 | 更新プログラムで PAC 署名強化を適用 | Advanced Encryption Standard（AES）既定強化・dMSA 対応・TLS 1.3 強化 |
+| Kerberos の暗号化の種類・PAC 強化 | 更新プログラムで PAC 署名強化を適用 | 更新プログラムで PAC 署名強化を適用 | 更新プログラムで PAC 署名強化を適用 | Advanced Encryption Standard（AES）既定強化・dMSA 対応・TLS 1.3 強化 |
 | `adprep /rodcprep` の要否 | ステージなしの最初の RODC を昇格するときに自動で実行される。ステージ済み展開では、事前に `adprep /rodcprep` を実行する[[16]](#ch16-ref-16) | 同左 | 同左 | 同左 |
 
 Windows Server 2003 以前の環境から長期アップグレードしてきたフォレストでは、稀に `adprep /rodcprep` の適用漏れにより `DomainDnsZones` や `ForestDnsZones` のアプリケーションパーティションへ `Enterprise Read-only Domain Controllers` の複製権限が不足していることがあります。その場合は RODC の昇格前の検査でエラーになるため、Enterprise Admins のメンバーが `adprep /rodcprep` を実行します。このコマンドは、各ドメインの[インフラストラクチャ マスター](../GLOSSARY.md#term-infrastructure-master)へ接続して、アプリケーション ディレクトリ パーティションの権限を更新します。フォレストで 1 回実行すれば足ります[[15]](#ch16-ref-15)。

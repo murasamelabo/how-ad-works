@@ -369,7 +369,7 @@ Get-Service Sense,AATPSensor,AATPSensorUpdater -ErrorAction SilentlyContinue | F
 
 Kerberos の行は、どのサービスのチケットが発行されたかと、その暗号から作ります。DC の 4769（サービスチケットの発行）には、`Ticket Encryption Type` と `Session Encryption Type`、サービスの `MSDS-SupportedEncryptionTypes` と `Available Keys`、クライアントが提示した `Advertized Etypes` が記録されます。チケットの暗号が 0x17 なら RC4-HMAC、0x11 と 0x12 なら AES です[[32]](#ch76-ref-32)。RC4 の利用集計には [GitHub](https://github.com/microsoft/Kerberos-Crypto) で公開されている `Get-KerbEncryptionUsage.ps1` を、アカウントの鍵の種類の確認には `List-AccountKeys.ps1` を使えます[[32]](#ch76-ref-32)。
 
-KB5073381 の更新を適用した DC は、Kerberos の暗号に関わる要求を System ログの Kdcsvc のイベント（201〜209）として記録します[[33]](#ch76-ref-33)。一覧には、サービスごとにこのイベントの有無と 4769 の `Ticket Encryption Type` を書きます。各イベントの条件は[3.4節](#ch76-rc4-detection)の表にあります。ただし KB は、観測の期間にイベントがなくても、Windows 以外の機器が新しいチケットを受け入れることは保証されないと明記しています[[33]](#ch76-ref-33)。Kerberos の暗号型の選択と2026年の RC4 の既定は[第31章 2.13節](31-kerberos.md#ch31-encryption-basics)、暗号型の番号と KB5073381 の段階は[第31章 3.4節](31-kerberos.md#ch31-encryption-selection)で説明しました。RC4 をなくしても、Kerberos の行は DC を必要とする行として残ります。RC4 の切り替えで変えるのはチケットの暗号であり、Kerberos の利用そのものは変わりません。
+KB5073381 の更新を適用した DC は、Kerberos の暗号に関わる要求を System ログの Kdcsvc のイベント（201〜209）として記録します[[33]](#ch76-ref-33)。一覧には、サービスごとにこのイベントの有無と 4769 の `Ticket Encryption Type` を書きます。各イベントの条件は[3.4節](#ch76-rc4-detection)の表にあります。ただし KB は、観測の期間にイベントがなくても、Windows 以外の機器が新しいチケットを受け入れることは保証されないと明記しています[[33]](#ch76-ref-33)。Kerberos の暗号化の種類の選択と2026年の RC4 の既定は[第31章 2.13節](31-kerberos.md#ch31-encryption-basics)、暗号化の種類の番号と KB5073381 の段階は[第31章 3.4節](31-kerberos.md#ch31-encryption-selection)で説明しました。RC4 をなくしても、Kerberos の行は DC を必要とする行として残ります。RC4 の切り替えで変えるのはチケットの暗号であり、Kerberos の利用そのものは変わりません。
 
 さらに詳しく：[3.4 RC4 の利用の見つけ方](#ch76-rc4-detection)
 
@@ -1204,7 +1204,7 @@ Connect Sync の更新の条件は[3.6節](#ch76-migration-tools)にあります
 | `15 Field Engineering` を 5 にする | イベント 1644 などの記録が増える | 0 に戻す。再起動は要らない |
 | DNS の分析ログを有効にする | 問い合わせの量によって性能が下がる | 分析ログを無効に戻す |
 | 一時レポートの出力（[4.2節](#ch76-observe-sensors)・[4.9節](#ch76-observe-gpo)） | `$env:TEMP` 配下に一時レポートフォルダーが作られる | 確認・取り込みの完了後に `Remove-Item -Recurse -Force` でフォルダーごと削除する |
-| `msDS-SupportedEncryptionTypes` のクリア・変更と、要求する側のコンピューター（例では DC 自身）の `SupportedEncryptionTypes = 4` 設定（4.4節） | サービスアカウントの Kerberos 暗号型が切り替わり、RC4 のみを広告するコンピューターは TGT 要求で `0xe` に失敗する。DC 自身に設定すると、その DC のコンピューターアカウントの Kerberos 認証が失敗する | 試験用のフォレストで実施する。確認後に `SupportedEncryptionTypes` を元の値へ戻して（値がなかった場合は削除して）再起動し、試験用のアカウント（`svc-rc4only`・`u-fin01`）を削除する |
+| `msDS-SupportedEncryptionTypes` のクリア・変更と、要求する側のコンピューター（例では DC 自身）の `SupportedEncryptionTypes = 4` 設定（4.4節） | サービスアカウントの Kerberos の暗号化の種類が切り替わり、RC4 のみを広告するコンピューターは TGT 要求で `0xe` に失敗する。DC 自身に設定すると、その DC のコンピューターアカウントの Kerberos 認証が失敗する | 試験用のフォレストで実施する。確認後に `SupportedEncryptionTypes` を元の値へ戻して（値がなかった場合は削除して）再起動し、試験用のアカウント（`svc-rc4only`・`u-fin01`）を削除する |
 | パートナー DC の停止・起動と `Test-ADDSDomainControllerUninstallation` 実行（4.14節） | パートナー DC 停止中は複製・FSMO 転送先が不在となり降格前提チェックがエラーになる（コマンド自体は降格を実行しない） | 試験用のフォレストで実施し、確認後にパートナー DC を起動して複製と `Status : Success` を確かめる |
 
 この部で作る試験用のオブジェクトと一時ファイルは、次のとおりです。
@@ -1340,7 +1340,7 @@ RC4 の利用と暗号移行の状況（[2.2.2節](#ch76-ledger-kerberos)・[3.4
 
 **画面76-6**　イベントビューアーで見た DC の Security ログ（イベント 4769：Kerberos Service Ticket Operations）
 
-[画面76-6](#ch76-screen-verify-62-05)は、DC の Security ログに記録されたイベント `4769` のプロパティ画面です。`4769` ではアカウント検索の対象となる `Service Information`（対象サービス）に `MSDS-SupportedEncryptionTypes` と `Available Keys` が記録され、`Account Information` と `Domain Controller Information` は `0x0 (N/A)` と表示されます[[32]](#ch76-ref-32)。発行された暗号型（`Ticket Encryption Type`・`Session Encryption Type`）は、同じダイアログを下へスクロールした `Additional Information` 欄で確認します。主な項目と RC4 切り替えの前後比較を次の表に示します。
+[画面76-6](#ch76-screen-verify-62-05)は、DC の Security ログに記録されたイベント `4769` のプロパティ画面です。`4769` ではアカウント検索の対象となる `Service Information`（対象サービス）に `MSDS-SupportedEncryptionTypes` と `Available Keys` が記録され、`Account Information` と `Domain Controller Information` は `0x0 (N/A)` と表示されます[[32]](#ch76-ref-32)。発行された暗号化の種類（`Ticket Encryption Type`・`Session Encryption Type`）は、同じダイアログを下へスクロールした `Additional Information` 欄で確認します。主な項目と RC4 切り替えの前後比較を次の表に示します。
 
 | 項目 | 値・内容 | 読み方 |
 |---|---|---|
@@ -1471,7 +1471,7 @@ Remove-ADUser -Identity u-fin01 -Confirm:$false
 | Part A-1（未設定） | `svc-rc4only` の `msDS-SupportedEncryptionTypes` をクリア | `KerbTicket Encryption Type: AES-256-CTS-HMAC-SHA1-96`、`4769` で `MSDS-SupportedEncryptionTypes: 0x0 (N/A)`、`Available Keys: RC4, AES128-SHA96, AES256-SHA96, AES128-SHA256, AES256-SHA384`、`Ticket Encryption Type: 0x12`、`Session Encryption Type: 0x12` | KB5073381 以降の更新を適用した KDC では、属性が未設定（`0x0 (N/A)`）であっても KDC の既定により AES-256（`0x12`）が選ばれる |
 | Part A-2（RC4 固定） | `msDS-SupportedEncryptionTypes = 4` を明示 | `KerbTicket Encryption Type: RSADSI RC4-HMAC(NT)`、`4769` で `MSDS-SupportedEncryptionTypes: 0x4 (RC4)`、`Available Keys` は A-1 と同じく AES 鍵を含むが、`Ticket Encryption Type: 0x17`、`Session Encryption Type: 0x17` | AES 鍵を保持していても属性に `4` が明示されていると RC4（`0x17`）へ固定され、既定変更だけでは移行されない |
 | Part A-3（AES 修正） | `msDS-SupportedEncryptionTypes = 24` へ変更 | `KerbTicket Encryption Type: AES-256-CTS-HMAC-SHA1-96`、`4769` で `MSDS-SupportedEncryptionTypes: 0x18 (AES128-SHA96, AES256-SHA96)`、`Ticket Encryption Type: 0x12`、`Session Encryption Type: 0x12` | 属性を `24`（`0x18`）へ直すと、直後の要求から即座に AES-256（`0x12`）へ切り替わる |
-| Part A-4（要求側 RC4 専用） | 全 FSMO を持つ DC の `SupportedEncryptionTypes = 4`（再起動後） | `EventID 4768 (TGT request)`（`TargetUserName : benchdc01$`、`ServiceName : krbtgt/BENCH.EXAMPLE.TEST`）で `Status : 0xe`、`TicketEncryptionType : 0xffffffff`、`PreAuthEncryptionType : 0x2d` | RC4 のみを広告する要求元（ここでは DC 自身のコンピューターアカウント）は KDC と暗号型が合致せず、`KDC_ERR_ETYPE_NOTSUPP`（`0xe`）で TGT 取得自体に失敗する |
+| Part A-4（要求側 RC4 専用） | 全 FSMO を持つ DC の `SupportedEncryptionTypes = 4`（再起動後） | `EventID 4768 (TGT request)`（`TargetUserName : benchdc01$`、`ServiceName : krbtgt/BENCH.EXAMPLE.TEST`）で `Status : 0xe`、`TicketEncryptionType : 0xffffffff`、`PreAuthEncryptionType : 0x2d` | RC4 のみを広告する要求元（ここでは DC 自身のコンピューターアカウント）は KDC と暗号化の種類が合致せず、`KDC_ERR_ETYPE_NOTSUPP`（`0xe`）で TGT 取得自体に失敗する |
 | Part B（降格前提確認） | 全5つの FSMO 役割を持つ DC で `-DemoteOperationMasterRole` を実行 | パートナー DC の停止時は `Status : Error`（`Context : Test.VerifyDcPromoCore.DCPromo.General.50`）、パートナー DC の稼働後は `Status : Success`（`Context : Test.VerifyDcPromoCore.DCPromo.General.1`） | 最後の DC ではない降格では、複製と FSMO 転送を受けられるパートナー DC への到達性が前提条件として検証される |
 
 <a id="ch76-observe-ntlm-operational-4030-4033" name="ch76-observe-ntlm-operational-4030-4033"></a>
@@ -1966,7 +1966,7 @@ Get-ADObject -SearchBase "CN=Partitions,$cfg" -LDAPFilter '(objectClass=crossRef
 - 同期・sourceAnchor・パスワードハッシュ同期・Seamless SSO・PRT・Cloud Kerberos Trust：[第73章](73-hybrid-identity-entra-connect.md#ch73-overview)
 - GPO（[GPP](../GLOSSARY.md#term-gpp)）と Intune の競合：[第56章](56-group-policy-preferences.md#ch56-overview)
 - Windows Server 2025 移行前の依存調査：[第74章](74-windows-server-2025-migration.md#ch74-overview)
-- Kerberos の暗号型選択と KB5073381：[第31章](31-kerberos.md#ch31-overview)
+- Kerberos の暗号化の種類の選択と KB5073381：[第31章](31-kerberos.md#ch31-overview)
 - NTLM の監査・署名既定変更・削減段階：[第32章](32-ntlm-authentication.md#ch32-overview)
 - LDAP 署名とチャネルバインディング：[第18章](18-ldap-security.md#ch18-overview)
 - イベント 1644 の検索分析：[第69章](69-performance-resource-consumption.md#ch69-ldap-event-1644)

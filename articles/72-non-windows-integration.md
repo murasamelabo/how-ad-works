@@ -14,7 +14,7 @@
 - 非 Windows 環境には Windows 固有の基盤（[Local Security Authority](../GLOSSARY.md#term-lsa)（LSA）など）がないため、[AD DS](../GLOSSARY.md#term-ad-ds) との連携は標準の仕組みで成り立ちます。層1は [Domain Name System](../GLOSSARY.md#term-dns)（DNS）・[Network Time Protocol](../GLOSSARY.md#term-ntp)（NTP）、層2は [Kerberos](../GLOSSARY.md#term-kerberos)・[LDAP over TLS](../GLOSSARY.md#term-ldaps)（LDAPS）／[StartTLS](../GLOSSARY.md#term-starttls)・[Simple Authentication and Security Layer](../GLOSSARY.md#term-sasl)（SASL）、層3は ID 解決とアクセス制御の Portable Operating System Interface（POSIX）のユーザー識別子（UID）／グループ識別子（GID）・Name Service Switch（NSS）／Pluggable Authentication Modules（PAM）・[グループポリシーオブジェクト](../GLOSSARY.md#term-gpo)（GPO）です。
 - 連携方式は、Linux ホスト単位のドメイン参加（`realmd`＋`adcli`＋[SSSD](../GLOSSARY.md#term-sssd) または Samba Winbind）、サービス単位の [keytab](../GLOSSARY.md#term-keytab) 連携、アプライアンス向けの [LDAP バインド](../GLOSSARY.md#term-ldap-bind)の3つに分かれ、macOS では従来の AD バインドからローカルアカウント＋Kerberos SSO 拡張または Platform SSO へ移行が進んでいます。
 - Linux の UID／GID マッピングは、[セキュリティ識別子](../GLOSSARY.md#term-sid)（SID）からの動的計算（`ldap_id_mapping = True`）と AD DS の RFC 2307 属性参照（`ldap_id_mapping = False`）の2種類があり、共有ストレージを参照するホスト群で混在させるとファイルの所有者が一致しなくなります。
-- サービス用 keytab は、[サービスプリンシパル名](../GLOSSARY.md#term-spn)（SPN）、Advanced Encryption Standard（AES）の AES128・AES256 などの暗号型、鍵の世代番号（Key Version Number、kvno）の3点が AD DS と一致して初めて復号できます。KB5073381 による Rivest Cipher 4（RC4）の非推奨化以降は、属性未設定のサービスアカウントに対して、[キー配布センター](../GLOSSARY.md#term-kdc)（KDC）が既定で AES128 と AES256（`0x18`）の鍵で暗号化したチケットを発行します。
+- サービス用 keytab は、[サービスプリンシパル名](../GLOSSARY.md#term-spn)（SPN）、Advanced Encryption Standard（AES）の AES128・AES256 などの暗号化の種類、鍵の世代番号（Key Version Number、kvno）の3点が AD DS と一致して初めて復号できます。KB5073381 による Rivest Cipher 4（RC4）の非推奨化以降は、属性未設定のサービスアカウントに対して、[キー配布センター](../GLOSSARY.md#term-kdc)（KDC）が既定で AES128 と AES256（`0x18`）の鍵で暗号化したチケットを発行します。
 - [LDAP](../GLOSSARY.md#term-ldap) を使う非 Windows アプリや機器では、平文 Simple Bind が [LDAP 署名](../GLOSSARY.md#term-ldap-signing)強制で拒否され、TLS 上の SASL バインドや TLS 終端ロードバランサー越しの構成はチャネルバインディングトークン（[Channel Binding Token](../GLOSSARY.md#term-ldap-channel-binding)、CBT）強制の影響を受けます。
 
 **目次**
@@ -41,7 +41,7 @@
 - [4. 実機で確かめる：ID マッピング切り替え・keytab 検証・GSSAPI バインドと切り分け](#ch72-hands-on)
   - [4.1 道具、権限、環境構成と状態変更の注意](#ch72-ho-tools)
   - [4.2 ldap_id_mapping の True／False 切り替えによる UID／GID の変化を確認する](#ch72-observe-id-mapping-toggle)
-  - [4.3 サービス用 keytab による TGT 取得と暗号型を確認する](#ch72-observe-http-keytab)
+  - [4.3 サービス用 keytab による TGT 取得と暗号化の種類を確認する](#ch72-observe-http-keytab)
   - [4.4 マシン keytab と SASL GSSAPI による LDAP バインドと失敗時の挙動を確認する](#ch72-observe-gssapi-ldap)
   - [4.5 非 Windows 連携の障害切り分け手順](#ch72-diagnosis)
 - [まとめ](#ch72-summary)
@@ -72,7 +72,7 @@ Linux サーバーへの Secure Shell（SSH）ログオンや Apache HTTP Server
 | 標準プロトコルで成り立つこと | 標準プロトコルだけでは成り立たず、別途の設計・運用が要ること |
 | --- | --- |
 | Windows 専用エージェントを入れずに、AD DS のアカウントとグループで認証・SSO・属性照会を統合できること | Windows クライアントと同じすべての GPO 設定（レジストリ・ソフトウェア配布など）を Linux や macOS へ適用する仕組みを用意すること |
-| 層1〜3の設定と暗号型・鍵世代・TLS 証明書がそろっていれば、OS やベンダーをまたいで相互運用できること | 異なる ID マッピング実装（SSSD 動的計算・RFC 2307・Winbind）の間で数値 UID／GID を一致させること |
+| 層1〜3の設定と暗号化の種類・鍵世代・TLS 証明書がそろっていれば、OS やベンダーをまたいで相互運用できること | 異なる ID マッピング実装（SSSD 動的計算・RFC 2307・Winbind）の間で数値 UID／GID を一致させること |
 | DC 側のセキュリティ強化（RC4 非推奨、LDAP 署名、CBT）に対して、AES 鍵と保護された LDAP バインドで対応できること | 古い RC4 専用 keytab や平文 Simple Bind が更新後の DC でも使い続けられるように、AES 鍵や LDAPS／StartTLS へ移行すること |
 
 非 Windows 環境との連携の仕組みは、次の作業で必要になります。
@@ -97,10 +97,10 @@ Linux や macOS を AD と連携させるときは、ドメイン参加やコン
 
 | 課題 | 求められること | 主な仕組み |
 | --- | --- | --- |
-| 連携方式の選択と障害境界の把握 | 用途に応じた方式を選び、4つの障害境界（DNS・時刻、鍵・暗号型、ID 解決、通信保護・認可）を分離して管理する | 3つの連携方式の使い分け、段階別の検証手順 |
+| 連携方式の選択と障害境界の把握 | 用途に応じた方式を選び、4つの障害境界（DNS・時刻、鍵・暗号化の種類、ID 解決、通信保護・認可）を分離して管理する | 3つの連携方式の使い分け、段階別の検証手順 |
 | Linux ホストの参加と自動保守 | コンピューターアカウントのパスワードとホスト keytab を継続的に更新しつつ、オフライン認証とアクセス制御を両立する | `realmd`＋`adcli`＋SSSD（または Samba Winbind）、定期的なコンピューターアカウント鍵の更新（SSSD 既定30日／Winbind 既定7日）、GPO ログオン権評価 |
 | UID／GID の一貫性 | AD DS の可変長 SID と POSIX の32ビット整数を、共有ストレージを含めて矛盾なく対応付ける | 動的 SID ハッシュ計算（`ldap_id_mapping = True`）と RFC 2307 属性参照（`False`）の統一、[相対識別子](../GLOSSARY.md#term-rid)（RID）スライス設計 |
-| サービス鍵の整合と暗号型 | OS をドメイン参加させずに Kerberos SSO を復号し、kvno ずれや RC4 非推奨化での停止を防ぐ | サービス用 keytab（`ktpass`・`msktutil`）、AES128／256（`msDS-SupportedEncryptionTypes = 24`）、AES ソルトと DNS 正規化制御 |
+| サービス鍵の整合と暗号化の種類 | OS をドメイン参加させずに Kerberos SSO を復号し、kvno ずれや RC4 非推奨化での停止を防ぐ | サービス用 keytab（`ktpass`・`msktutil`）、AES128／256（`msDS-SupportedEncryptionTypes = 24`）、AES ソルトと DNS 正規化制御 |
 | macOS の認証と移動運用 | 社内外を移動する Mac でパスワード同期と社内リソースへの Kerberos SSO を問題なく維持する | 従来の AD バインドからの移行、Kerberos SSO 拡張、[Entra ID](../GLOSSARY.md#term-entra-id) 連携の Platform SSO＋[Cloud Kerberos Trust](../GLOSSARY.md#term-cloud-kerberos-trust) |
 | LDAP アプリと署名・CBT の強制 | Kerberos 非対応の機器や OSS が、DC の LDAP 署名・CBT 強制下でも安全かつ確実に認証できること | LDAPS／StartTLS＋Simple Bind、SASL GSSAPI 署名・暗号化、イベント 2886〜2889・3039 による強制前の影響調査 |
 
@@ -153,7 +153,7 @@ Linux サーバーへ管理者が AD アカウントで SSH ログオンし、`s
 
 [図72-2](#figure-72-non-windows-integration-03)のとおり、認証・認可が進む順に4つの境界で典型的な障害が起きます。境界1の名前解決と時刻では、DNS SRV レコードを名前解決できない障害が多く、MIT Kerberos クライアントの既定動作による逆引き（PTR レコード）の正規化で、CNAME やロードバランサー配下のサービスに対して意図しない SPN を要求する問題も起きます[[10]](#ch72-ref-10)[[13]](#ch72-ref-13)。仮想マシンの一時停止や NTP 未同期で DC との時刻差が5分を超えると、Kerberos 要求が即座に拒否されます[[3]](#ch72-ref-3)。
 
-境界2の鍵と暗号型では、AD 側でパスワードが更新されたのにサービス側の keytab が古いまま残る kvno の世代ずれが代表的です。さらに 2026年4月の更新（KB5073381）の強制段階以降は、AD の `msDS-SupportedEncryptionTypes` が未設定（または `0`）のサービスアカウントに対する KDC の既定暗号型が `0x18`（AES128＋AES256）へ引き上げられました（明示設定された値は上書きされません）[[6]](#ch72-ref-6)。その結果、古い RC4 専用 keytab を使う非 Windows サービスは復号に失敗します[[6]](#ch72-ref-6)。
+境界2の鍵と暗号化の種類では、AD 側でパスワードが更新されたのにサービス側の keytab が古いまま残る kvno の世代ずれが代表的です。さらに 2026年4月の更新（KB5073381）の強制段階以降は、AD の `msDS-SupportedEncryptionTypes` が未設定（または `0`）のサービスアカウントに対する KDC の既定の暗号化の種類が `0x18`（AES128＋AES256）へ引き上げられました（明示設定された値は上書きされません）[[6]](#ch72-ref-6)。その結果、古い RC4 専用 keytab を使う非 Windows サービスは復号に失敗します[[6]](#ch72-ref-6)。
 
 境界3の UID／GID 解決では、共有ストレージを参照する複数ホストで動的マッピングと RFC 2307 属性参照が混在する障害が代表的です。大規模ドメインで相対識別子（RID）が既定スライス幅（200,000）を超えたり、RFC 2307 モードで対象ユーザーに `uidNumber`／`gidNumber` が未設定だったりすると、ユーザーの名前解決に失敗したり、ファイルの所有者が一致しなくなったりします[[9]](#ch72-ref-9)。
 
@@ -263,27 +263,27 @@ SSSD の AD プロバイダーは、[図72-4](#figure-72-non-windows-integration
 
 <a id="ch72-observe-ad-posix-svc" name="ch72-observe-ad-posix-svc"></a>
 
-#### 2.3.1 AD DS の POSIX 属性とサービスアカウントの暗号型・kvno の表示
+#### 2.3.1 AD DS の POSIX 属性とサービスアカウントの暗号化の種類・kvno の表示
 
-AD DS の標準スキーマには RFC 2307 の POSIX 属性（`uidNumber`・`gidNumber`・`unixHomeDirectory`・`loginShell`）が定義されており、サービスアカウントには Kerberos 暗号型（`msDS-SupportedEncryptionTypes`）と鍵世代番号（`msDS-KeyVersionNumber`）が保持されています。検証用の[組織単位](../GLOSSARY.md#term-ou)（OU）である `OU=UnixSystems,DC=ad,DC=example,DC=com` に、試験用ユーザー `linuser1`（`uidNumber=10051`・`gidNumber=10050`・`unixHomeDirectory=/home/linuser1`・`loginShell=/bin/bash`）とグループ `unix-ops`（`gidNumber=10050`）を用意します。あわせて、SPN 形式の[ユーザープリンシパル名](../GLOSSARY.md#term-upn)（UPN）と `msDS-SupportedEncryptionTypes=24` を設定した `svc-linweb` を用意しておくと、ドメインコントローラー上の PowerShell で次のとおり表示されます（作成・削除コマンドは[4.1節](#ch72-ho-tools)に示します）。
+AD DS の標準スキーマには RFC 2307 の POSIX 属性（`uidNumber`・`gidNumber`・`unixHomeDirectory`・`loginShell`）が定義されており、サービスアカウントには Kerberos の暗号化の種類（`msDS-SupportedEncryptionTypes`）と鍵世代番号（`msDS-KeyVersionNumber`）が保持されています。検証用の[組織単位](../GLOSSARY.md#term-ou)（OU）である `OU=UnixSystems,DC=ad,DC=example,DC=com` に、試験用ユーザー `linuser1`（`uidNumber=10051`・`gidNumber=10050`・`unixHomeDirectory=/home/linuser1`・`loginShell=/bin/bash`）とグループ `unix-ops`（`gidNumber=10050`）を用意します。あわせて、SPN 形式の[ユーザープリンシパル名](../GLOSSARY.md#term-upn)（UPN）と `msDS-SupportedEncryptionTypes=24` を設定した `svc-linweb` を用意しておくと、ドメインコントローラー上の PowerShell で次のとおり表示されます（作成・削除コマンドは[4.1節](#ch72-ho-tools)に示します）。
 
 ```powershell
 # 1. 一般ユーザー linuser1 の POSIX（RFC 2307）属性を表示する
 Get-ADUser linuser1 -Properties uidNumber,gidNumber,unixHomeDirectory,loginShell |
   Format-List SamAccountName,UserPrincipalName,uidNumber,gidNumber,unixHomeDirectory,loginShell
 
-# 2. サービスアカウント svc-linweb の UPN・許可暗号型・kvno を表示する
+# 2. サービスアカウント svc-linweb の UPN・許可する暗号化の種類・kvno を表示する
 Get-ADUser svc-linweb -Properties UserPrincipalName,'msDS-SupportedEncryptionTypes','msDS-KeyVersionNumber' |
   Format-List SamAccountName,UserPrincipalName,'msDS-SupportedEncryptionTypes','msDS-KeyVersionNumber'
 ```
 
 <a id="ch72-screen-verify-66-01" name="ch72-screen-verify-66-01"></a>
 
-![画面72-2 AD DS 上の POSIX 属性とサービスアカウントの暗号型・kvno](../images/captures/VERIFY-69-01.png)
+![画面72-2 AD DS 上の POSIX 属性とサービスアカウントの暗号化の種類・kvno](../images/captures/VERIFY-69-01.png)
 
-**画面72-2**　AD DS 上の POSIX 属性とサービスアカウントの暗号型・kvno
+**画面72-2**　AD DS 上の POSIX 属性とサービスアカウントの暗号化の種類・kvno
 
-[画面72-2](#ch72-screen-verify-66-01)に表示される `linuser1` の POSIX 属性と `svc-linweb` の暗号型・kvno の値は次のとおりです。
+[画面72-2](#ch72-screen-verify-66-01)に表示される `linuser1` の POSIX 属性と `svc-linweb` の暗号化の種類・kvno の値は次のとおりです。
 
 | 項目 | 画面の値 | 読み方 |
 | --- | --- | --- |
@@ -309,17 +309,17 @@ Linux や UNIX 上の Apache HTTP Server、Nginx、Java アプリケーション
 
 **図72-5**　サービス keytab の生成・配置とチケット復号の流れ
 
-[図72-5](#figure-72-non-windows-integration-06)のとおり、管理者は、AD DS 上のサービスアカウント（例：`svc-linweb`）へ SPN（`HTTP/linux01.ad.example.com`）と許可暗号型（`msDS-SupportedEncryptionTypes = 24`）を設定し、長期鍵を keytab ファイル（`/etc/krb5.http.keytab`）へ書き出してサービスホストへ配置します。クライアントが KDC から取得したサービスチケット（Ticket Granting Service（TGS）応答）を `Authorization: Negotiate` ヘッダーなどで提示すると、サービスは DC へ都度問い合わせることなく、手元の keytab にある鍵だけでチケットの暗号化部分を復号してクライアントの身元を検証します[[3]](#ch72-ref-3)。
+[図72-5](#figure-72-non-windows-integration-06)のとおり、管理者は、AD DS 上のサービスアカウント（例：`svc-linweb`）へ SPN（`HTTP/linux01.ad.example.com`）と許可する暗号化の種類（`msDS-SupportedEncryptionTypes = 24`）を設定し、長期鍵を keytab ファイル（`/etc/krb5.http.keytab`）へ書き出してサービスホストへ配置します。クライアントが KDC から取得したサービスチケット（Ticket Granting Service（TGS）応答）を `Authorization: Negotiate` ヘッダーなどで提示すると、サービスは DC へ都度問い合わせることなく、手元の keytab にある鍵だけでチケットの暗号化部分を復号してクライアントの身元を検証します[[3]](#ch72-ref-3)。
 
 復号が成立するには、サービスチケットに含まれる次の3つと keytab 内のエントリが完全に一致している必要があります。
 
 - **主体名（SPN とレルム）**：例 `HTTP/linux01.ad.example.com@AD.EXAMPLE.COM`。レルム部は大文字が標準です。
 - **鍵の世代番号（kvno）**：AD DS 側の `msDS-KeyVersionNumber` 属性と keytab 内の KVNO 列が一致している必要があります。
-- **暗号型（enctype）**：KDC がチケット暗号化に使った暗号型（例：`aes256-cts-hmac-sha1-96`）に対応する鍵が keytab に入っている必要があります。
+- **暗号化の種類（enctype）**：KDC がチケット暗号化に使った暗号化の種類（例：`aes256-cts-hmac-sha1-96`）に対応する鍵が keytab に入っている必要があります。
 
 GSSAPI のアプリケーションはサービス名を `HTTP@linux01.ad.example.com` のような `service@host` の形式（`gss_nt_service_name`）で指定します。Windows の Security Support Provider Interface（SSPI）はこの形式を解釈しないため、Windows 側では `HTTP/linux01.ad.example.com@AD.EXAMPLE.COM` のような完全な SPN を使います[[31]](#ch72-ref-31)。SSPI と GSSAPI を組み合わせるアプリケーションでは、メッセージの保護にも対応する関数を使います。`GSS_Wrap`／`GSS_Unwrap` には `EncryptMessage`／`DecryptMessage` が、`gss_get_mic`／`gss_verify_mic` には `MakeSignature`／`VerifySignature` が対応します[[31]](#ch72-ref-31)。
 
-特に 2026年4月の更新（KB5073381）の強制段階以降、AD DS の属性 `msDS-SupportedEncryptionTypes` が未設定（または `0`）のサービスアカウントに対する KDC の既定暗号型が AES128＋AES256（`0x18`＝10進数 `24`）へ引き上げられました[[6]](#ch72-ref-6)。なお、個別のアカウントに明示設定された値や DC の `DefaultDomainSupportedEncTypes` は上書きされません[[6]](#ch72-ref-6)。これにより、属性未設定のまま過去に RC4（`rc4-hmac`／`arcfour-hmac`）だけで生成された keytab を使っている非 Windows サービスは、KDC が AES で発行したサービスチケットを復号できず認証失敗を起こします[[6]](#ch72-ref-6)。新規作成時は必ず `AES256-SHA1`（または AES128 と AES256 の両方）で keytab を生成し、AD 側の `msDS-SupportedEncryptionTypes` を `24`（AES128＋AES256）または `16`（AES256 のみ）へ明示してください。
+特に 2026年4月の更新（KB5073381）の強制段階以降、AD DS の属性 `msDS-SupportedEncryptionTypes` が未設定（または `0`）のサービスアカウントに対する KDC の既定の暗号化の種類が AES128＋AES256（`0x18`＝10進数 `24`）へ引き上げられました[[6]](#ch72-ref-6)。なお、個別のアカウントに明示設定された値や DC の `DefaultDomainSupportedEncTypes` は上書きされません[[6]](#ch72-ref-6)。これにより、属性未設定のまま過去に RC4（`rc4-hmac`／`arcfour-hmac`）だけで生成された keytab を使っている非 Windows サービスは、KDC が AES で発行したサービスチケットを復号できず認証失敗を起こします[[6]](#ch72-ref-6)。新規作成時は必ず `AES256-SHA1`（または AES128 と AES256 の両方）で keytab を生成し、AD 側の `msDS-SupportedEncryptionTypes` を `24`（AES128＋AES256）または `16`（AES256 のみ）へ明示してください。
 
 keytab を生成する代表的なツールには、Windows 側の `ktpass.exe` と、Linux 側の `msktutil`・`adcli` があります。それぞれの違いを表に整理します。
 
@@ -328,7 +328,7 @@ keytab を生成する代表的なツールには、Windows 側の `ktpass.exe` 
 | 対象アカウント | ユーザーアカウント（またはコンピューター） | コンピューターアカウント（またはユーザー） | コンピューターアカウント（`adcli create-user` も可） |
 | 実行場所と配布 | Windows 側で生成し、安全な経路で Linux へ転送 | Linux ホスト上から AD へ直接更新し、ローカルに keytab を書き出す | Linux ホスト上から AD へ直接更新し、ローカルに keytab を書き出す |
 | パスワードと kvno の扱い | AD に対して `/mapuser` と `/pass` を付け、`-SetPass` でパスワード変更を抑止せずに実行すると AD のパスワードを再設定し、`kvno` が 1 増加する（オフライン生成のみの場合は AD を変更しない）。オフライン生成では `/kvno`（既定 1）で AD の kvno を指定する（[4.3節](#ch72-observe-http-keytab)）[[5]](#ch72-ref-5) | ランダム鍵を自動生成・更新できる。`--auto-update` による定期更新には `cron` や `systemd` タイマーの定期実行が必要（ホスト keytab を内蔵タイマー `ad_machine_account_password_renewal_opts` で自動更新する SSSD とは異なる） | コンピューターアカウントのパスワードと keytab の定期更新（`adcli update`）に対応（SSSD からは内蔵タイマーで自動呼び出し） |
-| 運用上の注意点 | 同じアカウントで `ktpass /mapuser ... /pass` を別ホスト向けに再実行すると、前のホストの keytab が即座に失効する。1つのユーザーアカウントに対応付けられる keytab の主体は1つだけである（SPN は後から足せる）。既定では keytab に SPN に加えて UPN も設定する（`{-|+}setupn`）。`/mapuser` を付けると AD の `userPrincipalName` も `/princ` の値になる。既定の暗号型が古い MIT の版に基づくため、`/crypto` を必ず指定する[[5]](#ch72-ref-5) | AD へのコンピューター作成／更新権限を持つ Kerberos チケットが要る | サービス専用アカウントよりホスト単位のコンピューター管理が主用途 |
+| 運用上の注意点 | 同じアカウントで `ktpass /mapuser ... /pass` を別ホスト向けに再実行すると、前のホストの keytab が即座に失効する。1つのユーザーアカウントに対応付けられる keytab の主体は1つだけである（SPN は後から足せる）。既定では keytab に SPN に加えて UPN も設定する（`{-|+}setupn`）。`/mapuser` を付けると AD の `userPrincipalName` も `/princ` の値になる。既定の暗号化の種類が古い MIT の版に基づくため、`/crypto` を必ず指定する[[5]](#ch72-ref-5) | AD へのコンピューター作成／更新権限を持つ Kerberos チケットが要る | サービス専用アカウントよりホスト単位のコンピューター管理が主用途 |
 
 `ktpass.exe` を使う際に最も多い事故は、複数台の Web サーバーで同じサービスアカウントを共有している状態で、1台の作業のために `ktpass /mapuser ... /pass` を（`-SetPass` でパスワード変更を抑止せず）再実行してしまうケースです。AD に対して `/pass` 付きで実行すると AD DS 上のパスワードが書き換わって `msDS-KeyVersionNumber` が進むため、同じアカウントを参照する他のすべてのサーバーの keytab が古い kvno になり、即座に復号失敗（`KRB_AP_ERR_MODIFIED`）を引き起こします[[5]](#ch72-ref-5)。複数ホストで 1つの仮想ホスト名（ロードバランサー配下の `HTTP/app.ad.example.com` など）を共有する場合は、1度だけ生成した keytab を安全な経路で全ノードへ配布するか、各ノードが別々の SPN・アカウントを持つ設計にします。keytab ファイルにはパスワードと同等の長期鍵が入るため、パーミッションはサービス実行ユーザーのみ読み取り可能（`0600` または `0640`）に制限し、転送元の一時ファイルは配布後に必ず削除してください。
 
@@ -348,7 +348,7 @@ Windows Server 2025 の DC で、サービス用のユーザーアカウント�
 `/princ` は大文字小文字を区別し、`ktpass` は UPN の大文字小文字と一致するかを検査しません。大文字小文字を区別する Kerberos の実装では、一致しないと事前認証で失敗することがあります[[5]](#ch72-ref-5)。
 
 さらに詳しく：[3.2 MS-KILE における Kerberos AES ソルトと主体名正規化](#ch72-kerberos-salt-canon)、[3.4 Windows Server バージョン差と RC4 非推奨化の影響](#ch72-version-diff)
-実機で確かめる：[4.3 サービス用 keytab による TGT 取得と暗号型を確認する](#ch72-observe-http-keytab)
+実機で確かめる：[4.3 サービス用 keytab による TGT 取得と暗号化の種類を確認する](#ch72-observe-http-keytab)
 
 <a id="ch72-macos-integration" name="ch72-macos-integration"></a>
 
@@ -376,7 +376,7 @@ Kerberos SSO 拡張が安定して動くには、AD DS 側で次の要件を満�
 
 - Mac から AD の DNS SRV レコード（`_kerberos._tcp.<ドメイン>`、`_ldap._tcp.dc._msdcs.<ドメイン>`）を名前解決でき、AD サイトに対応した KDC（TCP／UDP 88）へ到達できること
 - 時刻同期（NTP）により DC との時刻差を5分以内に保つこと
-- 構成プロファイルのレルム名を大文字（例：`AD.EXAMPLE.COM`）で指定し、対象サービスアカウントが AES128／AES256 暗号型に対応していること[[6]](#ch72-ref-6)[[16]](#ch72-ref-16)
+- 構成プロファイルのレルム名を大文字（例：`AD.EXAMPLE.COM`）で指定し、対象サービスアカウントが AES128／AES256 暗号化の種類に対応していること[[6]](#ch72-ref-6)[[16]](#ch72-ref-16)
 
 #### 2.5.3 Platform SSO と Cloud Kerberos Trust によるハイブリッド連携
 
@@ -448,13 +448,13 @@ LDAP 署名や CBT を強制へ切り替える前には、全 DC の `Directory 
 | 確認する値・記録 | 何を示すか | 主な確認方法（コマンド・ログ） | 説明と実例の節 |
 | --- | --- | --- | --- |
 | `uidNumber`・`gidNumber`・`unixHomeDirectory`・`loginShell` | AD DS に保存された RFC 2307 の POSIX 属性 | `Get-ADUser <名> -Properties uidNumber,gidNumber,unixHomeDirectory,loginShell` | [2.3節](#ch72-id-mapping)、[2.3.1節](#ch72-observe-ad-posix-svc) |
-| `msDS-SupportedEncryptionTypes`・`msDS-KeyVersionNumber` | AD アカウントが許可する Kerberos 暗号型と現行 kvno | `Get-ADUser <名> -Properties msDS-SupportedEncryptionTypes,msDS-KeyVersionNumber` | [2.4節](#ch72-service-keytab)、[2.3.1節](#ch72-observe-ad-posix-svc) |
+| `msDS-SupportedEncryptionTypes`・`msDS-KeyVersionNumber` | AD アカウントが許可する Kerberos の暗号化の種類と現行 kvno | `Get-ADUser <名> -Properties msDS-SupportedEncryptionTypes,msDS-KeyVersionNumber` | [2.4節](#ch72-service-keytab)、[2.3.1節](#ch72-observe-ad-posix-svc) |
 | Linux のドメイン参加構成状態 | `realmd` が認識するレルム、クライアント実装、ログイン方針 | `realm list` | [2.2節](#ch72-linux-join-stack)、[2.2.1節](#ch72-observe-realm-keytab) |
-| keytab 内の鍵一覧 | 保存された主体名、kvno、暗号型（AES／RC4） | `klist -ke /etc/krb5.keytab`、`klist -ke /etc/krb5.http.keytab` | [2.4節](#ch72-service-keytab)、[2.2.1節](#ch72-observe-realm-keytab)、[4.3節](#ch72-observe-http-keytab) |
+| keytab 内の鍵一覧 | 保存された主体名、kvno、暗号化の種類（AES／RC4） | `klist -ke /etc/krb5.keytab`、`klist -ke /etc/krb5.http.keytab` | [2.4節](#ch72-service-keytab)、[2.2.1節](#ch72-observe-realm-keytab)、[4.3節](#ch72-observe-http-keytab) |
 | Linux 上の UID／GID 解決結果 | SSSD が NSS 経由で返した数値 UID・GID と所属グループ | `id <ユーザー>`、`getent passwd <ユーザー>`、`grep ldap_id_mapping /etc/sssd/sssd.conf` | [2.3節](#ch72-id-mapping)、[4.2節](#ch72-observe-id-mapping-toggle) |
 | macOS の Kerberos チケットと SSO 状態 | Platform SSO で取得された `tgt_ad`／`tgt_cloud`、Kerberos SSO 拡張の構成一覧、AD バインド状態 | `klist`、`app-sso platform -s`（Platform SSO）、`app-sso -l`（SSO 拡張一覧）、`dsconfigad -show` | [2.5節](#ch72-macos-integration) |
 | keytab によるチケット取得と SASL バインド | 鍵・ソルト・kvno の整合と Kerberos 経由の LDAP 認証成否 | `kinit -k -t <keytab> <主体名>`、`klist`、`ldapwhoami -Y GSSAPI -H ldap://<DC>` | [2.4節](#ch72-service-keytab)、[4.3節](#ch72-observe-http-keytab)、[4.4節](#ch72-observe-gssapi-ldap) |
-| DC 側の監査・運用イベント | チケット発行の暗号型や未署名 LDAP バインド・CBT 検証失敗の記録 | Security ログ（4768・4769・4771）、Directory Service ログ（2886〜2889・3039） | [2.6節](#ch72-appliance-ldap)、[4.5節](#ch72-diagnosis) |
+| DC 側の監査・運用イベント | チケット発行の暗号化の種類や未署名 LDAP バインド・CBT 検証失敗の記録 | Security ログ（4768・4769・4771）、Directory Service ログ（2886〜2889・3039） | [2.6節](#ch72-appliance-ldap)、[4.5節](#ch72-diagnosis) |
 
 <a id="ch72-mit-realm" name="ch72-mit-realm"></a>
 
@@ -469,7 +469,7 @@ AD DS が `MIT.EXAMPLE.COM` を信頼する場合の設定は次のとおりで�
 | 相手のレルムの KDC を登録する | DC で `ksetup /addkdc MIT.EXAMPLE.COM kdc1.mit.example.com` | DC はこの設定を使って、相手のレルムの KDC を探す。設定は `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Lsa\Kerberos\Domains` に保存され、再起動後に使われる[[19]](#ch72-ref-19)[[20]](#ch72-ref-20) |
 | レルム信頼を作る | DC で `netdom trust AD.EXAMPLE.COM /domain:MIT.EXAMPLE.COM /add /realm /passwordt:*` | `AD.EXAMPLE.COM` が `MIT.EXAMPLE.COM` を信頼する一方向の信頼になる。`/realm` には `/passwordt` が必要。信頼のパスワードは Windows 側にだけ設定され、相手のレルムの資格情報は要らない[[18]](#ch72-ref-18) |
 | 推移性を設定する | DC で `netdom trust AD.EXAMPLE.COM /domain:MIT.EXAMPLE.COM /transitive:yes` | `/transitive` は非 Windows のレルムとの信頼にだけ使える。値を付けないと現在の設定を表示する[[18]](#ch72-ref-18) |
-| 信頼の暗号型を設定する | DC で `ksetup /setenctypeattr MIT.EXAMPLE.COM AES256-CTS-HMAC-SHA1-96 AES128-CTS-HMAC-SHA1-96` | 複数の暗号型は空白で区切る。1回に指定できるドメインは1つ[[19]](#ch72-ref-19)[[21]](#ch72-ref-21) |
+| 信頼の暗号化の種類を設定する | DC で `ksetup /setenctypeattr MIT.EXAMPLE.COM AES256-CTS-HMAC-SHA1-96 AES128-CTS-HMAC-SHA1-96` | 複数の暗号化の種類は空白で区切る。1回に指定できるドメインは1つ[[19]](#ch72-ref-19)[[21]](#ch72-ref-21) |
 | 相手のレルムに TGS の主体を作る | `MIT.EXAMPLE.COM` の KDC で `krbtgt/AD.EXAMPLE.COM@MIT.EXAMPLE.COM` を作る（双方向にするなら `krbtgt/MIT.EXAMPLE.COM@AD.EXAMPLE.COM` も） | Windows 側の信頼と同じレルム間鍵を持たせる[[3]](#ch72-ref-3)。作り方は相手の KDC の製品の資料に従う |
 | 相手の主体を AD のユーザーへ対応付ける | 対象ユーザーの `altSecurityIdentities` 属性に `Kerberos:user1@MIT.EXAMPLE.COM` を加える | Kerberos は、対応付けたユーザーのアカウントからトークンを作る[[28]](#ch72-ref-28) |
 
@@ -548,7 +548,7 @@ AD に対して `/mapuser` と `/pass` を付け、`-SetPass` でパスワード
 
 Windows のクライアントで同じ対応付けをするには `ksetup /addhosttorealmmap app.example.net AD.EXAMPLE.COM` を使います。値は `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\Lsa\Kerberos\HostToRealm` に保存されます[[26]](#ch72-ref-26)。多数のコンピューターには、グループポリシーの「Define host name-to-Kerberos realm mappings」で配れます。ホスト名と DNS サフィックスの一覧が 2,048文字を超えると、このポリシーは適用されません[[27]](#ch72-ref-27)。
 
-実機で確かめる：[4.3 サービス用 keytab による TGT 取得と暗号型を確認する](#ch72-observe-http-keytab)、[4.5 非 Windows 連携の障害切り分け手順](#ch72-diagnosis)
+実機で確かめる：[4.3 サービス用 keytab による TGT 取得と暗号化の種類を確認する](#ch72-observe-http-keytab)、[4.5 非 Windows 連携の障害切り分け手順](#ch72-diagnosis)
 
 <a id="ch72-sssd-gpo-access" name="ch72-sssd-gpo-access"></a>
 
@@ -591,14 +591,14 @@ SSSD は `GptTmpl.inf` の `[Privilege Rights]` セクションにある Windows
 | 機能・仕様 | Windows Server 2016 | Windows Server 2019 | Windows Server 2022 | Windows Server 2025 |
 | --- | --- | --- | --- | --- |
 | RFC 2307 スキーマ属性（`uidNumber` など） | 標準スキーマに存在（Identity Management for UNIX（IDMU）管理 GUI・Server for Network Information Service（NIS）は削除済み）[[11]](#ch72-ref-11) | 標準スキーマに存在（属性エディターや PowerShell で管理） | 標準スキーマに存在 | 標準スキーマに存在 |
-| KDC の TGT 暗号型既定 | AES（ポリシーで RC4 許可可） | AES（ポリシーで RC4 許可可） | AES（ポリシーで RC4 許可可） | RC4 を TGT に使用しない。RC4 自体が非推奨、Data Encryption Standard（DES）・NTLMv1 削除[[6]](#ch72-ref-6) |
-| 属性未設定サービスへの KDC 既定暗号型（KB5073381） | 初期リリース時は RC4 許容（2022年11月更新で `0x27`）→ 2026年4月の KB5073381 強制以降は `0x18`（AES128＋AES256）。明示設定値は上書きしない[[6]](#ch72-ref-6) | 初期リリース時は RC4 許容（2022年11月更新で `0x27`）→ 2026年4月の KB5073381 強制以降は `0x18`。明示設定値は上書きしない[[6]](#ch72-ref-6) | 初期リリース時は RC4 許容（2022年11月更新で `0x27`）→ 2026年4月の KB5073381 強制以降は `0x18`。明示設定値は上書きしない[[6]](#ch72-ref-6) | 初期リリース時は `0x27` → 2026年4月の KB5073381 強制以降は `0x18`。明示設定値は上書きしない[[6]](#ch72-ref-6) |
+| KDC の TGT の暗号化の種類の既定 | AES（ポリシーで RC4 許可可） | AES（ポリシーで RC4 許可可） | AES（ポリシーで RC4 許可可） | RC4 を TGT に使用しない。RC4 自体が非推奨、Data Encryption Standard（DES）・NTLMv1 削除[[6]](#ch72-ref-6) |
+| 属性未設定サービスへの KDC 既定の暗号化の種類（KB5073381） | 初期リリース時は RC4 許容（2022年11月更新で `0x27`）→ 2026年4月の KB5073381 強制以降は `0x18`（AES128＋AES256）。明示設定値は上書きしない[[6]](#ch72-ref-6) | 初期リリース時は RC4 許容（2022年11月更新で `0x27`）→ 2026年4月の KB5073381 強制以降は `0x18`。明示設定値は上書きしない[[6]](#ch72-ref-6) | 初期リリース時は RC4 許容（2022年11月更新で `0x27`）→ 2026年4月の KB5073381 強制以降は `0x18`。明示設定値は上書きしない[[6]](#ch72-ref-6) | 初期リリース時は `0x27` → 2026年4月の KB5073381 強制以降は `0x18`。明示設定値は上書きしない[[6]](#ch72-ref-6) |
 | LDAP 署名・CBT の強化 | 更新適用後に監査・強制可能[[7]](#ch72-ref-7)[[8]](#ch72-ref-8) | 更新適用後に監査・強制可能[[7]](#ch72-ref-7)[[8]](#ch72-ref-8) | 更新適用後に監査・強制可能[[7]](#ch72-ref-7)[[8]](#ch72-ref-8) | 既定の強化と機密属性保護の拡充（暗号化されていない接続での機密属性の検索・追加・変更を拒否または除外：イベント 3079〜3081。3076〜3078 は `dsHeuristics` で要件を外したときの起動時イベント） |
 | SMB 署名・SYSVOL 接続（SSSD GPO 用） | 従来は SYSVOL／NETLOGON 共有への接続時のみ既定で署名必須 | 従来は SYSVOL／NETLOGON 共有への接続時のみ既定で署名必須 | 従来は SYSVOL／NETLOGON 共有への接続時のみ既定で署名必須 | 送信 SMB 接続（SMB クライアント）でも SMB 署名が既定で必須化（署名非対応の SMB サーバーへは接続不可） |
 
 Windows Server 2012 R2 まで提供されていた IDMU および Server for NIS は、Windows Server 2016 で削除されました[[11]](#ch72-ref-11)。そのため「Active Directory ユーザーとコンピューター」の「UNIX 属性」タブは現行 OS に表示されません。ただし、AD DS のスキーマから RFC 2307 属性が消えたわけではありません（`uidNumber`・`gidNumber`・`unixHomeDirectory`・`loginShell` など）。現行環境では「属性エディター」タブ、PowerShell（`Set-ADUser -Replace @{uidNumber=...}`）、または ID 管理基盤から直接これらの属性を読み書きします。
 
-2026年4月の KB5073381 強制適用以降は、Windows Server 2016〜2025 のいずれの DC でも、`msDS-SupportedEncryptionTypes` が未設定（または `0`）のサービスアカウントに対する KDC の既定暗号型が `0x18`（AES128＋AES256）へ移行しています[[6]](#ch72-ref-6)。アカウント側に明示設定された値や DC の `DefaultDomainSupportedEncTypes` はそのまま有効です[[6]](#ch72-ref-6)。属性未設定のまま非 Windows サービスの keytab に古い RC4 鍵しか入っていない場合、KDC 側は正常に AES チケットを発行し、サービス側で復号エラーが起きます。DC の監査ログにエラーが出ていなくても、非 Windows サービス単位で keytab の暗号型を棚卸しする必要があります（KB5073381 の段階と監査の詳細は[第31章 3.4節](31-kerberos.md#ch31-encryption-selection)）[[6]](#ch72-ref-6)。
+2026年4月の KB5073381 強制適用以降は、Windows Server 2016〜2025 のいずれの DC でも、`msDS-SupportedEncryptionTypes` が未設定（または `0`）のサービスアカウントに対する KDC の既定の暗号化の種類が `0x18`（AES128＋AES256）へ移行しています[[6]](#ch72-ref-6)。アカウント側に明示設定された値や DC の `DefaultDomainSupportedEncTypes` はそのまま有効です[[6]](#ch72-ref-6)。属性未設定のまま非 Windows サービスの keytab に古い RC4 鍵しか入っていない場合、KDC 側は正常に AES チケットを発行し、サービス側で復号エラーが起きます。DC の監査ログにエラーが出ていなくても、非 Windows サービス単位で keytab の暗号化の種類を棚卸しする必要があります（KB5073381 の段階と監査の詳細は[第31章 3.4節](31-kerberos.md#ch31-encryption-selection)）[[6]](#ch72-ref-6)。
 
 <a id="ch72-values" name="ch72-values"></a>
 
@@ -652,7 +652,7 @@ keytab ファイルにはパスワードと同等の秘密鍵が含まれるた�
 
 | 試験用オブジェクト・設定 | 作成／変更する節 | 使う節 | 状態変更の内容 | 戻し方・後片付け |
 | --- | --- | --- | --- | --- |
-| `OU=UnixSystems`、`linuser1`、`unix-ops`、`svc-linweb` | 本節（下の事前準備コマンド） | [2.3.1節](#ch72-observe-ad-posix-svc)、[4.2節](#ch72-observe-id-mapping-toggle)、[4.3節](#ch72-observe-http-keytab) | 試験用 OU・ユーザー・グループ・サービスアカウントと POSIX 属性・暗号型を設定 | 確認終了後に下の片付けコマンドで `svc-linweb`、`linuser1`、`unix-ops`、`OU=UnixSystems` を削除 |
+| `OU=UnixSystems`、`linuser1`、`unix-ops`、`svc-linweb` | 本節（下の事前準備コマンド） | [2.3.1節](#ch72-observe-ad-posix-svc)、[4.2節](#ch72-observe-id-mapping-toggle)、[4.3節](#ch72-observe-http-keytab) | 試験用 OU・ユーザー・グループ・サービスアカウントと POSIX 属性・暗号化の種類を設定 | 確認終了後に下の片付けコマンドで `svc-linweb`、`linuser1`、`unix-ops`、`OU=UnixSystems` を削除 |
 | `/etc/sssd/sssd.conf` の `ldap_id_mapping` | [4.2節](#ch72-observe-id-mapping-toggle) | [4.2節](#ch72-observe-id-mapping-toggle) | `True` から `False` へ一時変更し、`sss_cache -E` と SSSD 再起動を実行 | 同じ節の末尾で `True` へ戻し、`sss_cache -E` と SSSD 再起動で復旧 |
 | `/etc/krb5.http.keytab` | 事前準備（[4.3節](#ch72-observe-http-keytab)の冒頭） | [4.3節](#ch72-observe-http-keytab) | `dc01` で `ktpass` により `AD\svc-linweb` 用の AES256 keytab を生成し、`linux01` へ転送して `0600` で配置（`dc01` 上の一時ファイルは削除） | 確認終了後に `rm -f /etc/krb5.http.keytab` で削除し、`kdestroy` でキャッシュ破棄 |
 
@@ -724,9 +724,9 @@ systemctl restart sssd
 
 <a id="ch72-observe-http-keytab" name="ch72-observe-http-keytab"></a>
 
-### 4.3 サービス用 keytab による TGT 取得と暗号型を確認する
+### 4.3 サービス用 keytab による TGT 取得と暗号化の種類を確認する
 
-[2.4節](#ch72-service-keytab)で説明したサービス用 keytab（`/etc/krb5.http.keytab`）が、AD DS の `svc-linweb` アカウントと kvno・暗号型・ソルトのすべてで正しく一致しているかを、`klist -ke` と `kinit -k -t` で単体検証します。前提となる keytab がまだない場合は、先にドメインコントローラー（`dc01`）で `ktpass` を実行して生成し、Linux ホスト（`linux01`）へ安全に転送してパーミッションを `0600` へ絞ってください。転送後は `dc01` 上の一時ファイルを削除してください。検証後は `kdestroy` で一時キャッシュを破棄してください。
+[2.4節](#ch72-service-keytab)で説明したサービス用 keytab（`/etc/krb5.http.keytab`）が、AD DS の `svc-linweb` アカウントと kvno・暗号化の種類・ソルトのすべてで正しく一致しているかを、`klist -ke` と `kinit -k -t` で単体検証します。前提となる keytab がまだない場合は、先にドメインコントローラー（`dc01`）で `ktpass` を実行して生成し、Linux ホスト（`linux01`）へ安全に転送してパーミッションを `0600` へ絞ってください。転送後は `dc01` 上の一時ファイルを削除してください。検証後は `kdestroy` で一時キャッシュを破棄してください。
 
 ```powershell
 # 事前準備（dc01 の管理者 PowerShell で実行）：svc-linweb 用の AES256 keytab を生成
@@ -737,7 +737,7 @@ Remove-Item C:\Temp\krb5.http.keytab -Force
 ```
 
 ```bash
-# Linux ホスト（linux01）で権限を制限し、keytab の主体名・kvno・暗号型を確認する
+# Linux ホスト（linux01）で権限を制限し、keytab の主体名・kvno・暗号化の種類を確認する
 chmod 600 /etc/krb5.http.keytab
 klist -ke /etc/krb5.http.keytab
 
@@ -850,13 +850,13 @@ kdestroy
 | `kinit` のエラー（上段） | `kinit: Keytab contains no suitable keys for LINUX01AD...@AD... while getting initial credentials` | リモート シェルが `$@` を空文字へ展開したため、`$@` が抜けた主体名で keytab を検索し、一致する鍵が見つからず TGT 取得に失敗した |
 | `ldapwhoami` のエラー（下段） | `ldap_sasl_interactive_bind: Local error (-2)`／`GSSAPI Error: No credentials were supplied ... (No Kerberos credentials available (default cache: FILE:/tmp/krb5cc_0))` | 直前の `kinit` 失敗により既定のチケットキャッシュが空のままになったため、SASL GSSAPI バインドがローカル段階（DC へ送る前）で即座に失敗した |
 
-このように、`Keytab contains no suitable keys` が出たときは主体名の綴り（特に `$` のエスケープや大文字・小文字）と暗号型を `klist -ke` の出力と照合し、`No Kerberos credentials available` が出たときは `klist` で有効な TGT の有無を確かめます。Linux ホスト上で `'LINUX01$@AD.EXAMPLE.COM'` を正しくクォートして `kinit -k` を成功させると、続けて実行する `ldapwhoami -Y GSSAPI -H ldap://dc01.ad.example.com` の SASL GSSAPI バインドが、署名・暗号化つきで成功します。結果には、`u:AD\LINUX01$` のように AD DS が認識した認証済み主体名が返ります。Windows Server 2025 既定の LDAP 署名強制下で、平文 Simple Bind が拒否され、署名付きバインドや LDAPS が成功する実測は[第18章 4.7.2節](18-ldap-security.md#ch18-screen-verify-18-19)にあります。
+このように、`Keytab contains no suitable keys` が出たときは主体名の綴り（特に `$` のエスケープや大文字・小文字）と暗号化の種類を `klist -ke` の出力と照合し、`No Kerberos credentials available` が出たときは `klist` で有効な TGT の有無を確かめます。Linux ホスト上で `'LINUX01$@AD.EXAMPLE.COM'` を正しくクォートして `kinit -k` を成功させると、続けて実行する `ldapwhoami -Y GSSAPI -H ldap://dc01.ad.example.com` の SASL GSSAPI バインドが、署名・暗号化つきで成功します。結果には、`u:AD\LINUX01$` のように AD DS が認識した認証済み主体名が返ります。Windows Server 2025 既定の LDAP 署名強制下で、平文 Simple Bind が拒否され、署名付きバインドや LDAPS が成功する実測は[第18章 4.7.2節](18-ldap-security.md#ch18-screen-verify-18-19)にあります。
 
 <a id="ch72-diagnosis" name="ch72-diagnosis"></a>
 
 ### 4.5 非 Windows 連携の障害切り分け手順
 
-非 Windows 環境でログイン不能、SSO 失敗、LDAP バインド拒否が起きたときは、[図72-11](#figure-72-non-windows-integration-12)のとおり下位の手順から4段階で切り分けます。確認の対象は、[2.4節](#ch72-service-keytab)（鍵と暗号型）、[2.6節](#ch72-appliance-ldap)（LDAP 署名と CBT）、[3.1節](#ch72-sssd-idmap-hash)（ID 解決）、[3.3節](#ch72-sssd-gpo-access)（ログオン権）です。
+非 Windows 環境でログイン不能、SSO 失敗、LDAP バインド拒否が起きたときは、[図72-11](#figure-72-non-windows-integration-12)のとおり下位の手順から4段階で切り分けます。確認の対象は、[2.4節](#ch72-service-keytab)（鍵と暗号化の種類）、[2.6節](#ch72-appliance-ldap)（LDAP 署名と CBT）、[3.1節](#ch72-sssd-idmap-hash)（ID 解決）、[3.3節](#ch72-sssd-gpo-access)（ログオン権）です。
 
 <a id="figure-72-non-windows-integration-12" name="figure-72-non-windows-integration-12"></a>
 
@@ -867,7 +867,7 @@ kdestroy
 [図72-11](#figure-72-non-windows-integration-12)のとおり、切り分けは下位の手順から上位の手順へ向かって1〜4の順に確認します。
 
 1. **手順1（DNS と時刻）**：`dig SRV _ldap._tcp.dc._msdcs.ad.example.com` と `dig SRV _kerberos._tcp.ad.example.com` で DC が返るか、`/etc/krb5.conf` に `rdns = false` があるか、`chronyc tracking`（または `timedatectl`）で DC との時刻差が5分以内かを確かめます。
-2. **手順2（鍵と暗号型）**：`klist -ke <keytab>` で主体名・kvno・暗号型を確認し、AD DS 側の `msDS-KeyVersionNumber` と `msDS-SupportedEncryptionTypes`（`24`＝AES128＋AES256）を突き合わせます。`kinit -k -t <keytab> <主体名>` が失敗するときは、keytab の世代ずれ、RC4 のみの旧鍵、ソルト不一致のほか、主体名の綴りの誤り（[4.4節](#ch72-observe-gssapi-ldap)）が考えられます。
+2. **手順2（鍵と暗号化の種類）**：`klist -ke <keytab>` で主体名・kvno・暗号化の種類を確認し、AD DS 側の `msDS-KeyVersionNumber` と `msDS-SupportedEncryptionTypes`（`24`＝AES128＋AES256）を突き合わせます。`kinit -k -t <keytab> <主体名>` が失敗するときは、keytab の世代ずれ、RC4 のみの旧鍵、ソルト不一致のほか、主体名の綴りの誤り（[4.4節](#ch72-observe-gssapi-ldap)）が考えられます。
 3. **手順3（ID とキャッシュ）**：`id <ユーザー>` や `getent passwd <ユーザー>` が失敗するときは、`ldap_id_mapping` の設定値を確認します。`False` の場合は AD DS に `uidNumber` と `gidNumber` の両方が入っているかを調べ、設定変更直後なら `sss_cache -E` でキャッシュを消去して再確認します。
 4. **手順4（LDAP と認可）**：`ldapwhoami -Y GSSAPI` や `openssl s_client -connect dc01.ad.example.com:636` で LDAP の認証と証明書検証を切り分けます。SSH ログオンだけが拒否されるときは `/var/log/sssd/sssd_*.log`（`debug_level = 6` 以上で詳細出力）と `ad_gpo_access_control` の判定を確認し、あわせて DC 側の Security ログ（4768・4769・4771）と Directory Service ログ（2889）を照合します。
 
@@ -877,12 +877,12 @@ kdestroy
 | --- | --- | --- |
 | `Clock skew too great`（エラー 37） | DC と非 Windows ホストの時刻差が 5分を超過 | `chronyc sources`、NTP 参照先、仮想マシンの時刻同期設定 |
 | `KRB_AP_ERR_MODIFIED`（エラー 41） | keytab の kvno ずれ、SPN 重複、RC4 のみ旧 keytab に対する AES チケット発行 | `klist -ke` と AD の `msDS-KeyVersionNumber`・`msDS-SupportedEncryptionTypes`、DC のイベント 4769 |
-| `Keytab contains no suitable keys` | 主体名の綴り・大文字小文字・`$` のエスケープ誤り、または暗号型不一致 | `klist -ke` の厳密な主体名と `kinit` 引数の照合 |
+| `Keytab contains no suitable keys` | 主体名の綴り・大文字小文字・`$` のエスケープ誤り、または暗号化の種類の不一致 | `klist -ke` の厳密な主体名と `kinit` 引数の照合 |
 | `KDC_ERR_S_PRINCIPAL_UNKNOWN`（エラー 7） | SPN 未登録、または DNS 逆引きによるホスト名書き換え | `setspn -Q`、`/etc/krb5.conf` の `rdns = false`・`dns_canonicalize_hostname = false` |
 | `Stronger authentication required`（LDAP 結果コード 8） | DC の LDAP 署名強制に対し、平文 Simple Bind や未署名 SASL で接続 | LDAPS（636）／StartTLS（389）への切り替え、SASL 署名有効化、DC のイベント 2889 |
 | 認証成功直後に SSH が `Permission denied` で切断 | SSSD の GPO アクセス制御（`ad_gpo_access_control = enforcing`）による拒否、または TCP 445 遮断 | `/var/log/sssd/sssd_ad.example.com.log`、対象 OU の GPO `SeRemoteInteractiveLogonRight`、DC への SMB 445 到達性 |
 | RC4 を無効にしたホストから、特定の古いユーザーだけ `kinit` に失敗する | AES の鍵が作られるようになる前に作られ、その後パスワードを一度も変えていないアカウントには AES の鍵がない[[29]](#ch72-ref-29) | DC のイベント 4768 の `Available Keys`。パスワードをリセットすると AES の鍵が作られる（[第31章 3.4節](31-kerberos.md#ch31-encryption-selection)）[[29]](#ch72-ref-29) |
-| Linux のコンピューターアカウントの `msDS-SupportedEncryptionTypes` を `24` にしても、チケットの暗号型が変わらない | `operatingSystemVersion` が数字で始まり、最初のピリオドまでの値が 6 未満（例：`3.10.0`）のため、KDC が `msDS-SupportedEncryptionTypes` を無視してドメインの既定の暗号型を使う。ドメインの既定が RC4 を含むと、イベント 4769 の `Ticket Encryption Type` が `0x17`＝RC4 になる。GPO で RC4 を止めても直らない[[30]](#ch72-ref-30) | `operatingSystemVersion` を削除するか、先頭を数字以外（例：`Linux 3.10.0`）にする[[30]](#ch72-ref-30) |
+| Linux のコンピューターアカウントの `msDS-SupportedEncryptionTypes` を `24` にしても、チケットの暗号化の種類が変わらない | `operatingSystemVersion` が数字で始まり、最初のピリオドまでの値が 6 未満（例：`3.10.0`）のため、KDC が `msDS-SupportedEncryptionTypes` を無視してドメインの既定の暗号化の種類を使う。ドメインの既定が RC4 を含むと、イベント 4769 の `Ticket Encryption Type` が `0x17`＝RC4 になる。GPO で RC4 を止めても直らない[[30]](#ch72-ref-30) | `operatingSystemVersion` を削除するか、先頭を数字以外（例：`Linux 3.10.0`）にする[[30]](#ch72-ref-30) |
 
 <a id="ch72-summary" name="ch72-summary"></a>
 
@@ -890,15 +890,15 @@ kdestroy
 
 | 問い | 答え | 詳しい節 |
 | --- | --- | --- |
-| 非 Windows 環境を AD DS へつなぐ方式はどう選び、どの境界で障害が起きやすいか | OS 統合はホスト参加（`realmd`＋`adcli`＋SSSD）、Web・DB の SSO はサービス用 keytab、Kerberos 非対応機器は TLS 保護の LDAP バインドを選びます。障害は DNS・時刻、鍵・暗号型、ID 解決、通信保護・認可の4つの境界で起きます。 | [1.1節](#ch72-overview-layers)、[2.1節](#ch72-overview-patterns)、[4.5節](#ch72-diagnosis) |
+| 非 Windows 環境を AD DS へつなぐ方式はどう選び、どの境界で障害が起きやすいか | OS 統合はホスト参加（`realmd`＋`adcli`＋SSSD）、Web・DB の SSO はサービス用 keytab、Kerberos 非対応機器は TLS 保護の LDAP バインドを選びます。障害は DNS・時刻、鍵・暗号化の種類、ID 解決、通信保護・認可の4つの境界で起きます。 | [1.1節](#ch72-overview-layers)、[2.1節](#ch72-overview-patterns)、[4.5節](#ch72-diagnosis) |
 | Linux ホストを AD DS へ参加させた後、鍵更新やログオン権の制御はどう動くか | `realmd`・`adcli`・SSSD がコンピューターアカウントと `/etc/krb5.keytab` を30日周期で自動更新し、`ad_gpo_access_control = enforcing`（既定）が SYSVOL の `GptTmpl.inf` を読んで PAM ログオン権を評価します。 | [2.2節](#ch72-linux-join-stack)、[3.3節](#ch72-sssd-gpo-access) |
 | UID／GID マッピングの2方式はどう選び、何に注意すべきか | 動的 SID ハッシュ計算（`ldap_id_mapping = True`）と RFC 2307 属性参照（`False`）は異なる数値を返すため、共有ストレージを使うホスト群で混在させません。大規模ドメインでは RID 200,000 のスライス幅も事前設計します。 | [2.3節](#ch72-id-mapping)、[3.1節](#ch72-sssd-idmap-hash)、[4.2節](#ch72-observe-id-mapping-toggle) |
-| サービス用 keytab で Kerberos SSO を安定して復号させる条件は何か | SPN・kvno・暗号型（AES128／256、`msDS-SupportedEncryptionTypes = 24`）と AES ソルトを AD DS と一致させ、`ktpass /pass` による kvno 増加と RC4 非推奨化（KB5073381）に備えます。 | [2.4節](#ch72-service-keytab)、[3.2節](#ch72-kerberos-salt-canon)、[3.4節](#ch72-version-diff)、[4.3節](#ch72-observe-http-keytab) |
+| サービス用 keytab で Kerberos SSO を安定して復号させる条件は何か | SPN・kvno・暗号化の種類（AES128／256、`msDS-SupportedEncryptionTypes = 24`）と AES ソルトを AD DS と一致させ、`ktpass /pass` による kvno 増加と RC4 非推奨化（KB5073381）に備えます。 | [2.4節](#ch72-service-keytab)、[3.2節](#ch72-kerberos-salt-canon)、[3.4節](#ch72-version-diff)、[4.3節](#ch72-observe-http-keytab) |
 | macOS と AD DS は従来の AD バインド以外にどう連携するか | 社外でのモバイルアカウント不整合を避けるため、ローカルアカウント＋Kerberos SSO 拡張（オンプレミス AD 単体）または Entra ID 併用の Platform SSO＋Cloud Kerberos Trust（`tgt_ad`）へ移行します。 | [2.5節](#ch72-macos-integration) |
 | DC の LDAP 署名・チャネルバインディング強制は非 Windows アプリへどう影響するか | 平文 Simple Bind は署名強制で拒否され、TLS 上の SASL バインドや TLS 終端ロードバランサー越しの構成は CBT 強制で失敗し得ます。移行前に全 DC のイベント 2886〜2889・3039 で影響対象を特定します。 | [2.6節](#ch72-appliance-ldap)、[3.4節](#ch72-version-diff)、[4.4節](#ch72-observe-gssapi-ldap) |
 | 既存の MIT Kerberos のレルムとは、どう連携するか | AD DS 側で `ksetup /addkdc` と `netdom trust /realm` によりレルム信頼を作り、相手の KDC にもレルム間の TGS の主体を作ります。ドメイン未参加の Windows は `ksetup` でレルムを設定して使います。 | [2.8節](#ch72-mit-realm) |
 
-関係する章は次のとおりです。RFC 2307 属性を含むスキーマの構造は[第2章](02-schema.md#ch02-basics)、DNS SRV による DC・KDC 探索は[第5章](05-dns-ad.md#ch05-overview)、NTP と時刻同期は[第7章](07-windows-time.md#ch07-overview)、LDAP 検索フィルターは[第17章](17-directory-search.md#ch17-basics)、LDAP 署名とチャネルバインディングの詳細は[第18章](18-ldap-security.md#ch18-basics)にあります。SPN の一意性は[第20章](20-service-publication-spn.md#ch20-basics)、コンピューターアカウントと30日周期の鍵更新は[第25章](25-domain-join-secure-channel.md#ch25-basics)、Kerberos 暗号型選択と KB5073381 は[第31章](31-kerberos.md#ch31-version-differences-22cdf0f)にあります。SID と RID の構造は[第36章](36-security-identifiers.md#ch36-basics)、`GptTmpl.inf` のユーザー権利は[第47章](47-security-settings.md#ch47-basics)、DC 側の Kerberos 監査と未署名 LDAP イベントは[第67章](67-security-audit-logs.md#ch67-basics)と[第71章](71-ad-operational-event-logs.md#ch71-search-ldap)を参照してください。
+関係する章は次のとおりです。RFC 2307 属性を含むスキーマの構造は[第2章](02-schema.md#ch02-basics)、DNS SRV による DC・KDC 探索は[第5章](05-dns-ad.md#ch05-overview)、NTP と時刻同期は[第7章](07-windows-time.md#ch07-overview)、LDAP 検索フィルターは[第17章](17-directory-search.md#ch17-basics)、LDAP 署名とチャネルバインディングの詳細は[第18章](18-ldap-security.md#ch18-basics)にあります。SPN の一意性は[第20章](20-service-publication-spn.md#ch20-basics)、コンピューターアカウントと30日周期の鍵更新は[第25章](25-domain-join-secure-channel.md#ch25-basics)、Kerberos の暗号化の種類の選択と KB5073381 は[第31章](31-kerberos.md#ch31-version-differences-22cdf0f)にあります。SID と RID の構造は[第36章](36-security-identifiers.md#ch36-basics)、`GptTmpl.inf` のユーザー権利は[第47章](47-security-settings.md#ch47-basics)、DC 側の Kerberos 監査と未署名 LDAP イベントは[第67章](67-security-audit-logs.md#ch67-basics)と[第71章](71-ad-operational-event-logs.md#ch71-search-ldap)を参照してください。
 
 次の[第73章](73-hybrid-identity-entra-connect.md#ch73-overview)は、オンプレミスの AD DS をクラウドの Microsoft Entra ID と同期し、クラウド資格情報でサインインした利用者がオンプレミスのリソースで Kerberos 認証を使えるようにする仕組みを扱います。
 

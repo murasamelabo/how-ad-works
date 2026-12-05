@@ -350,7 +350,7 @@ F2 を挟んで F1 と F3 がそれぞれフォレスト信頼を結んでいる
 
 レルム信頼は Kerberos の相互運用であり、NTLM のパススルー信頼ではありません。共有鍵、realm 名、SPN、暗号タイプ、名前の正規化、ユーザー識別の対応付けを両側で合意します。これらのどれかが食い違うと、相手のチケットを受け入れられません。Windows 側で非 Windows 主体を認可するには、相手チケットが Windows で必要な SID・グループ情報をどのように提供するか、または AD アカウントへどのようにマッピングするかを確認します。
 
-非 Windows の Kerberos 主体を AD の proxy アカウントへ対応付け、そのアカウントのグループと ACL を使う方式が、Windows Server 2003 の資料に記されています[[1]](#ch29-ref-1)。現行製品が同じ方式を使うとは限りません。Kerberos に対応していても、PAC、UPN サフィックスのルーティング、SID 履歴、Netlogon の扱いは実装によって異なります。相互運用性は、対象のサービス、暗号型、主体名の形式を分けて確かめます。
+非 Windows の Kerberos 主体を AD の proxy アカウントへ対応付け、そのアカウントのグループと ACL を使う方式が、Windows Server 2003 の資料に記されています[[1]](#ch29-ref-1)。現行製品が同じ方式を使うとは限りません。Kerberos に対応していても、PAC、UPN サフィックスのルーティング、SID 履歴、Netlogon の扱いは実装によって異なります。相互運用性は、対象のサービス、暗号化の種類、主体名の形式を分けて確かめます。
 
 Windows ドメインが非 Windows の Kerberos レルムを信頼する場合、推移性の設定によって対象となる範囲が変わります（[図29-8](#figure-29-trusts-07)）。
 
@@ -603,7 +603,7 @@ whoami /groups /fo table | Select-Object -First 12
 
 フォレスト信頼のフラグ（`TRUST_ATTRIBUTE_FOREST_TRANSITIVE`）は、両方のフォレストの機能レベルが Windows Server 2003 以上のときにだけ設定できます[[11]](#ch29-ref-11)。Windows Server 2025 の DC があるフォレストの機能レベルは 2016 以上なので（[第23章 2.2節](23-functional-levels.md#ch23-dc-compatibility)）この側は条件を満たしますが、相手のフォレストの機能レベルも確かめる必要があります。
 
-フォレスト信頼は、両側が対応していれば既定で AES を使います。外部信頼やレルム信頼で RC4 を無効化している環境では信頼のプロパティまたは `ksetup /setenctypeattr` で AES 対応を明示する必要があります（[3.4.1節](#ch29-trust-enctypes)）[[23]](#ch29-ref-23)[[30]](#ch29-ref-30)。属性が空のときに実際に選ばれる暗号型は、`klist` で確かめます（[3.4.1節](#ch29-trust-enctypes)）。
+フォレスト信頼は、両側が対応していれば既定で AES を使います。外部信頼やレルム信頼で RC4 を無効化している環境では信頼のプロパティまたは `ksetup /setenctypeattr` で AES 対応を明示する必要があります（[3.4.1節](#ch29-trust-enctypes)）[[23]](#ch29-ref-23)[[30]](#ch29-ref-30)。属性が空のときに実際に選ばれる暗号化の種類は、`klist` で確かめます（[3.4.1節](#ch29-trust-enctypes)）。
 
 **`netdom trust` は2つの AD DS フォレスト間のフォレスト信頼を作成できません。** フォレスト信頼の作成・管理には Active Directory Domains and Trusts（GUI）を使います[[2]](#ch29-ref-2)。`netdom` に ForestTransitive、NameSuffixes、SelectiveAuth などの引数があっても、`/add` でフォレスト信頼を作れるとは限りません。既存信頼の特性確認・管理と、関係の新規作成は別の機能です。
 
@@ -708,7 +708,7 @@ R の利用者が A 側リソースを使う要件が追加されたら、逆方
 | 値・状態 | 何を示すか | 確認に使うコマンド | 説明と実例の節 |
 | --- | --- | --- | --- |
 | 信頼の `Direction` と境界フラグ | 照会したドメイン側から見た信頼の方向・推移性・選択的認証 | `Get-ADTrust -Filter * -Server <DC>`、`nltest /domain_trusts /all_trusts /v` | [2.4.7節](#ch29-observe-nltest-domain-trusts)、[2.8.3節](#ch29-trust-lifecycle-ecbdba3)、[4.8節](#ch29-observe-trust-lifecycle) |
-| TDO の属性と信頼キー更新履歴 | `trustDirection`・`trustAttributes`・暗号型、`trustAuthIncoming`/`Outgoing` のバージョン | `Get-ADObject -LDAPFilter '(objectClass=trustedDomain)'`、`repadmin /showobjmeta` | [2.3.4節](#ch29-observe-tdo-repl-metadata)、[3.4.2節](#ch29-observe-tdo-attributes-detail)、[4.3節](#ch29-observe-tdo-and-trust-keys) |
+| TDO の属性と信頼キー更新履歴 | `trustDirection`・`trustAttributes`・暗号化の種類、`trustAuthIncoming`/`Outgoing` のバージョン | `Get-ADObject -LDAPFilter '(objectClass=trustedDomain)'`、`repadmin /showobjmeta` | [2.3.4節](#ch29-observe-tdo-repl-metadata)、[3.4.2節](#ch29-observe-tdo-attributes-detail)、[4.3節](#ch29-observe-tdo-and-trust-keys) |
 | 名前サフィックスルーティング状態 | どの名前空間・ドメイン SID をその信頼へ経路付けするか | `netdom trust <自> /domain:<相手> /namesuffixes:<相手>` | [2.5節](#ch29-suffix-routing)、[4.4節](#ch29-observe-suffix-routing) |
 | 紹介 TGT とサービスチケット | リフェラル経由で取得した紹介 TGT と対象サービスのチケット | `klist`、`klist get <SPN>` | [2.6節](#ch29-kerberos-referrals)、[4.5節](#ch29-observe-kerberos-referrals)、[4.6節](#ch29-observe-cross-domain-kdc-88-pktmon) |
 | 選択的認証と外部主体・トークン SID | `Allowed to Authenticate` の成否、`ForeignSecurityPrincipals`、ローカルのトークン SID | `Get-ADObject "CN=ForeignSecurityPrincipals,..."`、`whoami /groups` | [2.7.3節](#ch29-observe-fsp-and-domainlocal-groups)、[2.7.4節](#ch29-observe-token-user-and-group-sids)、[4.7節](#ch29-observe-authentication-and-resource-access) |
@@ -945,7 +945,7 @@ w32tm /query /source
 
 前提：[2.3 信頼の構成要素](#ch29-tdo-and-trust-keys)、[2.4 信頼の種類と推移性](#ch29-trust-types-and-transitivity)
 
-TDO、リフェラル、リソース側の認可で信頼を越えるアクセスが成り立つ点は、Windows Server 2025 でも同じです。一方、使用できる暗号型、NTLM の制限、PAC 検証、クライアント側の保護、管理ツールの対応は、対象バージョンと構成によって異なります。たとえば NTLMv1 の削除は OS のバージョンで決まり[[16]](#ch29-ref-16)、PAC 検証の強制は適用した更新で決まります（[第31章 3.5節](31-kerberos.md#ch31-pac-enforcement-and-filtering)）。挙動が変わった理由を追えるように、DC の追加、[ドメイン機能レベル](../GLOSSARY.md#term-dfl)（DFL）の引き上げ、更新の適用、ポリシーの変更は別々に記録します。
+TDO、リフェラル、リソース側の認可で信頼を越えるアクセスが成り立つ点は、Windows Server 2025 でも同じです。一方、使用できる暗号化の種類、NTLM の制限、PAC 検証、クライアント側の保護、管理ツールの対応は、対象バージョンと構成によって異なります。たとえば NTLMv1 の削除は OS のバージョンで決まり[[16]](#ch29-ref-16)、PAC 検証の強制は適用した更新で決まります（[第31章 3.5節](31-kerberos.md#ch31-pac-enforcement-and-filtering)）。挙動が変わった理由を追えるように、DC の追加、[ドメイン機能レベル](../GLOSSARY.md#term-dfl)（DFL）の引き上げ、更新の適用、ポリシーの変更は別々に記録します。
 
 PAC 検証の挙動はセキュリティ対策の更新に伴って強化されてきたため、最新の MS-PAC 仕様と適用中のセキュリティ更新プログラムの強制段階を併せて確認します。個別の更新プログラムによる強制段階や製品間の相互運用は環境ごとに異なるため、変更試験では、両側 DC、リソースサーバー、Windows クライアント、非 Windows サービスの更新水準を記録します。古い暗号や委任の再許可を最初の解決策にしてはなりません。Kerberos での RC4 の使用は、Windows Server 2025 で非推奨になっています[[16]](#ch29-ref-16)。
 
@@ -953,15 +953,15 @@ PAC 検証の挙動はセキュリティ対策の更新に伴って強化され�
 
 <a id="ch29-trust-enctypes" name="ch29-trust-enctypes"></a>
 
-#### 3.4.1 信頼間の Kerberos 暗号型と msDS-SupportedEncryptionTypes
+#### 3.4.1 信頼間の Kerberos の暗号化の種類と msDS-SupportedEncryptionTypes
 
-信頼をまたぐリフェラル TGT を作るとき、KDC はクライアントとサービスの暗号型ではなく、クライアントと信頼の暗号型を比べます。信頼が対応する暗号型は TDO の属性（`msDS-SupportedEncryptionTypes`）に記録されます[[11]](#ch29-ref-11)[[23]](#ch29-ref-23)[[24]](#ch29-ref-24)[[30]](#ch29-ref-30)。Microsoft のトラブルシューティングの記事は、フォレスト内の親子信頼について、既定では信頼が RC4 に対応し、AES128／AES256 には対応しないと説明しています。一方、Windows のフォレスト信頼（`TRUST_ATTRIBUTE_FOREST_TRANSITIVE`）では、両側が AES に対応するため、信頼上のチケット要求に AES が使われるとしています[[30]](#ch29-ref-30)。
+信頼をまたぐリフェラル TGT を作るとき、KDC はクライアントとサービスの暗号化の種類ではなく、クライアントと信頼の暗号化の種類を比べます。信頼が対応する暗号化の種類は TDO の属性（`msDS-SupportedEncryptionTypes`）に記録されます[[11]](#ch29-ref-11)[[23]](#ch29-ref-23)[[24]](#ch29-ref-24)[[30]](#ch29-ref-30)。Microsoft のトラブルシューティングの記事は、フォレスト内の親子信頼について、既定では信頼が RC4 に対応し、AES128／AES256 には対応しないと説明しています。一方、Windows のフォレスト信頼（`TRUST_ATTRIBUTE_FOREST_TRANSITIVE`）では、両側が AES に対応するため、信頼上のチケット要求に AES が使われるとしています[[30]](#ch29-ref-30)。
 
 > **資料と実機の違い**
 >
 > トラブルシューティングの記事[[30]](#ch29-ref-30)の説明と違い、Windows Server 2025（2026年10月の累積更新を適用）の DC では、TDO の `msDS-SupportedEncryptionTypes` が空のフォレスト内の信頼でも、リフェラル TGT が AES-256 で発行されます。[画面29-9](#ch29-screen-verify-24-12)では、フォレスト内の信頼（`emea`）とフォレスト信頼（`contoso.net`）のどちらも属性が空です。同じ DC では、信頼アカウント（`EMEA$`、`CONTOSO$`）の `msDS-SupportedEncryptionTypes` も空で、`DefaultDomainSupportedEncTypes` のレジストリ値も設定されていません。それでも[画面29-14a](#ch29-screen-verify-24-05-a)では、フォレスト信頼のリフェラル TGT（`#1`）も、フォレスト内のリフェラル TGT（`#0`）も `AES-256-CTS-HMAC-SHA1-96` です。なお、2026年の更新で既定値が AES だけに変わった `DefaultDomainSupportedEncTypes` について、KB5073381 は、信頼とリフェラルの流れには影響しないと説明しています[[31]](#ch29-ref-31)。
 
-本章の手順と画面は、この動作を前提にしています。版や更新の水準が違う DC や、Windows 以外の KDC との信頼では、選ばれる暗号型が変わることがあります。属性が空の信頼で実際に使われる暗号型は、リフェラル TGT を `klist` で確かめてください。RC4 を使わない環境では、信頼の種類にかかわらず、下に挙げる方法で両側の TDO に AES を明示しておくと、既定の扱いに左右されません。
+本章の手順と画面は、この動作を前提にしています。版や更新の水準が違う DC や、Windows 以外の KDC との信頼では、選ばれる暗号化の種類が変わることがあります。属性が空の信頼で実際に使われる暗号化の種類は、リフェラル TGT を `klist` で確かめてください。RC4 を使わない環境では、信頼の種類にかかわらず、下に挙げる方法で両側の TDO に AES を明示しておくと、既定の扱いに左右されません。
 
 ポリシーで RC4 を無効化している環境や、Windows Server 2025 のように RC4 が非推奨になった現行環境で外部信頼や非 Windows Kerberos レルムとのレルム信頼を使う場合は、次のいずれかの方法で AES 対応を両側で一致させます[[23]](#ch29-ref-23)[[24]](#ch29-ref-24)。
 
@@ -977,7 +977,7 @@ TDO の `trustAttributes` 属性には、`msDS-SupportedEncryptionTypes` とは�
 <a id="ch29-screen-verify-24-16" name="ch29-screen-verify-24-16"></a>
 <a id="ch29-observe-tdo-attributes-detail" name="ch29-observe-tdo-attributes-detail"></a>
 
-#### 3.4.2 trustedDomain の trustDirection・trustAttributes・暗号型の表示
+#### 3.4.2 trustedDomain の trustDirection・trustAttributes・暗号化の種類の表示
 
 ルートドメインの `CN=System` 配下にある `trustedDomain` オブジェクトから、`trustPartner`・`trustDirection`・`trustType`・`trustAttributes`・`msDS-SupportedEncryptionTypes` の各属性は次のコマンドで表示できます。
 
@@ -994,7 +994,7 @@ Get-ADObject -SearchBase "CN=System,$domDN" -LDAPFilter '(objectClass=trustedDom
 
 **画面29-9**　CN=System 配下 trustedDomain オブジェクトの主要属性一覧
 
-[画面29-9](#ch29-screen-verify-24-12)では、フォレスト内子ドメインの信頼（`trustAttributes : 32`＝`WITHIN_FOREST`）と別フォレスト `contoso.net` とのフォレスト信頼（`trustAttributes : 8`＝`FOREST_TRANSITIVE`）のどちらでも `msDS-SupportedEncryptionTypes` は空（未設定）です。それでも[画面29-14a](#ch29-screen-verify-24-05-a)では、すべてのリフェラル TGT が `AES-256-CTS-HMAC-SHA1-96` で発行されています。属性が空のときの暗号型の扱いと、AES を明示する方法は[3.4.1節](#ch29-trust-enctypes)で説明しています。
+[画面29-9](#ch29-screen-verify-24-12)では、フォレスト内子ドメインの信頼（`trustAttributes : 32`＝`WITHIN_FOREST`）と別フォレスト `contoso.net` とのフォレスト信頼（`trustAttributes : 8`＝`FOREST_TRANSITIVE`）のどちらでも `msDS-SupportedEncryptionTypes` は空（未設定）です。それでも[画面29-14a](#ch29-screen-verify-24-05-a)では、すべてのリフェラル TGT が `AES-256-CTS-HMAC-SHA1-96` で発行されています。属性が空のときの暗号化の種類の扱いと、AES を明示する方法は[3.4.1節](#ch29-trust-enctypes)で説明しています。
 
 <a id="ch29-reference-values" name="ch29-reference-values"></a>
 
@@ -1002,14 +1002,14 @@ Get-ADObject -SearchBase "CN=System,$domDN" -LDAPFilter '(objectClass=trustedDom
 
 前提：[2.2 信頼の方向をリソースから読む](#ch29-trust-direction)、[2.3 信頼の構成要素](#ch29-tdo-and-trust-keys)、[2.7 選択的認証とリソース側の認可](#ch29-authentication-and-resource-access)
 
-ドメイン・フォレストの信頼関係、境界保護、暗号型、セキュアチャネル通信に関わる主な属性・ビット値・既定値・イベント ID をまとめます。
+ドメイン・フォレストの信頼関係、境界保護、暗号化の種類、セキュアチャネル通信に関わる主な属性・ビット値・既定値・イベント ID をまとめます。
 
 | 項目 | 格納場所・種別 | 既定値・代表的な値 | 意味と注意点 | 実機で確かめる節 |
 | --- | --- | --- | --- | --- |
 | `trustDirection` | `CN=System` 配下の `trustedDomain`（TDO） | `1`（Inbound）/ `2`（Outbound）/ `3`（Bidirectional） | Outbound（`2`）は「自ドメインが相手を信頼する」宣言であり、相手利用者が自側のリソースへ向かう向きとは逆[[2]](#ch29-ref-2)[[11]](#ch29-ref-11) | [3.4.2節](#ch29-observe-tdo-attributes-detail)、[4.2.1節](#ch29-screen-verify-24-01-a-section)、[4.3.1節](#ch29-screen-verify-24-02-section) |
 | `trustType` | 同上 | `2`（`TRUST_TYPE_UPLEVEL`）/ `3`（`TRUST_TYPE_MIT`） | `2` は Active Directory ドメイン間、`3` は非 Windows Kerberos レルム信頼[[11]](#ch29-ref-11) | [4.3.1節](#ch29-screen-verify-24-02-section)、[4.8.1節](#ch29-screen-verify-24-09-a-section) |
 | `trustAttributes` の主要ビット | 同上 | `0x4`（検疫 SID フィルタリング）/ `0x8`（`FOREST_TRANSITIVE`＝`8`）/ `0x10`（`CROSS_ORGANIZATION`＝選択的認証）/ `0x20`（`WITHIN_FOREST`＝`32`）/ `0x40`（`TREAT_AS_EXTERNAL`）/ `0x100`（`USES_AES_KEYS`＝AES 鍵使用）/ `0x400`（`PIM_TRUST`＝PIM 信頼）/ `0x800`（`CROSS_ORGANIZATION_ENABLE_TGT_DELEGATION`＝信頼をまたぐ TGT の委任を許可） | 選択的認証付きのフォレスト信頼は `0x8 + 0x10 = 24`（10進数）[[11]](#ch29-ref-11) | [3.4.2節](#ch29-observe-tdo-attributes-detail)、[4.3.1節](#ch29-screen-verify-24-02-section)、[4.7.1節](#ch29-screen-verify-24-07-a-section) |
-| `msDS-SupportedEncryptionTypes` | 同上（または `ksetup /setenctypeattr`） | 既定は未設定（空）。明示指定時は `24`（`0x18`＝AES128+AES256） | 未設定のときの暗号型は信頼の種類だけでは決まらないため、リフェラル TGT の暗号型を `klist` で確かめる。RC4 を使わない環境では両側の TDO に AES を明示設定する[[23]](#ch29-ref-23)[[24]](#ch29-ref-24)[[30]](#ch29-ref-30) | [3.4.2節](#ch29-observe-tdo-attributes-detail)、[4.5.1節](#ch29-screen-verify-24-05-a-section) |
+| `msDS-SupportedEncryptionTypes` | 同上（または `ksetup /setenctypeattr`） | 既定は未設定（空）。明示指定時は `24`（`0x18`＝AES128+AES256） | 未設定のときの暗号化の種類は信頼の種類だけでは決まらないため、リフェラル TGT の暗号化の種類を `klist` で確かめる。RC4 を使わない環境では両側の TDO に AES を明示設定する[[23]](#ch29-ref-23)[[24]](#ch29-ref-24)[[30]](#ch29-ref-30) | [3.4.2節](#ch29-observe-tdo-attributes-detail)、[4.5.1節](#ch29-screen-verify-24-05-a-section) |
 | 信頼パスワードの自動更新間隔 | 信頼する側（Outbound 側）の PDC エミュレーター | `30` 日ごと（新パスワード検証まで直前の旧値も保持） | 両側不一致時は `netdom trust /reset`[[2]](#ch29-ref-2)。フォレストの回復手順では、各側で `<自ドメイン> /domain:<相手ドメイン> /resetOneSide /passwordT:` を実行して片側ずつ再同期[[29]](#ch29-ref-29) | [2.3.4節](#ch29-observe-tdo-repl-metadata) |
 | Kerberos リフェラル最大ホップ数 | クライアント Kerberos 実装 | 最大 `10` リンク[[32]](#ch29-ref-32) | 深い階層ではショートカット信頼でホップ数を短縮可能[[1]](#ch29-ref-1) | [2.4.7節](#ch29-observe-nltest-domain-trusts)、[4.5.1節](#ch29-screen-verify-24-05-a-section) |
 | 認証範囲の特殊 SID | トークン／PAC に付与される組織 SID | 全体認証：`This Organization`（`S-1-5-15`）、選択的認証：`Other Organization`（`S-1-5-1000`） | 排他的に付与。選択的認証拒否時はシステムエラー `1935`（DACL 拒否のエラー `5` と区別）[[14]](#ch29-ref-14) | [2.7.4節](#ch29-observe-token-user-and-group-sids)、[4.7.1節](#ch29-screen-verify-24-07-a-section) |
@@ -1498,7 +1498,7 @@ nltest /server:dc02.ad.example.com /sc_verify:contoso.net
 - Kerberos 認証を支える時刻同期と NTP 構成：[第7章 2.6節](07-windows-time.md#ch07-source-configuration)
 - 機能レベルが使える機能と DC 互換性に関わる理由：[第23章 2.2節](23-functional-levels.md#ch23-dc-compatibility)
 - [ドメイン名変更](../GLOSSARY.md#term-domain-rename)におけるショートカット信頼と外部信頼の扱い：[第28章 3.1.2節](28-domain-rename.md#ch28-rename-prerequisites-1b4514e)
-- Kerberos チケット・PAC 検証・暗号型・委任の詳細：[第31章 2.7節](31-kerberos.md#ch31-pac-and-authorization)、[第31章 2.12.2節](31-kerberos.md#ch31-delegation-e5b1fe3)、[第31章 3.5節](31-kerberos.md#ch31-pac-enforcement-and-filtering)
+- Kerberos チケット・PAC 検証・暗号化の種類・委任の詳細：[第31章 2.7節](31-kerberos.md#ch31-pac-and-authorization)、[第31章 2.12.2節](31-kerberos.md#ch31-delegation-e5b1fe3)、[第31章 3.5節](31-kerberos.md#ch31-pac-enforcement-and-filtering)
 - 信頼をまたぐ NTLM のパススルー認証と削減段階：[第32章](32-ntlm-authentication.md#ch32-pass-through)
 - SID の構造・SID 履歴・アクセストークンの評価：[第36章 2.4節](36-security-identifiers.md#ch36-sid-history)、[第37章 2.5節](37-access-tokens.md#ch37-access-check)
 - Netlogon セキュアチャネル強化の適用段階：[第62章](62-security-attacks-defense-tier-model.md#ch62-hardening-rollout)
@@ -1532,14 +1532,14 @@ nltest /server:dc02.ad.example.com /sc_verify:contoso.net
 - [20] <a id="ch29-ref-20" name="ch29-ref-20"></a>Event ID 5719 when the Netlogon service restarts。https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/event-id-5719-when-netlogon-service-restarts
 - [21] <a id="ch29-ref-21" name="ch29-ref-21"></a>Nltest（Windows Server 2012 R2／2012 のコマンド資料。`/sc_query` と、異常時に再構築する `/sc_verify` の説明）。https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/cc731935(v=ws.11)
 - [22] <a id="ch29-ref-22" name="ch29-ref-22"></a>4675(S): SIDs were filtered（信頼境界での SID フィルタリング監査イベント）。https://learn.microsoft.com/previous-versions/windows/it-pro/windows-10/security/threat-protection/auditing/event-4675
-- [23] <a id="ch29-ref-23" name="ch29-ref-23"></a>ksetup: setenctypeattr / Kerberos encryption types on trusts（msDS-SupportedEncryptionTypes による信頼の暗号型構成）。https://learn.microsoft.com/windows-server/administration/windows-commands/ksetup-setenctypeattr
+- [23] <a id="ch29-ref-23" name="ch29-ref-23"></a>ksetup: setenctypeattr / Kerberos encryption types on trusts（msDS-SupportedEncryptionTypes による信頼の暗号化の種類の構成）。https://learn.microsoft.com/windows-server/administration/windows-commands/ksetup-setenctypeattr
 - [24] <a id="ch29-ref-24" name="ch29-ref-24"></a>ms-DS-Supported-Encryption-Types attribute。https://learn.microsoft.com/en-us/windows/win32/adschema/a-msds-supportedencryptiontypes
 - [25] <a id="ch29-ref-25" name="ch29-ref-25"></a>Set Up DNS Forwarding in Windows Server（サーバー レベルのフォワーダーと条件付きフォワーダーの構成）。https://learn.microsoft.com/en-us/windows-server/networking/dns/configure-dns-forwarding
 - [26] <a id="ch29-ref-26" name="ch29-ref-26"></a>Updates to TGT delegation across incoming trusts in Windows Server（信頼をまたぐ非制約委任と EnableTGTDelegation）。https://support.microsoft.com/en-us/servicing/os/windows-server/2019/08/updates-to-tgt-delegation-across-incoming-trusts-in-windows-server
 - [27] <a id="ch29-ref-27" name="ch29-ref-27"></a>DNS zones in DNS Server on Windows Server（プライマリ・セカンダリ・スタブ ゾーンの役割と違い）。https://learn.microsoft.com/en-us/windows-server/networking/dns/zone-types
 - [28] <a id="ch29-ref-28" name="ch29-ref-28"></a>Creating External Trusts（Windows Server 2008 R2／2008、アーカイブ資料。別フォレスト間の信頼作成に向けた共通ルート DNS・条件付きフォワーダー・セカンダリ ゾーンの構成）。https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2008-R2-and-2008/cc816837(v=ws.10)
 - [29] <a id="ch29-ref-29" name="ch29-ref-29"></a>AD Forest Recovery: Resetting a trust password（/resetOneSide による信頼パスワードの片側再設定）。https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-reset-trust
-- [30] <a id="ch29-ref-30" name="ch29-ref-30"></a>"Unsupported etype" error when accessing a resource in a trusted domain（親子信頼の既定の暗号型、フォレスト信頼の AES、信頼への AES の構成）。https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/unsupported-etype-error-accessing-trusted-domain
+- [30] <a id="ch29-ref-30" name="ch29-ref-30"></a>"Unsupported etype" error when accessing a resource in a trusted domain（親子信頼の既定の暗号化の種類、フォレスト信頼の AES、信頼への AES の構成）。https://learn.microsoft.com/en-us/troubleshoot/windows-server/windows-security/unsupported-etype-error-accessing-trusted-domain
 - [31] <a id="ch29-ref-31" name="ch29-ref-31"></a>KB5073381: How to manage Kerberos KDC usage of RC4 for service account ticket issuance changes related to CVE-2026-20833（DefaultDomainSupportedEncTypes の既定値の変更、信頼とリフェラルの流れへの影響）。https://support.microsoft.com/en-us/topic/how-to-manage-kerberos-kdc-usage-of-rc4-for-service-account-ticket-issuance-changes-related-to-cve-2026-20833-1ebcda33-720a-4da8-93c1-b0496e1910dc
 - [32] <a id="ch29-ref-32" name="ch29-ref-32"></a>Active Directory Domain Services maximum limits and scalability（信頼の制限。Kerberos クライアントがたどれる信頼リンクの上限）。https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/plan/active-directory-domain-services-maximum-limits
 
