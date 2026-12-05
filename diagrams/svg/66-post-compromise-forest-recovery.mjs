@@ -287,7 +287,7 @@ export const figures = [
       { title: '最終確認と\n一時アカウント削除', detail: '新 Tier 0 で PAW 管理を確認\n一時アカウントを削除し、\n侵害端末を作り直す', tone: 'acc' },
       { title: 'DNS 消去と\n再起動・鍵更新', detail: 'DNS キャッシュを消去し、\n端末パスワード期間を 2〜3 日へ\n短縮して再起動する' },
       { title: 'スポンサー報告と\n再接続の承認', detail: '完了・未完・残存リスクを\nスポンサーと経営層へ報告し、\n再接続の可否を決める', tone: 'warn' },
-      { title: '監視下の\n段階的な再接続', detail: '信頼できるまとまりから戻し、\n外向き通信は許可先のみ開放。\nEntra Connect 同期を再開', tone: 'ok' }],
+      { title: '監視下の\n段階的な再接続', detail: '信頼できるまとまりから戻し、\n送信は許可先のみ開放。\nEntra Connect 同期を再開', tone: 'ok' }],
       responses: [
         { tone: 'ok', title: '引き継ぎと足元を確認', detail: 'PAW・最小制限・緊急用・\nITDR／EDR 稼働を確認済みにする' },
         { title: '旧鍵と常駐を排除', detail: '古い TGT を切り替え、\nメモリー常駐型を排除する' },

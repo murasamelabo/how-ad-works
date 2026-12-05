@@ -253,7 +253,7 @@ Test-ADDS で始まる cmdlet は、対応する展開の形態の前提条件�
 | `VerifyAdminTrustedForDelegation` | 昇格を実行する資格情報が、既存の複製元 DC で `SeEnableDelegationPrivilege`（コンピューターとユーザーアカウントに委任時の信頼を付与する特権）を持つかを検査します。 |
 | `VerifyADPrepPrerequisites`（および関連する `CheckForestPrepGroupMembership`・`CheckDomainPrepGroupMembership`・`CheckRODCPrepGroupMembership`） | スキーママスターや[インフラストラクチャマスター](../GLOSSARY.md#term-infrastructure-master)（RODC 展開時はドメイン名前付けマスターも）への到達性とスキーマの `objectVersion` から必要な準備操作を判定し、Adprep を実行する場合に必要なグループ所属と `SeSecurityPrivilege` が揃っているかを検査します。 |
 | `VerifyInitSyncAfterReboot` | スキーママスターが再起動後の初期同期を終えているかを [rootDSE](../GLOSSARY.md#term-rootdse) の `becomeSchemaMaster` で確かめます。 |
-| `VerifyOutboundReplicationEnabled` | 複製元 DC の `NTDS Settings` の `options` 属性で外向き複製無効化ビット（`0x4`、`DISABLE_OUTBOUND_REPL`）が立っていないかを検査します。 |
+| `VerifyOutboundReplicationEnabled` | 複製元 DC の `NTDS Settings` の `options` 属性で送信方向の複製を無効にするビット（`0x4`、`DISABLE_OUTBOUND_REPL`）が立っていないかを検査します。 |
 
 検査の結果は検査時点の状態についてのものであり、時間がたってから昇格する場合はやり直します。また、`-SkipPreChecks` で前提の検査を省くと昇格が途中で止まって中途半端な DC が残るおそれがあるため、省かずに実行します[[11]](#ch24-ref-11)。
 

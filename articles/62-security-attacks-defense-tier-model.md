@@ -3762,7 +3762,7 @@ rbcdEdits
 
 **図62-51**　強制認証から NTLM リレーへの流れと検知の余地
 
-[図62-51](#figure-62-security-attacks-defense-tier-model-36)の強制認証の段1〜3は、DC の `Security` ログに、強制認証を直接示すイベントがほとんど残りません。主な観測点は、DC 宛ての RPC を解析する MDI アラートと、DC からの外向き NTLM 発信監査（`Microsoft-Windows-NTLM/Operational` ログの `8001`、拡張された NTLM の監査（KB5064479）が使える DC では `4020`・`4021`）です。`8001` は外向き NTLM の監査設定で記録され、`4020`・`4021` は拡張監査で記録されるので、記録の条件が別です。拡張監査は既定で有効で、Windows Server 2025 と Windows 11 24H2 以降に加え、2026年10月13日以降の更新プログラムで Windows Server 2022（KB5126655）と Windows Server 2019（KB5126651）でも使えます（[第32章 3.6節](32-ntlm-authentication.md#ch32-reduction-plan)）。リレーの段2・段3は受信サーバー、DC、CA への要求なので、受信サーバーの `4624`、DC の `4776` およびドメイン内パススルー NTLM 検証監査の `8004`（`Secure Channel name` で中継先の受信サーバー名を特定）、さらに属性変更の `5136` や CA の `4886`・`4887` が残ります。端末側（MDE）では、RPC 呼び出し元の `DeviceProcessEvents`・`DeviceNetworkEvents`、DC から攻撃者ホストへの発信（DC に MDE がある場合）、受信サーバーの `DeviceLogonEvents`、および行動ブロック／封じ込め（例：`Possible privilege escalation using NTLM relay`）で補完します[[87]](#ch62-ref-87)[[88]](#ch62-ref-88)[[89]](#ch62-ref-89)。
+[図62-51](#figure-62-security-attacks-defense-tier-model-36)の強制認証の段1〜3は、DC の `Security` ログに、強制認証を直接示すイベントがほとんど残りません。主な観測点は、DC 宛ての RPC を解析する MDI アラートと、DC からの送信 NTLM の監査（`Microsoft-Windows-NTLM/Operational` ログの `8001`、拡張された NTLM の監査（KB5064479）が使える DC では `4020`・`4021`）です。`8001` は送信 NTLM の監査設定で記録され、`4020`・`4021` は拡張監査で記録されるので、記録の条件が別です。拡張監査は既定で有効で、Windows Server 2025 と Windows 11 24H2 以降に加え、2026年10月13日以降の更新プログラムで Windows Server 2022（KB5126655）と Windows Server 2019（KB5126651）でも使えます（[第32章 3.6節](32-ntlm-authentication.md#ch32-reduction-plan)）。リレーの段2・段3は受信サーバー、DC、CA への要求なので、受信サーバーの `4624`、DC の `4776` およびドメイン内パススルー NTLM 検証監査の `8004`（`Secure Channel name` で中継先の受信サーバー名を特定）、さらに属性変更の `5136` や CA の `4886`・`4887` が残ります。端末側（MDE）では、RPC 呼び出し元の `DeviceProcessEvents`・`DeviceNetworkEvents`、DC から攻撃者ホストへの発信（DC に MDE がある場合）、受信サーバーの `DeviceLogonEvents`、および行動ブロック／封じ込め（例：`Possible privilege escalation using NTLM relay`）で補完します[[87]](#ch62-ref-87)[[88]](#ch62-ref-88)[[89]](#ch62-ref-89)。
 
 #### 正常なときに残る記録
 
@@ -3804,7 +3804,7 @@ Defender for Identity では、次のアラートが強制認証・NTLM リレ�
 
 1. メンバー サーバー、DC、AD CS サーバーの `Security` ログから `4624`（`LogonType = 3`、`AuthenticationPackageName = NTLM`）を抽出し、`TargetUserName` が DC コンピューター アカウント（`DC01$`・`DC02$` など）の記録を選びます。
 2. 抽出した `4624` の `IpAddress` を正規の DC IP アドレス一覧と照合し、一覧にない送信元 IP から届いた記録を抜き出します。
-3. 該当時刻の前後5分で、強制認証を受けた DC の `Microsoft-Windows-NTLM/Operational` ログから **`8001`**（`Outgoing NTLM traffic to remote servers = Audit all`：DC 自身から非 DC 端末宛てへの外向き NTLM 発信と発信プロセス；拡張監査が使える DC では `4020`・`4021` も併せて確認。適用範囲は上の説明のとおり）と、認証を検証した DC の **`8004`**（`Audit NTLM authentication in this domain`：`Secure Channel name` により中継先の受信サーバーを特定）を照合する[[8]](#ch62-ref-8)。さらに中継先が CA なら `4886`・`4887`（[4.6.2節](#ch62-observe-ca-audit-4886-4887)）、DC なら `5136`（RBCD・Shadow Credentials）が続いていないかを突き合わせます。
+3. 該当時刻の前後5分で、強制認証を受けた DC の `Microsoft-Windows-NTLM/Operational` ログから **`8001`**（`Outgoing NTLM traffic to remote servers = Audit all`：DC 自身から非 DC 端末宛ての送信 NTLM と発信元プロセス；拡張監査が使える DC では `4020`・`4021` も併せて確認。適用範囲は上の説明のとおり）と、認証を検証した DC の **`8004`**（`Audit NTLM authentication in this domain`：`Secure Channel name` により中継先の受信サーバーを特定）を照合する[[8]](#ch62-ref-8)。さらに中継先が CA なら `4886`・`4887`（[4.6.2節](#ch62-observe-ca-audit-4886-4887)）、DC なら `5136`（RBCD・Shadow Credentials）が続いていないかを突き合わせます。
 
 5分の時間窓は、強制認証の呼び出しからリレー先のセッション確立・属性変更または証明書発行までが数秒〜数分で完結するプロトコル動作に基づいています。イベント ビューアーで NTLM のネットワーク ログオンを抽出する XPath 1.0 クエリは次のとおりです[[36]](#ch62-ref-36)[[70]](#ch62-ref-70)。
 
@@ -3886,8 +3886,8 @@ IdentityLogonEvents
 | 場合 | なぜ同じ形になる、または見えないか | どう扱うか |
 |---|---|---|
 | 負荷分散装置、NAT、複数 IP を持つ DC | 正規の通信でも送信元 IP が代表アドレスや別アドレスに見える | ネットワーク構成の一覧に DC の全アドレスと NAT を反映し、既知アドレスとして区別する |
-| 強制認証の呼び出し自体（段1・段2） | RPC 呼び出しは DC の `Security` ログに直接のイベントを残しにくい | MDI の強制認証アラートと、DC の外向き NTLM 監査（`8001`、拡張監査が使える DC では `4020`・`4021`）およびパススルー NTLM 監査（`8004`）を有効にして補う |
-| 受信側が署名・CBT・EPA で保護されている | 中継が拒否されるため成功の `4624` は残らない | 拒否された試行も、DC の `8001`（外向き発信）・`8004`（中継先からの検証）や MDI の強制認証アラートから攻撃者の端末を特定する |
+| 強制認証の呼び出し自体（段1・段2） | RPC 呼び出しは DC の `Security` ログに直接のイベントを残しにくい | MDI の強制認証アラートと、DC の送信 NTLM の監査（`8001`、拡張監査が使える DC では `4020`・`4021`）およびパススルー NTLM 監査（`8004`）を有効にして補う |
+| 受信側が署名・CBT・EPA で保護されている | 中継が拒否されるため成功の `4624` は残らない | 拒否された試行も、DC の `8001`（送信 NTLM）・`8004`（中継先からの検証）や MDI の強制認証アラートから攻撃者の端末を特定する |
 | 認証リフレクション（CVE-2025-33073 等） | NTLM ではなく Kerberos を悪用する経路では NTLM の条件では抽出されない | セキュリティ更新の適用と、`xdr_SuspectedKerberosReflection` などの最新アラートを監視する |
 
 #### 防ぐ側

@@ -579,7 +579,7 @@ Server Core は、Microsoft が推奨する構成です（必須ではありま�
 |---|---|---|
 | リモート デスクトップ プロトコル（RDP）の接続元 | DC を置くすべての OU にリンクした GPO で、承認したユーザーとシステム（踏み台サーバーなど）だけに許可する | ユーザー権利の割り当てと Windows Defender ファイアウォールの組み合わせ |
 | Web ブラウザー | DC で使わない。ポリシーと技術的な制御で起動を制限する | [AppLocker](../GLOSSARY.md#term-applocker)、「ブラックホール」プロキシ、ファイアウォール |
-| インターネットへの外向きの接続 | 境界のファイアウォールで遮断する。サイト間の通信は、AD のファイアウォールの構成ガイド（KB 179442）に従って許可する | 境界のファイアウォール |
+| インターネットへの送信接続 | 境界のファイアウォールで遮断する。サイト間の通信は、AD のファイアウォールの構成ガイド（KB 179442）に従って許可する | 境界のファイアウォール |
 | 管理端末 | DC の管理は、DC と同じ水準で保護した端末から行う | PAW（[第60章 2.2節](60-privileged-access.md#ch60-trusted-admin-workstations)、構築例は[第65章](65-paw-build-example.md#ch65-overview)） |
 
 RDP の制限を GPO で配ると、設定が回避されても、次の[グループ ポリシー](../GLOSSARY.md#term-group-policy)の更新で元に戻ります[[36]](#ch63-ref-36)。この制限を入れると、管理者が手元の端末から DC へ直接接続する運用は止まります。
@@ -606,7 +606,7 @@ DC の上で動くエージェント（監視、バックアップ、構成管�
 
 DC の Print Spooler サービス（`Spooler`）は、DC を印刷サーバーとして使っていなければ無効にします。認証済みの利用者は DC の Print Spooler に接続でき、通知先を非制約委任のシステムへ向けさせると、DC のコンピューター アカウントの資格情報が露出しえます。MDI の態勢の評価 Disable Print spooler service on domain controllers は、DC と AD の管理端末で、このサービスを GPO で無効にするよう勧めています[[26]](#ch63-ref-26)。OSConfig の DC 用の一覧も、サービスを無効（スタートアップの種類 4）にします[[25]](#ch63-ref-25)。
 
-一方で、DC のサービスを止めない扱いもあります。Windows Server のサービスの無効化の指針（Windows Server 2016 向け）は、Print Spooler を「印刷サーバーでも DC でもなければ無効にしてよい」としていて、DC の Print Spooler は無効にしてよい対象に入れていません[[38]](#ch63-ref-38)。SCT の DC 用の GPO も、サービスを無効にせず、プリンターの RPC（外向きは RPC over TCP と認証、受け付けは RPC over TCP と Negotiate）と、ドライバーのインストールを管理者に限る設定で強化します[[33]](#ch63-ref-33)。MDI は、無効にしたときの代償として、AD から古い印刷キュー オブジェクトを自動で削除する処理（プリンターの刈り込み）が止まることを挙げています[[26]](#ch63-ref-26)。
+一方で、DC のサービスを止めない扱いもあります。Windows Server のサービスの無効化の指針（Windows Server 2016 向け）は、Print Spooler を「印刷サーバーでも DC でもなければ無効にしてよい」としていて、DC の Print Spooler は無効にしてよい対象に入れていません[[38]](#ch63-ref-38)。SCT の DC 用の GPO も、サービスを無効にせず、プリンターの RPC（送信側は RPC over TCP と認証、受け付け側は RPC over TCP と Negotiate）と、ドライバーのインストールを管理者に限る設定で強化します[[33]](#ch63-ref-33)。MDI は、無効にしたときの代償として、AD から古い印刷キュー オブジェクトを自動で削除する処理（プリンターの刈り込み）が止まることを挙げています[[26]](#ch63-ref-26)。
 
 Print Spooler を無効にしても、強制認証に使えるインターフェイスはほかにも残ります。中継された認証を受ける側の保護（[2.5節](#ch63-protocols)）も、あわせて進めます（[第62章 3.3.1節](62-security-attacks-defense-tier-model.md#ch62-ntlm-coercion)）。
 
@@ -1297,7 +1297,7 @@ Windows Server 2025 では、DC のハーデニングに関わる既定のいく
 | SAM のリモートからのパスワード変更 | 古いメソッド（`SamrChangePasswordUser`、`SamrOemChangePasswordUser2`、`SamrUnicodeChangePasswordUser2`）は、既定で拒否する。AES を使う `SamrUnicodeChangePasswordUser4` は許可する。Protected Users のメンバーと、メンバー サーバーのローカル アカウントは、`SamrUnicodeChangePasswordUser4` も拒否する | GPO「Configure SAM change password RPC methods policy」で制御する | 第74章 1.2節 |
 | コンピューター アカウントの既定のパスワード | コンピューター名と同じ既定のパスワードの設定を、DC が拒否する。Active Directory 管理センターと Active Directory ユーザーとコンピューターは、pre-Windows 2000 のコンピューター アカウントを作らない | GPO「Domain controller: Refuse setting default machine account password」で制御する | 第74章 1.2節 |
 | NetBIOS による DC の探索、メールスロット | NetBIOS による探索は、既定で許可しない（`BlockNetBIOSDiscovery`）。リモート メールスロットは、既定で無効 | DNS の `_msdcs` の [SRV レコード](../GLOSSARY.md#term-srv)の解決が前提になる | 第74章 1.2節 |
-| NTLM、SMB | NTLMv1 を削除。SMB クライアントの NTLM のブロックを追加。SMB の認証のレート リミッターは、既定で2000ミリ秒。SMB 署名は、外向きの接続で既定で必須 | NTLMv1 の削除と SMB の機能は、Windows Server 2025 と Windows 11 24H2 以降の動作。OS、エディション、接続の方向で署名の要求が違うので、すべての接続で署名が保証されるわけではない | [第32章 3.6節](32-ntlm-authentication.md#ch32-reduction-plan) |
+| NTLM、SMB | NTLMv1 を削除。SMB クライアントの NTLM のブロックを追加。SMB の認証のレート リミッターは、既定で2000ミリ秒。SMB 署名は、送信接続で既定で必須 | NTLMv1 の削除と SMB の機能は、Windows Server 2025 と Windows 11 24H2 以降の動作。OS、エディション、接続の方向で署名の要求が違うので、すべての接続で署名が保証されるわけではない | [第32章 3.6節](32-ntlm-authentication.md#ch32-reduction-plan) |
 | LAN Manager のハッシュ | 「Do not store LAN Manager hash value on next password change」の GPO は削除された | 新しい Windows には適用されない | [第32章](32-ntlm-authentication.md#ch32-overview) |
 | Credential Guard | 要件を満たすドメイン参加のサーバーで、既定で有効（UEFI ロックなし） | DC は対象外（[2.6.5節](#ch63-dc-lsa)） | [第33章 3.2節](33-interactive-logon.md#ch33-credential-protection) |
 | 新しいフォレスト | 機能レベルは、Windows Server 2016 以上が必須 | 既存のフォレストは対象外 | [第23章](23-functional-levels.md#ch23-overview) |
@@ -1324,7 +1324,7 @@ Windows Server 2025 の新しい展開で安全側に変わった既定であっ
 | NTLM の受信の監査（`MSV1_0\AuditReceivingNTLMTraffic`） | 未設定（Disable） | 2 | 3.2.2節 |
 | NTLM の送信（`MSV1_0\RestrictSendingNTLMTraffic`） | 0 Allow all | 1 Audit all | 3.2.2節 |
 | NTLM のセッション セキュリティ（`NTLMMinClientSec`／`NTLMMinServerSec`） | 536870912（128ビットの暗号化だけ。[第32章 2.6.1節](32-ntlm-authentication.md#ch32-observe-lm-level)） | 537395200 | 3.2.2節 |
-| SMB の署名（サーバーとクライアントの `RequireSecuritySignature`） | Windows Server 2025 は、外向きの接続で既定で必須 | 1 | 3.2.2節 |
+| SMB の署名（サーバーとクライアントの `RequireSecuritySignature`） | Windows Server 2025 は、送信接続で既定で必須 | 1 | 3.2.2節 |
 | SMB の最小バージョン | 設定なし | SMB 3.0.0 | 3.2.2節 |
 | セキュア チャネル（`requiresignorseal` など4つ） | 1 | 1 | 3.2.2節 |
 | 匿名の列挙（`RestrictAnonymous`、`RestrictAnonymousSAM`） | ― | 1、1 | 3.2.2節 |

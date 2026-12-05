@@ -582,7 +582,7 @@ Get-SmbServerConfiguration |
 
 Windows Server 2025 のドメインコントローラーで `Get-SmbServerConfiguration` を実行した[画面32-2](#ch32-screen-verify-27-14)では、SMBv1 が無効（`EnableSMB1Protocol: False`）、SMBv2 以降が有効（`EnableSMB2Protocol: True`）になっています。あわせて、受信側の署名必須化（`RequireSecuritySignature`）が `True`、SMB 認証レート リミッターの `InvalidAuthenticationDelayTimeInMs` が既定の `2000`（2秒）です。コードで併記した `BlockNTLM` は、クライアント側の `Get-SmbClientConfiguration` にあるプロパティのため、サーバー側の出力では値が空です。
 
-SMB 署名の既定値はコンピューターの役割によって異なります。Windows 11 24H2（Enterprise／Pro／Education）やドメインコントローラーでは、送受信ともに `RequireSecuritySignature` が既定で `True` です。一方、DC 以外の Windows Server 2025 メンバーサーバーでは外向き（`Get-SmbClientConfiguration`）だけが既定で `True` で、内向き（`Get-SmbServerConfiguration`）は既定で `False` です[[46]](#ch32-ref-46)[[56]](#ch32-ref-56)。
+SMB 署名の既定値はコンピューターの役割によって異なります。Windows 11 24H2（Enterprise／Pro／Education）やドメインコントローラーでは、送受信ともに `RequireSecuritySignature` が既定で `True` です。一方、DC 以外の Windows Server 2025 メンバーサーバーでは送信側（`Get-SmbClientConfiguration`）だけが既定で `True` で、受信側（`Get-SmbServerConfiguration`）は既定で `False` です[[46]](#ch32-ref-46)[[56]](#ch32-ref-56)。
 
 メンバーサーバーへの NTLM リレーを防ぐには、サーバー側でも `RequireSecuritySignature` を `True` に設定し、クライアント側で `EnableInsecureGuestLogons` が `False` であることも確かめてください。設定のオン／オフによる動作の差は次のとおりです。
 
@@ -774,7 +774,7 @@ IAKerb は、クライアントが DC に届かないときに、接続先のサ
 製品に入っている削減の機能は次の3つです。
 
 - NTLMv1 の削除と SSO の制限：NTLMv1 は Windows Server 2025 と Windows 11 24H2 で削除されました[[25]](#ch32-ref-25)[[26]](#ch32-ref-26)[[50]](#ch32-ref-50)。NTLMv1 由来の資格情報を SSO に使う要求は、`HKLM\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0` の `BlockNtlmv1SSO` で、0 なら監査（イベント 4024）、1 なら拒否（イベント 4025）になります。2026年10月13日のセキュリティ更新から、この値がないときの既定は拒否です。この変更は Credential Guard が無効なデバイスだけが対象です[[25]](#ch32-ref-25)。
-- SMB クライアントの NTLM ブロック：Windows Server 2025 と Windows 11 24H2 以降の SMB クライアントは、外向きの接続で NTLM を使わないように設定できます。「Computer Configuration > Administrative Templates > Network > Lanman Workstation」の「Block NTLM (LM, NTLM, NTLMv2)」を有効にするか、`Set-SmbClientConfiguration -BlockNTLM $true` を実行します。接続先は Kerberos か PKU2U を使える必要があり、ドメインに参加していないサーバーなどは「Block NTLM Server Exception List」に IP アドレス、NetBIOS 名、FQDN で例外を登録します。`NET USE \\server\share /BLOCKNTLM` のように、割り当てごとに指定することもできます[[17]](#ch32-ref-17)。
+- SMB クライアントの NTLM ブロック：Windows Server 2025 と Windows 11 24H2 以降の SMB クライアントは、送信接続で NTLM を使わないように設定できます。「Computer Configuration > Administrative Templates > Network > Lanman Workstation」の「Block NTLM (LM, NTLM, NTLMv2)」を有効にするか、`Set-SmbClientConfiguration -BlockNTLM $true` を実行します。接続先は Kerberos か PKU2U を使える必要があり、ドメインに参加していないサーバーなどは「Block NTLM Server Exception List」に IP アドレス、NetBIOS 名、FQDN で例外を登録します。`NET USE \\server\share /BLOCKNTLM` のように、割り当てごとに指定することもできます[[17]](#ch32-ref-17)。
 - SMB の認証のレート リミッター：Windows Server 2025 と Windows 11 24H2 以降の SMB サーバーは、NTLM か PKU2U の認証が失敗するたびに既定で 2,000ミリ秒（2秒）の遅延を入れ、総当たりの試行を遅らせます。既定で有効であり、`Set-SmbServerConfiguration -InvalidAuthenticationDelayTimeInMs` で遅延時間（`0`〜`10000` ミリ秒の `100` ミリ秒単位、`0` で無効）を変更できます[[47]](#ch32-ref-47)[[54]](#ch32-ref-54)。
 
 OS のバージョンごとの対応状況を次の表に整理します。
@@ -1186,9 +1186,9 @@ $(foreach ($c in 'client01','srv01','dc01') {
 
 <a id="ch32-screen-verify-27-06-a" name="ch32-screen-verify-27-06-a"></a>
 
-![画面32-11a イベントビューアーで見た送信側のイベント 8001（外向き NTLM の監査）](../images/captures/VERIFY-32-06-a.png)
+![画面32-11a イベントビューアーで見た送信側のイベント 8001（送信 NTLM の監査）](../images/captures/VERIFY-32-06-a.png)
 
-**画面32-11a**　イベントビューアーで見た送信側のイベント 8001（外向き NTLM の監査）
+**画面32-11a**　イベントビューアーで見た送信側のイベント 8001（送信 NTLM の監査）
 
 <a id="ch32-screen-verify-27-06-b" name="ch32-screen-verify-27-06-b"></a>
 
@@ -1198,7 +1198,7 @@ $(foreach ($c in 'client01','srv01','dc01') {
 
 | イベント ID | ログ名 / ソース | 記録される場所 | 主な記録内容 | ここから分かること |
 | --- | --- | --- | --- | --- |
-| `8001` | `Microsoft-Windows-NTLM/Operational` / `NTLM`（`Microsoft-Windows-NTLM`） | 発信元のコンピューター（クライアント端末など） | `NTLM client blocked audit`、`Target server`（例：`cifs/10.10.10.163` や `ldap/...`）、`PID of client process`、実行ユーザー | 制限をオンにしたときに遮断される外向き NTLM の宛先と発信元プロセス |
+| `8001` | `Microsoft-Windows-NTLM/Operational` / `NTLM`（`Microsoft-Windows-NTLM`） | 発信元のコンピューター（クライアント端末など） | `NTLM client blocked audit`、`Target server`（例：`cifs/10.10.10.163` や `ldap/...`）、`PID of client process`、実行ユーザー | 制限をオンにしたときに遮断される送信 NTLM の宛先と発信元プロセス |
 | `8002` | `Microsoft-Windows-NTLM/Operational` | 接続先のサーバー（受信側） | `NTLM server blocked audit`、`Audit Incoming NTLM Traffic that would be blocked` | 受信の制限をオンにしたときに遮断される受信 NTLM の認証要求 |
 | `8003` | `Microsoft-Windows-NTLM/Operational` / `NTLM`（`Microsoft-Windows-NTLM`） | メンバーサーバー | `Workstation: CLIENT01`、`Logon type: 3`、ユーザー名 | サーバーが受けたドメイン アカウントの NTLM 接続 |
 | `8004` | `Microsoft-Windows-NTLM/Operational` / `Security-Netlogon`（`Microsoft-Windows-Security-Netlogon`） | ドメインコントローラー | `Secure Channel name: SRV01`、`Workstation name: CLIENT01`、ユーザー名 | どのサーバーからのパススルー要求だったか（4776 で欠ける接続先を補える） |

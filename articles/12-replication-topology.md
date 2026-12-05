@@ -3333,7 +3333,7 @@ Get-ADReplicationConnection -Filter * -Server dc01 |
 
 #### 4.8.2 取得側 DC から提供元 DC への TCP 135到達性と pull 複製の実行を確認する
 
-取得側 DC（`dc01`）上の管理者 PowerShell で、提供元 DC（`dc03`）の TCP 135（RPC エンドポイントマッパー待ち受けポート）へ外向きに TCP セッションを張れることを、`pktmon` と `Test-NetConnection` で確認します。続けて `repadmin /replicate` を実行し、pull 複製が成功することを確かめます（[2.9.1節](#ch12-network-transfer-8fac61f)、[2.9.3節](#ch12-network-transfer-266d62d)）。`repadmin /replicate` の実行中に、TCP 135 への接続が観測されない場合があります。
+取得側 DC（`dc01`）上の管理者 PowerShell で、提供元 DC（`dc03`）の TCP 135（RPC エンドポイントマッパー待ち受けポート）へ TCP セッションを張れることを、`pktmon` と `Test-NetConnection` で確認します。続けて `repadmin /replicate` を実行し、pull 複製が成功することを確かめます（[2.9.1節](#ch12-network-transfer-8fac61f)、[2.9.3節](#ch12-network-transfer-266d62d)）。`repadmin /replicate` の実行中に、TCP 135 への接続が観測されない場合があります。
 
 > [!WARNING]
 > `pktmon` によるパケットキャプチャと `repadmin /replicate` の即時同期は管理者権限を必要とします。既存の `pktmon` フィルターを上書きするため、実行中でないことを確認してから検証用 DC で実行し、`finally` ブロックでキャプチャの停止とフィルターの削除まで必ず完了させ、続くコードで一時ファイルを削除してください。

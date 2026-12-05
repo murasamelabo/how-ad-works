@@ -840,7 +840,7 @@ Seamless SSO を使う環境では、Microsoft Entra Connect サーバー（`%Pr
 - [ ] 最小の Tier 0 制限の再確認、侵害システムの再構築、DNS キャッシュ消去と再起動が完了し、スポンサーの承認を得て信頼できるまとまりから再接続が進んでいる。
 - [ ] 再接続したメンバー サーバー・クライアントでセキュア チャネル、認証、GPO、業務アクセスが正常に機能し、インターネット通信が監視下で最小限に制限されている。
 
-実機で確かめる：再接続前の最終確認と一時アカウントの削除、ホストの外向き許可リストの適用、メンバー サーバー・端末のセキュア チャネル検証と NETLOGON イベントの確認、まとまりごとの再接続の手順（[4.9節](#ch66-observe-secure-channel-and-netlogon-events)）
+実機で確かめる：再接続前の最終確認と一時アカウントの削除、ホストの送信の許可リストの適用、メンバー サーバー・端末のセキュア チャネル検証と NETLOGON イベントの確認、まとまりごとの再接続の手順（[4.9節](#ch66-observe-secure-channel-and-netlogon-events)）
 
 <a id="ch66-post-recovery-monitoring" name="ch66-post-recovery-monitoring"></a>
 
@@ -1157,7 +1157,7 @@ Active Directory Forest Recovery Guide は、回復計画を少なくとも年1�
 | チェックポイント | 該当手順 | 通過の条件 |
 | --- | --- | --- |
 | **チェックポイント 1** | [手順 3-2](#ch66-step-3-2) | 外部通信を遮断した後も、DC 間の複製、メンバー端末・管理ネットワークから既存 DC への接続とセキュア チャネル、CA 応答が維持されている |
-| **チェックポイント 2** | [手順 4-3](#ch66-step-4-3) | 新しい DC と新しい RODC への複製失敗が0件であり、GC・`SYSVOL`・`NETLOGON` 共有・DNS 解決・監査設定・外向き遮断が整っている |
+| **チェックポイント 2** | [手順 4-3](#ch66-step-4-3) | 新しい DC と新しい RODC への複製失敗が0件であり、GC・`SYSVOL`・`NETLOGON` 共有・DNS 解決・監査設定・送信の遮断が整っている |
 | **チェックポイント 3** | [手順 4-6](#ch66-step-4-6) | 旧 DC と旧 RODC の廃棄後、新しい DC だけで DC 探索・セキュア チャネル・チケット取得・名前解決ができる |
 | **チェックポイント 4** | [手順 5-5](#ch66-step-5-5) | `PAW01`・`CA01`・`WORK01` の OU 配置、依存サービスの切替、`T0-Deny-LowerLogon` の拒否動作（`WORK01` 拒否・`CA01` 許可）、および古い人間の特権アカウント（`adm-old01`）の特権除外・無効化が完了し、新しい Tier 0 管理アカウント（`adm-t0-clean01`）で `PAW01` からサインインして新しい DC（`DC02`）を管理できる |
 | **チェックポイント 5** | [手順 7-5](#ch66-step-7-5) | 2回目のリセット後に、1回目より前の鍵で作られた TGT が `DC02` で `4769`（`Failure Code: 0x1F`）で拒否され、新しい TGT では `4769`（成功）が記録される |
@@ -1183,7 +1183,7 @@ Active Directory Forest Recovery Guide は、回復計画を少なくとも年1�
 | 一時アカウント・旧管理者・旧サービス アカウントの削除とパスワード／DSRM 更新（[4.7.1節](#ch66-step-7-1)・[4.9.1節](#ch66-step-9-1)） | 削除したアカウントの SID は元に戻らず、サービス側の資格情報未更新はサービス停止につながります。 | 削除前に新アカウントでの管理とサービス起動（`RUNNING`）を確かめ、緊急用・`Administrator`・DSRM のパスワードは AD 外へ保管します。 |
 | 新しい KDS ルート キー作成、gMSA 切替、旧 gMSA・旧キーの削除（[4.7.3節](#ch66-step-7-3)） | 稼働先ホストが切替前に旧 gMSA や旧 KDS ルート キーを消すとサービス認証が止まります。 | 新しい gMSA の `Test-ADServiceAccount` が `True` かつ新キー参照を確認してから旧 gMSA と旧キーを削除します。 |
 | `NTAuthCertificates` などからの CA 除去（[4.8.1節](#ch66-step-8-1)） | 該当 CA が発行した証明書による AD 証明書認証がすべて拒否されます。 | 除去前に CA 証明書ファイルを退避しておき、事前に隔離した環境で手順を確かめます。 |
-| 演習のホストの外向き遮断規則（`IR-Block-External`）を、ホストの許可リストへ置き換える操作（[4.9.2節](#ch66-step-9-2)・[4.9.4節](#ch66-step-9-4)） | 既定の外向き動作を `Block` にするため、許可規則に入れていない宛先（時刻同期・上位 DNS・CRL 配布先など）への通信が止まります。規則を外すだけでは既定の `Allow` のままインターネットが全面に開きます。 | 外す前に `T0-Allow-DCs` などの許可規則を作り、`DefaultOutboundAction` を `Block` にしたうえで、許可した宛先が `True`、許可していない宛先が `False` であることを確かめます。戻すときは `Set-NetFirewallProfile -DefaultOutboundAction Allow` と許可規則の削除で元の状態へ戻します。 |
+| 演習のホストの送信を遮断する規則（`IR-Block-External`）を、ホストの許可リストへ置き換える操作（[4.9.2節](#ch66-step-9-2)・[4.9.4節](#ch66-step-9-4)） | 既定の送信動作を `Block` にするため、許可規則に入れていない宛先（時刻同期・上位 DNS・CRL 配布先など）への通信が止まります。規則を外すだけでは既定の `Allow` のままインターネットが全面に開きます。 | 外す前に `T0-Allow-DCs` などの許可規則を作り、`DefaultOutboundAction` を `Block` にしたうえで、許可した宛先が `True`、許可していない宛先が `False` であることを確かめます。戻すときは `Set-NetFirewallProfile -DefaultOutboundAction Allow` と許可規則の削除で元の状態へ戻します。 |
 
 <a id="ch66-observe-containment-and-backup" name="ch66-observe-containment-and-backup"></a>
 <a id="ch66-observe-eviction-prep" name="ch66-observe-eviction-prep"></a>
@@ -1228,7 +1228,7 @@ AD の回復（`wbadmin start systemstaterecovery`）に使うバックアップ
 
 **行う**
 
-本番環境の遮断は、[2.3節](#ch66-coordinated-eviction-4bdafea)のとおり、ネットワーク機器で外とつながる経路をすべて断つ形で行います。ホストの Windows ファイアウォールの規則は、ネットワーク機器での遮断に重ねる補助です。この環境には境界のネットワーク機器がないため、ホストの規則でネットワーク機器での遮断の代わりをします。4台それぞれの Windows ファイアウォールでインターネット向けの外向き通信を遮断する規則（`IR-Block-External`）を作成し、外部宛先（`1.1.1.1:443`）への到達試験が失敗することを確かめます（後から昇格・参加する `DC02`・`RODC02`・`PAW01` にも手順 4-2・5-3 で同じ規則を入れ、手順 4-3 で `DC02`・`RODC02` に規則があることを確かめます）。
+本番環境の遮断は、[2.3節](#ch66-coordinated-eviction-4bdafea)のとおり、ネットワーク機器で外とつながる経路をすべて断つ形で行います。ホストの Windows ファイアウォールの規則は、ネットワーク機器での遮断に重ねる補助です。この環境には境界のネットワーク機器がないため、ホストの規則でネットワーク機器での遮断の代わりをします。4台それぞれの Windows ファイアウォールでインターネット向けの送信を遮断する規則（`IR-Block-External`）を作成し、外部宛先（`1.1.1.1:443`）への到達試験が失敗することを確かめます（後から昇格・参加する `DC02`・`RODC02`・`PAW01` にも手順 4-2・5-3 で同じ規則を入れ、手順 4-3 で `DC02`・`RODC02` に規則があることを確かめます）。
 
 ```powershell
 # DC01・RODC01・CA01・WORK01 それぞれで実行
@@ -1243,9 +1243,9 @@ Test-NetConnection 1.1.1.1 -Port 443 -WarningAction SilentlyContinue |
 
 <a id="ch66-screen-verify-63-21" name="ch66-screen-verify-63-21"></a>
 
-![画面66-1 手順 3-1：DC01・RODC01・CA01・WORK01 での外向き遮断規則の適用と外部到達失敗の確認](../images/captures/VERIFY-63-21.png)
+![画面66-1 手順 3-1：DC01・RODC01・CA01・WORK01 での送信を遮断する規則の適用と外部到達失敗の確認](../images/captures/VERIFY-63-21.png)
 
-**画面66-1**　手順 3-1：DC01・RODC01・CA01・WORK01 での外向き遮断規則の適用と外部到達失敗の確認
+**画面66-1**　手順 3-1：DC01・RODC01・CA01・WORK01 での送信を遮断する規則の適用と外部到達失敗の確認
 
 **成功の確認**
 
@@ -1364,10 +1364,10 @@ Get-ADDomain -Server dc01.ad.example.com -Credential $cred | Select-Object DNSRo
 
 **行う**
 
-段階2で公式ページから取得し ISO ファイルのハッシュを検証しておいた Windows Server 2025 インストール メディアについて、新しいホストへマウントした媒体の SHA-256 ハッシュが公式入手元ページの値と一致することを再確認します。ISO ファイルを直接検証する場合は `Get-FileHash -Algorithm SHA256 -Path '<ISO ファイルのパス>'` を使います。一致を確かめたら AD DS と DNS の役割を導入し、`AD\adm-ir-day01` で `DC02` を書き込み可能 DC、`RODC02` を RODC として昇格し（RODC 昇格時に専用アカウント `krbtgt_22837` が自動作成されます）、新しい DC ごとに異なる DSRM パスワードを設定します。あわせて、ネットワーク機器での遮断に重ねる補助として、外向き遮断規則（`IR-Block-External`）をホストにも入れ、再起動します。
+段階2で公式ページから取得し ISO ファイルのハッシュを検証しておいた Windows Server 2025 インストール メディアについて、新しいホストへマウントした媒体の SHA-256 ハッシュが公式入手元ページの値と一致することを再確認します。ISO ファイルを直接検証する場合は `Get-FileHash -Algorithm SHA256 -Path '<ISO ファイルのパス>'` を使います。一致を確かめたら AD DS と DNS の役割を導入し、`AD\adm-ir-day01` で `DC02` を書き込み可能 DC、`RODC02` を RODC として昇格し（RODC 昇格時に専用アカウント `krbtgt_22837` が自動作成されます）、新しい DC ごとに異なる DSRM パスワードを設定します。あわせて、ネットワーク機器での遮断に重ねる補助として、送信を遮断する規則（`IR-Block-External`）をホストにも入れ、再起動します。
 
 ```powershell
-# DC02（DC02\Administrator）：公式メディアの SHA-256 照合、役割導入、書き込み可能 DC 昇格、外向き遮断
+# DC02（DC02\Administrator）：公式メディアの SHA-256 照合、役割導入、書き込み可能 DC 昇格、送信の遮断
 whoami
 $dvd = Get-Volume | Where-Object DriveType -eq 'CD-ROM'
 $dvd | Select-Object DriveLetter,FileSystemLabel,Size | Format-Table -AutoSize
@@ -1385,7 +1385,7 @@ Install-ADDSDomainController -DomainName ad.example.com -Credential $cred -Insta
 New-NetFirewallRule -DisplayName 'IR-Block-External' -Direction Outbound -Action Block -RemoteAddress Internet -Profile Any | Out-Null
 Restart-Computer -Force
 
-# RODC02（RODC02\Administrator）：同じハッシュ照合・役割導入の後、RODC として昇格し、外向き遮断規則を入れて再起動
+# RODC02（RODC02\Administrator）：同じハッシュ照合・役割導入の後、RODC として昇格し、送信を遮断する規則を入れて再起動
 $irPw = Read-Host -AsSecureString 'adm-ir-day01 password'
 $dsrm = Read-Host -AsSecureString 'DSRM password'
 $cred = [pscredential]::new('AD\adm-ir-day01', $irPw)
@@ -1427,7 +1427,7 @@ Restart-Computer -Force
 
 **行う**
 
-再起動後の `DC02` で、新旧4台間の複製要約、`DC02` の受信複製メタデータ、GC を含む DC 一覧、4台すべての `SYSVOL`・`NETLOGON` 共有公開、および4台の DNS サーバーでの `dc02.ad.example.com` 名前解決を確認します。続けて `DC02`・`RODC02` の双方で重点監査サブカテゴリ（7項目）を有効化し、リモート イベント ログ閲覧のファイアウォール規則と外向き遮断規則（`IR-Block-External`）が整っていることを確かめます（本番環境では新しい DC 上の ITDR・EDR センサー稼働もここで確認します）。
+再起動後の `DC02` で、新旧4台間の複製要約、`DC02` の受信複製メタデータ、GC を含む DC 一覧、4台すべての `SYSVOL`・`NETLOGON` 共有公開、および4台の DNS サーバーでの `dc02.ad.example.com` 名前解決を確認します。続けて `DC02`・`RODC02` の双方で重点監査サブカテゴリ（7項目）を有効化し、リモート イベント ログ閲覧のファイアウォール規則と送信を遮断する規則（`IR-Block-External`）が整っていることを確かめます（本番環境では新しい DC 上の ITDR・EDR センサー稼働もここで確認します）。
 
 ```powershell
 # DC02（AD\adm-ir-day01）：複製・GC・SYSVOL/NETLOGON 共有・DNS 解決の確認
@@ -1446,7 +1446,7 @@ Get-ADDomainController -Filter * | Select-Object Name,IPv4Address,IsReadOnly,IsG
         Select-Object @{n='DnsServer';e={$s}},Name,IPAddress
 } | Format-Table -AutoSize
 
-# DC02・RODC02 それぞれで実行（AD\adm-ir-day01）：重点監査・リモート ログ閲覧許可・外向き遮断の確認
+# DC02・RODC02 それぞれで実行（AD\adm-ir-day01）：重点監査・リモート ログ閲覧許可・送信の遮断の確認
 whoami
 foreach ($c in 'Kerberos Authentication Service','Kerberos Service Ticket Operations','Logon','Security Group Management','User Account Management','Directory Service Access','Directory Service Changes') {
     auditpol /set /subcategory:"$c" /success:enable /failure:enable | Out-Null
@@ -1469,9 +1469,9 @@ Test-NetConnection dc02.ad.example.com -Port 389 -WarningAction SilentlyContinue
 
 <a id="ch66-screen-verify-63-25-b" name="ch66-screen-verify-63-25-b"></a>
 
-![画面66-5b 手順 4-3：DC02・RODC02 での重点監査サブカテゴリ有効化、外向き遮断規則、LDAP 疎通の確認](../images/captures/VERIFY-63-25-b.png)
+![画面66-5b 手順 4-3：DC02・RODC02 での重点監査サブカテゴリ有効化、送信を遮断する規則、LDAP 疎通の確認](../images/captures/VERIFY-63-25-b.png)
 
-**画面66-5b**　手順 4-3：DC02・RODC02 での重点監査サブカテゴリ有効化、外向き遮断規則、LDAP 疎通の確認
+**画面66-5b**　手順 4-3：DC02・RODC02 での重点監査サブカテゴリ有効化、送信を遮断する規則、LDAP 疎通の確認
 
 **成功の確認**
 
@@ -1910,10 +1910,10 @@ Disable-ADAccount -Identity 'svc-priv01'
 
 **行う**
 
-`PAW01` に外向き遮断規則（`IR-Block-External`）を入れ、接続先 DC を `dc02.ad.example.com` に明示したうえで、専用の Tier 0 管理グループ（`Tier0-Admins`）と新しい人間の Tier 0 管理アカウント（`adm-t0-clean01`）を作成します。パスワードは操作者が `Read-Host -AsSecureString` で入力し、`Domain Admins`・`Enterprise Admins`・`Tier0-Admins`・`Protected Users` へ追加します（`Schema Admins` は平時に空を保つため追加しません。本番環境では段階5の第1波で組み込み `Administrator` も `Schema Admins` から外して空にしますが、本演習では組み込み `Administrator` を残した構成で進めます）。あわせて監査モードの認証ポリシー（`T0-AuthPolicy`、TGT 有効期間60分）と認証ポリシー サイロ（`T0-Silo`）を作成して `adm-t0-clean01` へ割り当てます。
+`PAW01` に送信を遮断する規則（`IR-Block-External`）を入れ、接続先 DC を `dc02.ad.example.com` に明示したうえで、専用の Tier 0 管理グループ（`Tier0-Admins`）と新しい人間の Tier 0 管理アカウント（`adm-t0-clean01`）を作成します。パスワードは操作者が `Read-Host -AsSecureString` で入力し、`Domain Admins`・`Enterprise Admins`・`Tier0-Admins`・`Protected Users` へ追加します（`Schema Admins` は平時に空を保つため追加しません。本番環境では段階5の第1波で組み込み `Administrator` も `Schema Admins` から外して空にしますが、本演習では組み込み `Administrator` を残した構成で進めます）。あわせて監査モードの認証ポリシー（`T0-AuthPolicy`、TGT 有効期間60分）と認証ポリシー サイロ（`T0-Silo`）を作成して `adm-t0-clean01` へ割り当てます。
 
 ```powershell
-# [1] 外向き遮断規則の適用と Tier0-Admins・adm-t0-clean01 の作成
+# [1] 送信を遮断する規則の適用と Tier0-Admins・adm-t0-clean01 の作成
 whoami
 $PSDefaultParameterValues['*-AD*:Server'] = 'dc02.ad.example.com'
 New-NetFirewallRule -DisplayName 'IR-Block-External' -Direction Outbound -Action Block -RemoteAddress Internet -Profile Any | Out-Null
@@ -2874,13 +2874,13 @@ auditpol /get /subcategory:"Kerberos Authentication Service","Kerberos Service T
 
 <a id="ch66-step-9-2" name="ch66-step-9-2"></a>
 
-#### 4.9.2 手順 9-2：ホストの外向き許可リストを適用し、決めた宛先だけに届くことを確かめる
+#### 4.9.2 手順 9-2：ホストの送信の許可リストを適用し、決めた宛先だけに届くことを確かめる
 
 - **どこで、だれが**：`PAW01` および `DC02`／新しい Tier 0 管理アカウント（`AD\adm-t0-clean01`）
 
 **行う**
 
-外への通信を制限する主な手段は、インターネットの出口とコア スイッチでの制御です（[2.3節](#ch66-coordinated-eviction-4bdafea)）。ホストの許可リスト（Windows ファイアウォール）は、それに重ねる多層の防御で、ネットワーク機器の設定の漏れや、同じセグメント内の横展開を抑えます。手順 3-1・4-2・5-3 で作成した一時遮断規則（`IR-Block-External`）を外し、既定の外向き動作を `Block` へ切り替えます。そのうえで、必要な DC 間通信（`T0-Allow-DCs`）と、許可する管理先・サービス宛先（演習では `CA01` の `443/TCP` を許可先に見立てた `T0-Allow-CA01-443`）だけを、ホストの許可リストで開けます。許可した宛先（`10.10.88.12:389`・`10.10.88.15:389`・`10.10.88.20:443`）は、切り替え後も `True` です。許可リスト外の下位端末（`WORK01` `10.10.88.30:445`）は、切り替え前には届くため、切り替え後に `False` になることを確かめます。外部宛先（`1.1.1.1:443`）は、一時遮断規則で止まっていたので `False` のままです。`RODC02`・`CA01`・`WORK01` に残る一時遮断規則 `IR-Block-External` は、[手順 9-4](#ch66-step-9-4)で再接続のまとまりに合わせて、ホストの許可リストへ置き換えます。本番の DC で既定の外向き動作を `Block` とする場合は時刻同期（[NTP](../GLOSSARY.md#term-ntp)）、上位 DNS フォワーダー、CA／CRL 配布先、ITDR・EDR プロキシ宛先などの必須通信も許可規則へ含めてください（本演習の `DC02` 設定は許可リスト動作を確かめるための単純化です）。
+外への通信を制限する主な手段は、インターネットの出口とコア スイッチでの制御です（[2.3節](#ch66-coordinated-eviction-4bdafea)）。ホストの許可リスト（Windows ファイアウォール）は、それに重ねる多層の防御で、ネットワーク機器の設定の漏れや、同じセグメント内の横展開を抑えます。手順 3-1・4-2・5-3 で作成した一時遮断規則（`IR-Block-External`）を外し、既定の送信動作を `Block` へ切り替えます。そのうえで、必要な DC 間通信（`T0-Allow-DCs`）と、許可する管理先・サービス宛先（演習では `CA01` の `443/TCP` を許可先に見立てた `T0-Allow-CA01-443`）だけを、ホストの許可リストで開けます。許可した宛先（`10.10.88.12:389`・`10.10.88.15:389`・`10.10.88.20:443`）は、切り替え後も `True` です。許可リスト外の下位端末（`WORK01` `10.10.88.30:445`）は、切り替え前には届くため、切り替え後に `False` になることを確かめます。外部宛先（`1.1.1.1:443`）は、一時遮断規則で止まっていたので `False` のままです。`RODC02`・`CA01`・`WORK01` に残る一時遮断規則 `IR-Block-External` は、[手順 9-4](#ch66-step-9-4)で再接続のまとまりに合わせて、ホストの許可リストへ置き換えます。本番の DC で既定の送信動作を `Block` とする場合は時刻同期（[NTP](../GLOSSARY.md#term-ntp)）、上位 DNS フォワーダー、CA／CRL 配布先、ITDR・EDR プロキシ宛先などの必須通信も許可規則へ含めてください（本演習の `DC02` 設定は許可リスト動作を確かめるための単純化です）。
 
 ```powershell
 # PAW01（AD\adm-t0-clean01）：許可リストへの切り替えと到達・遮断の確認
@@ -2904,9 +2904,9 @@ $t | ForEach-Object {
 
 <a id="ch66-screen-verify-63-44" name="ch66-screen-verify-63-44"></a>
 
-![画面66-25 手順 9-2：PAW01 と DC02 での既定外向き遮断・許可リスト適用と宛先ごとの疎通・遮断確認](../images/captures/VERIFY-63-44.png)
+![画面66-25 手順 9-2：PAW01 と DC02 での送信の既定の遮断・許可リスト適用と宛先ごとの疎通・遮断確認](../images/captures/VERIFY-63-44.png)
 
-**画面66-25**　手順 9-2：PAW01 と DC02 での既定外向き遮断・許可リスト適用と宛先ごとの疎通・遮断確認
+**画面66-25**　手順 9-2：PAW01 と DC02 での送信の既定の遮断・許可リスト適用と宛先ごとの疎通・遮断確認
 
 **成功の確認**
 
@@ -2932,10 +2932,10 @@ $t | ForEach-Object {
 | 監視 | ITDR・EDR のセンサーが使うプロキシ | プロキシのポート | センサーからクラウドへの送信（[2.5.2節](#ch66-hardening-pitfalls)） |
 | 業務 | そのサーバーの役割に要る宛先だけ | 個別 | 業務の継続 |
 
-表にない宛先は、原則としてすべて遮断します。ほかのメンバー サーバーや端末への 445・5985・3389、インターネットへの直接の通信がこれに当たります。ただし、組み込みの Core Networking の外向き規則が有効なままだと、一部の通信は表にない宛先へも出ます（下の注意の3つ目）。次の例は、メンバー サーバーで AD とプロキシへの通信だけを許可する規則です。`-RemoteAddress` にはホスト名を指定できないので、`<プロキシのアドレス>` は IP アドレス（またはサブネット・範囲）で指定します。実際には、GPO に規則を書き、メンバー サーバーの OU へリンクして配布してください。GPO に規則を書くときは、各コマンドに `-PolicyStore 'ad.example.com\IR-MemberServer-Egress'` のように `<ドメイン>\<GPO 名>` を付けます（`Set-NetFirewallProfile` にも同じ指定を付けます）。
+表にない宛先は、原則としてすべて遮断します。ほかのメンバー サーバーや端末への 445・5985・3389、インターネットへの直接の通信がこれに当たります。ただし、組み込みの Core Networking の送信の規則が有効なままだと、一部の通信は表にない宛先へも出ます（下の注意の3つ目）。次の例は、メンバー サーバーで AD とプロキシへの通信だけを許可する規則です。`-RemoteAddress` にはホスト名を指定できないので、`<プロキシのアドレス>` は IP アドレス（またはサブネット・範囲）で指定します。実際には、GPO に規則を書き、メンバー サーバーの OU へリンクして配布してください。GPO に規則を書くときは、各コマンドに `-PolicyStore 'ad.example.com\IR-MemberServer-Egress'` のように `<ドメイン>\<GPO 名>` を付けます（`Set-NetFirewallProfile` にも同じ指定を付けます）。
 
 ```powershell
-# メンバー サーバー（例）：AD とプロキシへの外向き通信だけを許可する
+# メンバー サーバー（例）：AD とプロキシへの送信だけを許可する
 $DCs = '10.10.88.12','10.10.88.15'
 New-NetFirewallRule -DisplayName 'IR-Allow-AD-TCP' -Direction Outbound -Action Allow -Protocol TCP `
     -RemoteAddress $DCs -RemotePort 53,88,135,389,445,464,636,3268,3269,49152-65535 -Profile Any | Out-Null
@@ -2949,9 +2949,9 @@ Set-NetFirewallProfile -Profile Domain,Private,Public -DefaultOutboundAction Blo
 
 適用した後は、DC への 389/TCP が `True`、ほかのメンバー サーバーへの 445/TCP と外部の宛先への 443/TCP が `False` になることを、`Test-NetConnection` で確かめます。許可リストを作るときは、次の3点に注意します。
 
-- **既存の外向きの許可規則が残る**：既定の外向き動作を `Block` にしても、すでに有効な外向きの許可規則（アプリが追加した規則など）は、そのまま適用されます。適用の前に既存の規則を棚卸しし、不要な許可規則を無効にします。
+- **既存の送信の許可規則が残る**：既定の送信動作を `Block` にしても、すでに有効な送信の許可規則（アプリが追加した規則など）は、そのまま適用されます。適用の前に既存の規則を棚卸しし、不要な許可規則を無効にします。
 - **RPC の動的ポートは DC 宛てに限る**：49152〜65535 を宛先を問わずに開けると、サーバーどうしの横展開を止められません。許可規則の宛先は必ず DC のアドレスに絞ります。
-- **組み込みの Core Networking の外向き規則は宛先 Any で有効なまま残る**：Windows の組み込みの外向き規則 `CoreNet-DNS-Out-UDP`（`dnscache`、宛先 Any、53）と `CoreNet-DHCP-Out`（`dhcp`、宛先 Any、67）は、既定で有効の Allow です。既定の外向き動作を `Block` にしても、これらは適用されるので、DNS の外部宛ての通信が残ります。対策は、GPO で `Set-NetFirewallProfile -AllowLocalFirewallRules False` を設定して、ローカルの規則を適用せず、GPO の規則だけを適用することです。この場合、受信と送信の両方で、必要な規則を GPO に入れます。Core Networking 相当の DNS・DHCP の規則も、宛先を絞って GPO に書きます。入れ忘れると、名前解決やアドレス取得が止まります。
+- **組み込みの Core Networking の送信の規則は宛先 Any で有効なまま残る**：Windows の組み込みの送信の規則 `CoreNet-DNS-Out-UDP`（`dnscache`、宛先 Any、53）と `CoreNet-DHCP-Out`（`dhcp`、宛先 Any、67）は、既定で有効の Allow です。既定の送信動作を `Block` にしても、これらは適用されるので、DNS の外部宛ての通信が残ります。対策は、GPO で `Set-NetFirewallProfile -AllowLocalFirewallRules False` を設定して、ローカルの規則を適用せず、GPO の規則だけを適用することです。この場合、受信と送信の両方で、必要な規則を GPO に入れます。Core Networking 相当の DNS・DHCP の規則も、宛先を絞って GPO に書きます。入れ忘れると、名前解決やアドレス取得が止まります。
 
 <a id="ch66-step-9-3" name="ch66-step-9-3"></a>
 
@@ -3012,14 +3012,14 @@ $ev = Get-WinEvent -FilterHashtable @{
 
 **行う**
 
-手順 3-1 で遮断した通信（本番環境では拠点間の経路を含みます）を、手順 9-3 でセキュア チャネルを確かめたまとまりから順に戻します。戻す順は、DC と Tier 0 の管理端末、Tier 0 のサーバー、業務サーバー、端末の順です。インターネットへの外向き通信は全面には開けず、境界のプロキシとファイアウォールの許可リストで決めた宛先だけを通します。
+手順 3-1 で遮断した通信（本番環境では拠点間の経路を含みます）を、手順 9-3 でセキュア チャネルを確かめたまとまりから順に戻します。戻す順は、DC と Tier 0 の管理端末、Tier 0 のサーバー、業務サーバー、端末の順です。インターネットへの送信は全面には開けず、境界のプロキシとファイアウォールの許可リストで決めた宛先だけを通します。
 
 1. 境界のネットワーク機器で、手順 3-1 で止めた拠点間の経路とインターネットへの経路を、1つのまとまりの分だけ開けます。インターネットへの経路は、プロキシの許可リストを通る形で開けます。
 2. 戻したまとまりの各ホストで、名前解決、認証、GPO の適用、業務リソースへのアクセスを確かめます。あわせて、プロキシ・ファイアウォール・EDR のログで、境界の許可リストにない宛先への通信と C2 の宛先への通信がないことを確かめます。
 3. 問題がなければ、次のまとまりへ進みます。想定外の通信が見つかったら、そのまとまりを切り離して調べます。
 4. すべてのまとまりを戻した後、ハイブリッド環境では、段階8でステージングの検証を終えた新しい Entra Connect サーバーの同期を再開します（`Set-ADSyncScheduler -SyncCycleEnabled $true`）。
 
-本番環境では、上の1.で境界のネットワーク機器の経路を開けたあとも、手順 9-2 のホストの許可リストを重ねたまま残します。メンバー サーバーには、[手順 9-2 のメンバー サーバーの例](#ch66-member-server-allowlist)のように、役割ごとの宛先を許可規則に含めます。演習では、ホストの一時遮断規則が境界の遮断の代わりです。`IR-Block-External` は `-RemoteAddress Internet` だけを遮断する規則なので、これを外すだけでは既定の外向きが `Allow` のままインターネットが全面に開いてしまいます。そこで手順 9-2 と同じ形に、各ホストの規則を外して許可リストへ置き換えます。DC 間・DC への通信を許可する規則（`T0-Allow-DCs`）を作り、既定の外向き動作を `Block` にします。`RODC02` は DC なので、本番の DC では時刻同期（NTP）、上位 DNS フォワーダー、CA／CRL 配布先、ITDR・EDR プロキシ宛先などの必須通信も許可規則へ含めてください（演習の許可リストは動作を確かめるための単純化です）。
+本番環境では、上の1.で境界のネットワーク機器の経路を開けたあとも、手順 9-2 のホストの許可リストを重ねたまま残します。メンバー サーバーには、[手順 9-2 のメンバー サーバーの例](#ch66-member-server-allowlist)のように、役割ごとの宛先を許可規則に含めます。演習では、ホストの一時遮断規則が境界の遮断の代わりです。`IR-Block-External` は `-RemoteAddress Internet` だけを遮断する規則なので、これを外すだけでは既定の送信動作が `Allow` のままインターネットが全面に開いてしまいます。そこで手順 9-2 と同じ形に、各ホストの規則を外して許可リストへ置き換えます。DC 間・DC への通信を許可する規則（`T0-Allow-DCs`）を作り、既定の送信動作を `Block` にします。`RODC02` は DC なので、本番の DC では時刻同期（NTP）、上位 DNS フォワーダー、CA／CRL 配布先、ITDR・EDR プロキシ宛先などの必須通信も許可規則へ含めてください（演習の許可リストは動作を確かめるための単純化です）。
 
 下のコードで到達試験を行います。`RODC02` 自身（`10.10.88.15`）で `10.10.88.15:389` を試すと自分自身への接続になり、許可リストの確認になりません。`RODC02` では、`DC02` の別アドレス `10.10.88.12:389` でも確かめます。また、`CA01` と `WORK01` は手順 9-3 では一時遮断規則の状態で確かめたので、許可リストへ置き換えた後に `Test-ComputerSecureChannel` を再び確かめます。
 

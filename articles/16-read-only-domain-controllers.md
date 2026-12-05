@@ -164,7 +164,7 @@ Active Directory（AD）には「読み取り専用」という性質を持つ�
 
 通常の書き込み可能 DC は[第12章 2.6節](12-replication-topology.md#ch12-intrasite-ring)で説明したようにサイト内で双方向リングを形成し、互いに変更を送り合います。これに対して RODC は、AD DS データベースでも SYSVOL ファイルでも「受け取るだけ」の DC としてトポロジーの末端に置かれます[[1]](#ch16-ref-1)[[2]](#ch16-ref-2)。
 
-AD DS 複製では、各 DC 上で動作する知識整合性チェッカー（[KCC](../GLOSSARY.md#term-kcc)）とサイト間トポロジージェネレーター（[ISTG](../GLOSSARY.md#term-istg)）が、RODC の `NTDS Settings` オブジェクト（`nTDSDSA`）の `options` やコンピューター属性から読み取り専用レプリカであることを識別します。RODC 側の KCC は同一サイト内または最寄りハブサイトの書き込み可能 DC を複製元とする受信接続（`nTDSConnection`）を作成しますが、書き込み可能 DC 側や他の RODC 側の KCC は RODC を複製元に選びません[[5]](#ch16-ref-5)[[8]](#ch16-ref-8)。仮に管理者が手動で書き込み可能 DC 側に RODC からの接続オブジェクトを作成しても、RODC 側は外向きの変更送信に応じません。
+AD DS 複製では、各 DC 上で動作する知識整合性チェッカー（[KCC](../GLOSSARY.md#term-kcc)）とサイト間トポロジージェネレーター（[ISTG](../GLOSSARY.md#term-istg)）が、RODC の `NTDS Settings` オブジェクト（`nTDSDSA`）の `options` やコンピューター属性から読み取り専用レプリカであることを識別します。RODC 側の KCC は同一サイト内または最寄りハブサイトの書き込み可能 DC を複製元とする受信接続（`nTDSConnection`）を作成しますが、書き込み可能 DC 側や他の RODC 側の KCC は RODC を複製元に選びません[[5]](#ch16-ref-5)[[8]](#ch16-ref-8)。仮に管理者が手動で書き込み可能 DC 側に RODC からの接続オブジェクトを作成しても、RODC 側は変更の送信に応じません。
 
 RODC は、通常のサイト内複製と同じく、変更通知またはサイト間スケジュールに従って、受信接続から更新を取り込みます。ただし、RODC は発信元書き込み（originating write）を一切発生させないため、RODC のデータベースの `invocationId` が他 DC の [up-to-dateness vector](../GLOSSARY.md#term-utd-vector) へ書き込まれることもありません。また、同一サイトに複数の RODC を置いた場合でも、RODC 同士で変更を複製し合うことはなく、各 RODC がそれぞれ書き込み可能 DC から直接受信します[[5]](#ch16-ref-5)。RODC がドメインのパーティションを複製できるのは、同じドメインの Windows Server 2008 以降の書き込み可能 DC だけです。Windows Server 2003 の DC は PRP を持たず、パスワードの秘密を含めて送ってしまうためです[[5]](#ch16-ref-5)。
 
@@ -467,7 +467,7 @@ RODC の動作と保護境界を決める主要な属性、既定値、ビット
 | `msDS-RevealOnDemandGroup` 既定値 | `Allowed RODC Password Replication Group`（空） | 既定では RODC 自身と専用 `krbtgt_<番号>` を除いてパスワードをキャッシュしない | [2.4節](#ch16-prp) | [4.4節](#ch16-observe-prp) |
 | `msDS-NeverRevealGroup` 既定値 | `Denied RODC Password Replication Group` と 4つの組み込み管理者グループ | 拒否は許可に常に優先し、特権アカウントのキャッシュを阻止 | [2.4節](#ch16-prp) | [4.4節](#ch16-observe-prp) |
 | RODC 向け通常複製権限 | `DS-Replication-Get-Changes-In-Filtered-Set` | `Get-Changes-All` を持たず、通常複製で秘密を受け取れない | [3.2節](#ch16-drsr-secrets) | [4.6節](#ch16-observe-unidirectional-repl) |
-| DFSR SYSVOL メンバー設定 | `msDFSR-ReadOnly = TRUE` | RODC 上の SYSVOL へのローカル変更と外向き送信を遮断 | [2.2節](#ch16-unidirectional-replication) | [第13章 4.3.4節](13-sysvol-dfsr.md#ch13-observe-sysvol-subscription-dfsr) |
+| DFSR SYSVOL メンバー設定 | `msDFSR-ReadOnly = TRUE` | RODC 上の SYSVOL へのローカル変更とその送信を遮断 | [2.2節](#ch16-unidirectional-replication) | [第13章 4.3.4節](13-sysvol-dfsr.md#ch13-observe-sysvol-subscription-dfsr) |
 
 <a id="ch16-hands-on" name="ch16-hands-on"></a>
 
@@ -494,7 +494,7 @@ RODC の動作と保護境界を決める主要な属性、既定値、ビット
 | 項目 | 内容 |
 | --- | --- |
 | 必要な権限 | Domain Users（一部の属性、複製メタデータ、DNS ゾーンの列挙を参照する場合）。4.4節〜4.6節・4.8節の試験用オブジェクトとファイアウォール規則の操作には、Domain Admins または `rodc01` のローカル管理者権限が必要 |
-| 状態を変える操作 | 4.2節・4.3節・4.7節は参照のみ。4.4節では試験用ユーザー 2件を作成して PRP グループへ一時追加し、`repadmin /rodcpwdrepl` による事前複製後に削除する。4.5節・4.6節では試験用コンピューターオブジェクト 1件を作成して属性書き込みと複製を比較し、確認後に削除する。4.8節では試験用ユーザー 2件を作成し、書き込み可能 DC 向け外向き通信を遮断する一時ファイアウォール規則（`RODC-WANCut`）で WAN 切断を再現した直後に、規則と試験用ユーザーを削除して元の状態へ戻す |
+| 状態を変える操作 | 4.2節・4.3節・4.7節は参照のみ。4.4節では試験用ユーザー 2件を作成して PRP グループへ一時追加し、`repadmin /rodcpwdrepl` による事前複製後に削除する。4.5節・4.6節では試験用コンピューターオブジェクト 1件を作成して属性書き込みと複製を比較し、確認後に削除する。4.8節では試験用ユーザー 2件を作成し、書き込み可能 DC 向けの送信を遮断する一時ファイアウォール規則（`RODC-WANCut`）で WAN 切断を再現した直後に、規則と試験用ユーザーを削除して元の状態へ戻す |
 | 試験用オブジェクト | `OU=Tests,DC=ad,DC=example,DC=com` 配下に作成する `prp-allow01`・`prp-both01`（4.4節）、`rodc-fas-t01`（4.5節・4.6節）、および `u-rodc-cached`・`u-rodc-uncached`（4.8節）。各節の末尾で削除して元の状態へ戻す。`OU=Tests` は次の準備でなければ作り、作成した場合だけ 4.8節の後に削除する |
 
 4.4節以降の試験用オブジェクトは、[組織単位](../GLOSSARY.md#term-ou)（OU）の `OU=Tests` に作ります。次のコマンドで、なければ作り、作ったかどうかをファイルに残します。`OU=Tests` はほかの章の試験用オブジェクトの親にもなるため、この準備で作った場合だけ、4.8節までの確認を終えた後に、空であることを確かめてから削除してください（削除のコマンドは 4.8節の末尾にあります）。
@@ -903,7 +903,7 @@ repadmin /showrepl RODC01
 
 続いて、WAN 切断時の認証分岐（[2.5節](#ch16-auth-flow)）と、ドメイン共通 `krbtgt` および RODC 専用 `krbtgt_<番号>` の 32ビット `kvno` 構成（[3.1節](#ch16-secondary-krbtgt)）を `RODC01` 上で実測します。試験用ユーザー 2件（PRP でキャッシュ済みの `u-rodc-cached` と未キャッシュの `u-rodc-uncached`）を作り、`u-rodc-cached` だけを PRP の許可グループへ追加して `repadmin /rodcpwdrepl` で事前に複製します。そのうえで、まず `msDS-KrbTgtLink`・`msDS-RevealedUsers` および 2つの `krbtgt` アカウントの `msDS-SecondaryKrbTgtNumber`・`msDS-KeyVersionNumber` を確認します。
 
-次に、書き込み可能 DC への到達性がある通常状態（WAN 接続時）と、書き込み可能 DC の IP アドレス宛て外向き通信を Windows ファイアウォール規則 `RODC-WANCut` で一時遮断した状態（WAN 切断時）のそれぞれで Kerberos ネットワークログオン（`LogonUser`）を実行し、結果を比べます。確認を終えたら直ちに `RODC-WANCut` 規則と試験用ユーザーを削除し、元の状態へ戻してください。
+次に、書き込み可能 DC への到達性がある通常状態（WAN 接続時）と、書き込み可能 DC の IP アドレス宛ての送信を Windows ファイアウォール規則 `RODC-WANCut` で一時遮断した状態（WAN 切断時）のそれぞれで Kerberos ネットワークログオン（`LogonUser`）を実行し、結果を比べます。確認を終えたら直ちに `RODC-WANCut` 規則と試験用ユーザーを削除し、元の状態へ戻してください。
 
 次のコードを、`RODC01` の管理者 PowerShell（Domain Admins の資格情報）で実行してください。`OU=Tests` は 4.1節の準備で作ったものを使います。試験用ユーザーのパスワードは乱数で作り、表示しません。RODC は、キャッシュしていない利用者の認証を、同じサイトの書き込み可能 DC（`dc03`）へ転送します。試験用ユーザーがその DC と `RODC01` に複製される前に試すと、WAN 接続時でも未キャッシュのユーザーの認証が `1326`（ユーザー名またはパスワードが違う）で失敗するため、作った直後に複製を済ませます。途中で失敗しても遮断規則と試験用ユーザーが残らないように、`try`／`finally` で囲みます。
 
@@ -965,7 +965,7 @@ try {
     "$ruleName rules: " + @(Get-NetFirewallRule -DisplayName $ruleName -ErrorAction SilentlyContinue).Count
     Test-NetworkLogon 'u-rodc-cached' $plain; Test-NetworkLogon 'u-rodc-uncached' $plain
 
-    # 4. 書き込み可能 DC 宛ての外向き通信を一時遮断し、TCP 88 不達と WAN 切断時のログオン結果を比較する
+    # 4. 書き込み可能 DC 宛ての送信を一時遮断し、TCP 88 不達と WAN 切断時のログオン結果を比較する
     #    （IP アドレスは書き込み可能 DC の名前から求める。AD への問い合わせは遮断前に済ませておく）
     $rwdcIps = @((Get-ADDomainController -Filter 'IsReadOnly -eq $false' -Server dc01).IPv4Address); $t0 = Get-Date
     New-NetFirewallRule -DisplayName $ruleName -Direction Outbound -Action Block -RemoteAddress $rwdcIps | Out-Null

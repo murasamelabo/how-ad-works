@@ -1958,7 +1958,7 @@ Get-Process -Id 3372, 868 -ErrorAction SilentlyContinue | Select-Object Id, Proc
 
 **画面13-20**　書き込み可能 DC の Get-NetTCPConnection による動的ポート接続一覧
 
-[画面13-20](#ch13-screen-verify-12-22)では、書き込み可能 DC のローカルポート `64228`（`OwningProcess = 3372`、DFSR の `DFSRs.exe`）や `64174`（`OwningProcess = 868`、AD DS の [`lsass.exe`](../GLOSSARY.md#term-lsass)）など、49152 以上の動的 RPC ポートで他 DC との `Established` セッションが張られており、DFSR と AD DS がそれぞれ固有の動的ポートを使っていることがわかります。末尾の `RemotePort : 445`・`OwningProcess = 4` は、この DC から別ホストへの外向き SMB 接続です。クライアント向けの SYSVOL 共有（DC 側の TCP 445 待ち受け）を許可するだけでは DC 間の DFSR 複製は通らないため、DC 間ファイアウォールでは TCP 135 と動的 RPC ポート（または固定した DFSR ポート）の許可が必要です。
+[画面13-20](#ch13-screen-verify-12-22)では、書き込み可能 DC のローカルポート `64228`（`OwningProcess = 3372`、DFSR の `DFSRs.exe`）や `64174`（`OwningProcess = 868`、AD DS の [`lsass.exe`](../GLOSSARY.md#term-lsass)）など、49152 以上の動的 RPC ポートで他 DC との `Established` セッションが張られており、DFSR と AD DS がそれぞれ固有の動的ポートを使っていることがわかります。末尾の `RemotePort : 445`・`OwningProcess = 4` は、この DC から別ホストへのSMB の送信接続です。クライアント向けの SYSVOL 共有（DC 側の TCP 445 待ち受け）を許可するだけでは DC 間の DFSR 複製は通らないため、DC 間ファイアウォールでは TCP 135 と動的 RPC ポート（または固定した DFSR ポート）の許可が必要です。
 
 <a id="ch13-observe-dfsr-connection-events" name="ch13-observe-dfsr-connection-events"></a>
 

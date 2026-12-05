@@ -29,7 +29,7 @@ export const figures = [
       { title: '強い証明書マッピング', cells: ['SID拡張も強い対応付け（altSecurityIdentities）も\nない証明書は拒否される（KB5014754）', 'KDCのイベント39・41'] },
       { title: 'LDAP 署名と CBT', cells: ['新規の2025は署名必須、CBTはWhen supported\nアップグレードは既存の設定を保つ', 'Directory Serviceログの\n2887・2889、3039・3074・3075'] },
       { title: 'NetBIOS 探索と SAM RPC', cells: ['NetBIOSによるDC探索は既定で許可されず、\n旧式のパスワード変更メソッドも拒否', 'DNSの_msdcs SRV解決を正常にし、\n古い変更ツールを移す'] },
-      { title: 'NTLM 依存の縮小', cells: ['NTLMv1は削除、LANMANとNTLMv2は非推奨\nSMBは外向きのNTLMを止められる', 'イベント8001〜8004と\n4624（NTLM）を集計する'] }] }],
+      { title: 'NTLM 依存の縮小', cells: ['NTLMv1は削除、LANMANとNTLMv2は非推奨\nSMBは送信NTLMを止められる', 'イベント8001〜8004と\n4624（NTLM）を集計する'] }] }],
     footer: 'DC を入れ替える前に：どの機器やアプリケーションが影響を受けるかを、いまの DC の監査とログで調べ、直す計画を立てる', footerStrong: true },
 
   { id: '74-windows-server-2025-migration-04', title: '最初の 2025 DC を入れるときの Adprep', message: '新しいサーバーは昇格の中で自動、既存の DC は事前に手動で Adprep を実行し、どちらも objectVersion が91',
