@@ -159,7 +159,7 @@ export const figures = [
         { id: 'goal', title: '検索したい情報', detail: 'フォレスト全体が対象', icon: 'search' },
         { id: 'q', title: 'PAS の属性で足りるか', detail: '必要な属性がすべて PAS にあるか', icon: 'circle-help' }] },
       { id: 'g1', title: '検索先', icon: 'database', nodes: [
-        { id: 'gc', title: 'GC を検索する', detail: 'TCP 3268（TLS は3269）\n検索起点はフォレスト全体を\n含む範囲で指定する', icon: 'globe', tone: 'ok' },
+        { id: 'gc', title: 'GC を検索する', detail: 'TCP 3268（TLS は3269）\nSearchBase はフォレスト全体を\n含む範囲で指定する', icon: 'globe', tone: 'ok' },
         { id: 'nc', title: 'NC ごとに問い合わせる', detail: 'リフェラルを追跡する\nまたは、その NC を持つ DC に\n直接問い合わせる', icon: 'network' }] },
       { id: 'g2', title: 'GC の結果の補い方と、検索の前に', icon: 'info', nodes: [
         { id: 'rest', title: 'PAS にない属性', detail: 'フィルターに使うと\n条件は偽になり、値も返らない。\nそのオブジェクトのドメイン\nの DC から読む', icon: 'triangle-alert' },

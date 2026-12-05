@@ -296,7 +296,7 @@ Windows Server 2025 の DC 2台で構成した隔離[フォレスト](../GLOSSAR
 
 | 欄 | 表示値 | 読み方 |
 |---|---|---|
-| `Starting node` / `Filter` | `OU=DiagWorkload,DC=bench,DC=example,DC=test` / `(description=*diag-marker*)` | 検索起点と、インデックスを使えない中間一致フィルター |
+| `Starting node` / `Filter` | `OU=DiagWorkload,DC=bench,DC=example,DC=test` / `(description=*diag-marker*)` | SearchBase と、インデックスを使えない中間一致フィルター |
 | `Visited entries` / `Returned entries` | `305` / `2` | 2件を返すために305件を走査した非効率検索であることを示す |
 | `Used indexes` / `Pages referenced` | `Ancestors_index:606:N;` / `3994` | `description` にインデックスがないため、祖先インデックスによる OU 配下の走査になり、3,994ページを参照した |
 
@@ -311,7 +311,7 @@ Windows Server 2025 の DC 2台で構成した隔離[フォレスト](../GLOSSAR
 | XML 要素・位置 | 表示値 | 読み方 |
 |---|---|---|
 | `System/EventID`・`Task` | `<EventID Qualifiers="16384">1644</EventID>` / `<Task>15</Task>` | イベント ID とタスク番号（`15` = `Field Engineering`） |
-| `EventData/Data[1]`〜`Data[4]` | `OU=DiagWorkload,...` / `(description=*diag-marker*)` / `305` / `2` | 順に検索起点、フィルター、走査件数（`Visited`）、返却件数（`Returned`） |
+| `EventData/Data[1]`〜`Data[4]` | `OU=DiagWorkload,...` / `(description=*diag-marker*)` / `305` / `2` | 順に SearchBase、フィルター、走査件数（`Visited`）、返却件数（`Returned`） |
 | `EventData/Data[5]`〜`Data[8]` | `[fe80::...]:49778` / `subtree` / `sAMAccountName` /（空） | 順にクライアント、検索範囲、取得する属性、サーバー コントロール（この例では空） |
 | `EventData/Data[9]`・`Data[10]` | `Ancestors_index:606:N;` / `3994` | 使用インデックスと参照ページ数（`Data[@Name='...']` 形式の XPath は一致しないため、`Properties[n]` で取得する） |
 

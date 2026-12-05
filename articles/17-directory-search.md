@@ -3088,7 +3088,7 @@ try {
 | ログ名 / ソース | `Directory Service` / `Microsoft-Windows-ActiveDirectory_DomainService` | AD DS の検索診断ログ |
 | イベント ID | `1644` | しきい値を超えた LDAP 検索の実行計画と統計を記録 |
 | レベル / タスク | `Information` / `Field Engineering` | 診断レベル `5` で有効化される詳細計測イベント |
-| 主な記録内容 | 接続元クライアント（`[::1]:61590`）、検索起点（`DC=ad,...`）、フィルター（`(description=*...)`）、スコープ（`subtree`）、要求する属性（`name,objectClass,objectGUID`）、制御（`SDflags:0x7;`）、アクセスしたエントリ数（`Visited entries: 7374`）（下段の `Returned entries` 値・`Used indexes`・所要時間はスクロール下部に続く項目で、全文は[画面17-33b](#ch17-screen-verify-15-07-b)・[画面17-33c](#ch17-screen-verify-15-07-c)を参照） | アプリ側のログがなくても、高負荷な検索元・条件・欠けているインデックスを特定できる |
+| 主な記録内容 | 接続元クライアント（`[::1]:61590`）、SearchBase（`DC=ad,...`）、フィルター（`(description=*...)`）、スコープ（`subtree`）、要求する属性（`name,objectClass,objectGUID`）、制御（`SDflags:0x7;`）、アクセスしたエントリ数（`Visited entries: 7374`）（下段の `Returned entries` 値・`Used indexes`・所要時間はスクロール下部に続く項目で、全文は[画面17-33b](#ch17-screen-verify-15-07-b)・[画面17-33c](#ch17-screen-verify-15-07-c)を参照） | アプリ側のログがなくても、高負荷な検索元・条件・欠けているインデックスを特定できる |
 
 <a id="ch17-screen-verify-15-07-b" name="ch17-screen-verify-15-07-b"></a>
 

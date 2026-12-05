@@ -233,7 +233,7 @@ PowerShell の `ActiveDirectory` モジュールは、ADWS 対応 DC を自動�
 
 [図19-5](#figure-19-management-interfaces-adws-05)のサーバー側で絞り込む構成では、`-Filter` や `-LDAPFilter` へ具体的な条件（インデックス付き属性の完全一致や前方一致）を指定してください。DC の NTDS はインデックスを使って候補を絞り込み、一致したオブジェクトだけを ADWS 経由で返します（[第17章 2.4節](17-directory-search.md#ch17-filter-evaluation)）。
 
-一方、クライアント側で絞り込む構成として `Get-ADUser -Filter * | Where-Object { $_.Department -eq 'Sales' }` のように書くと、DC は全ユーザーオブジェクトをページングしながら ADWS へ読み出します。ADWS は全件を SOAP メッセージへ変換して管理端末へ転送し、管理端末はメモリー上で評価した大半のオブジェクトを破棄します。ユーザー数が数万件を超えるドメインではネットワーク帯域と DC の CPU・メモリーを浪費し、タイムアウトの原因になります。フィルターで表現できる条件は必ず `-Filter` または `-LDAPFilter` に寄せ、さらに `-SearchBase` で検索起点の OU を限定します。
+一方、クライアント側で絞り込む構成として `Get-ADUser -Filter * | Where-Object { $_.Department -eq 'Sales' }` のように書くと、DC は全ユーザーオブジェクトをページングしながら ADWS へ読み出します。ADWS は全件を SOAP メッセージへ変換して管理端末へ転送し、管理端末はメモリー上で評価した大半のオブジェクトを破棄します。ユーザー数が数万件を超えるドメインではネットワーク帯域と DC の CPU・メモリーを浪費し、タイムアウトの原因になります。フィルターで表現できる条件は必ず `-Filter` または `-LDAPFilter` に寄せ、さらに `-SearchBase` で検索を始める OU を限定します。
 
 さらに詳しく：[3.2 ADWS 構成ファイルの上限と Default Query Policy の相互作用](#ch19-limits-interaction)
 
@@ -256,7 +256,7 @@ ADSI、`System.DirectoryServices.Protocols`、`ldifde` / `csvde` は、RSAT 未�
 - **PowerShell `ActiveDirectory` モジュール**：日常の運用と管理自動化における第一選択です。パスワード設定、FSMO 役割の移動、ごみ箱からの復元、グループ入れ子展開など、ADWS のカスタムアクション機能によって単一コマンドで安全に実行できる操作が豊富に用意されています[[5]](#ch19-ref-5)[[9]](#ch19-ref-9)。ただし、管理端末に RSAT が必要であり、DC の TCP 9389 が疎通していることが前提です。
 - **ADSI（`DirectoryEntry` / `DirectorySearcher`、PowerShell の `[ADSI]` / `[adsisearcher]`）**：Windows に標準搭載された Component Object Model（COM）ベースのディレクトリインターフェイスで、.NET の `System.DirectoryServices` 名前空間からも利用できます[[11]](#ch19-ref-11)。RSAT が未導入のサーバーや、ADWS が停止している緊急時でも TCP 389・636 で直接ディレクトリを参照・更新できます。ただし、`DirectorySearcher` の既定では `PageSize` が 0（ページング無効）であるため、1,000件を超える検索では明示的に `PageSize`（例：1000）を指定しないと `MaxPageSize` 上限で結果が打ち切られます。
 - **`System.DirectoryServices.Protocols`（`LdapConnection`）**：LDAP プロトコルに近い低レベルな .NET API です[[10]](#ch19-ref-10)。認証方式（`AuthType.Negotiate`、`Kerberos`、`Basic`）や署名・暗号化（`SessionOptions.Signing` / `Sealing` / `SecureSocketLayer`）を明示的に制御できます。実務では、`SessionOptions.ProtocolVersion = 3` と `SessionOptions.ReferralChasing = ReferralChasingOptions.None` を指定して、不要なリフェラル追跡を抑止します。あわせて、非同期検索（`BeginSendRequest` / `EndSendRequest`）を使えます。VLV、DirSync、削除済みオブジェクト表示（`LDAP_SERVER_SHOW_DELETED_OID`）などの拡張制御も、明示的に組み立てられます。高負荷なバッチ連携や他社製品との認証連携を実装する開発者に適しています。
-- **`ldifde` と `csvde`**：コマンドラインから LDAP 経由で大量オブジェクトを一括入出力する標準ツールです。`ldifde` は RFC 2849 準拠の LDIF 形式を使い、オブジェクトの追加・変更・削除に加え、スキーマ拡張の投入にも対応します。インポート時に既存オブジェクトの重複エラーを無視して続行する `-k` や、検索起点（`-d`）・フィルター（`-r`）・出力属性（`-l`）を指定するオプションが用意されています。一方、`csvde` は CSV 形式でエクスポートと新規オブジェクトの追加を行えますが、既存オブジェクトの変更・削除や `unicodePwd` 属性を使ったパスワード設定には対応していません。
+- **`ldifde` と `csvde`**：コマンドラインから LDAP 経由で大量オブジェクトを一括入出力する標準ツールです。`ldifde` は RFC 2849 準拠の LDIF 形式を使い、オブジェクトの追加・変更・削除に加え、スキーマ拡張の投入にも対応します。インポート時に既存オブジェクトの重複エラーを無視して続行する `-k` や、SearchBase（`-d`）・フィルター（`-r`）・出力属性（`-l`）を指定するオプションが用意されています。一方、`csvde` は CSV 形式でエクスポートと新規オブジェクトの追加を行えますが、既存オブジェクトの変更・削除や `unicodePwd` 属性を使ったパスワード設定には対応していません。
 
 4つのインターフェイスの技術特性を次の表で比較します。
 
