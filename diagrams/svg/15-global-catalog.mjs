@@ -207,7 +207,7 @@ export const figures = [
         { id: 'c0', lane: 'ldc', row: 0, title: 'アカウントを認証', detail: 'キャッシュがないことを\n確かめる' },
         { id: 'c1', lane: 'ldc', row: 1, title: 'GC に問い合わせる', detail: 'ユーザーとグローバル\nグループの SID を送る' },
         { id: 'g1', lane: 'lgc', row: 1, title: 'ユニバーサル所属を解決', detail: '入れ子も含めて\nSID の一覧を作る' },
-        { id: 'c2', lane: 'ldc', row: 2, title: '一覧と時刻を保存', detail: '一覧はこの DC にだけ保存\nサイト親和性も記録する' },
+        { id: 'c2', lane: 'ldc', row: 2, title: '一覧と時刻を保存', detail: '一覧はこの DC にだけ保存\nサイト アフィニティも記録する' },
         { id: 'nx', lane: 'lgc', row: 2, title: 'GC に届かない場合', detail: 'キャッシュを作れず\nログオンできない', tone: 'ng' }],
       links: [
         { from: 'c0', to: 'c1' },
@@ -312,12 +312,12 @@ export const figures = [
       { from: 't1', to: 'tu' }, { from: 'tu', to: 't2' }, { from: 't1', to: 'adc', label: '復元' }, { from: 't2', to: 'bgc', label: '復元' },
       { from: 'adc', to: 'bgc', label: 'U の有無が食い違う', dash: true }, { from: 'adc', to: 'cs23', dash: true }, { from: 'bgc', to: 'cs23', dash: true }] }] },
 
-  { id: '15-global-catalog-03', title: 'UGMC のキャッシュとサイト親和性', message: 'キャッシュの一覧と更新時刻は DC ごとに持ち、複製されるのはサイト親和性だけ',
+  { id: '15-global-catalog-03', title: 'UGMC のキャッシュとサイト アフィニティ', message: 'キャッシュの一覧と更新時刻は DC ごとに持ち、複製されるのはサイト アフィニティだけ',
     blocks: [{ type: 'topology', gap: 200, groups: [
       { id: 'gh', title: '更新元', icon: 'globe', nodes: [{ id: 'hub3', title: '更新元の GC', detail: 'サイトのコストと予定で選ばれ\n最新の SID の一覧を返す', icon: 'globe' }] },
       { id: 'site3', title: '拠点のサイト', icon: 'map-pin', nodes: [
         { id: 'dca', title: '拠点の DC-A', detail: 'SID の一覧と更新時刻は\nこの DC だけが持つ', icon: S },
-        { id: 'aff3', title: 'サイト親和性', detail: 'アカウントがログオンしたサイト\nこれだけが複製される' },
+        { id: 'aff3', title: 'サイト アフィニティ', detail: 'アカウントがログオンしたサイト\nこれだけが複製される' },
         { id: 'dcb', title: '拠点の DC-B', detail: '自分で GC から\n一覧を取得する', icon: S }] }
     ], links: [
       { from: 'hub3', to: 'dca', label: '独立して更新' }, { from: 'hub3', to: 'dcb', label: '独立して更新' },

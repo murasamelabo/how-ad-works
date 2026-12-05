@@ -528,7 +528,7 @@
 | [図15-20](../articles/15-global-catalog.md#figure-15-global-catalog-22) | WAN が切れたときに成功する処理と失敗する処理 | [PNG](../images/15-global-catalog-22.png) |
 | [図15-21](../articles/15-global-catalog.md#figure-15-global-catalog-13) | 3268に届いた検索が通る層 | [PNG](../images/15-global-catalog-13.png) |
 | [図15-22](../articles/15-global-catalog.md#figure-15-global-catalog-23) | 復元の時点がずれると GC の部分レプリカに差が出る | [PNG](../images/15-global-catalog-23.png) |
-| [図15-23](../articles/15-global-catalog.md#figure-15-global-catalog-03) | UGMC のキャッシュとサイト親和性 | [PNG](../images/15-global-catalog-03.png) |
+| [図15-23](../articles/15-global-catalog.md#figure-15-global-catalog-03) | UGMC のキャッシュとサイト アフィニティ | [PNG](../images/15-global-catalog-03.png) |
 
 ## 第16章　読み取り専用ドメインコントローラーの仕組み
 

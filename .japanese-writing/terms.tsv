@@ -1,6 +1,6 @@
 語	判断	推奨	ジャンル	根拠	決めた人	日付
 アカウント衛生	ask	アカウントの管理状況	tech	Microsoft Learn 0 対 1（アカウントの管理状況）。account hygiene の直訳で比喩。（全章の検査 2026-12-05）		2026-12-05
-サイト親和性	ask	サイト アフィニティ	tech	Microsoft Learn 0 対 1（サイト アフィニティ）。site affinity の直訳で、見出しにも使われ、定着した語とは言いにくい。（全章の検査 2026-12-05）		2026-12-05
+サイト親和性	replace	サイト アフィニティ	tech	UGMC の msDS-Site-Affinity。Microsoft Learn：サイト親和性 0、サイト アフィニティ 1。依頼者が選択	user	2026-12-05
 サービス主体	ask	サービス プリンシパル	tech	Microsoft Learn 44 対 9418（サービス プリンシパル）。principal の直訳で、公式の資料はカタカナの「プリンシパル」を使う。（全章の検査 2026-12-05）		2026-12-05
 ドメインの主体	ask	ドメインのセキュリティ プリンシパル	tech	Microsoft Learn 0 対 —（ドメインのセキュリティ プリンシパル）。security principal を「主体」と訳した語で、公式の語と違う。（全章の検査 2026-12-05）		2026-12-05
 ポリシー用領域	replace	ポリシー キー	tech	Microsoft Learn 0 対 338（ポリシー キー）。依頼者が選択。表記ゆれのポリシーキーも空白ありにそろえた	user	2026-12-05
