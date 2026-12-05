@@ -69,7 +69,7 @@ export const figures = [
       { id: 'g2', title: '緩和された信頼境界', icon: 'shield-alert', nodes: [
         { id: 'm1', title: 'quarantine:no／緩和', detail: 'RID >= 1000 の特権 SID や\n外部ドメイン SID が通過', icon: 'shield-off', tone: 'warn' }] },
       { id: 'g3', title: '移行先フォレスト（Tier 0）', icon: 'building', nodes: [
-        { id: 't1', title: '移行先での権限昇格', detail: '移行元 DC が移行先と\n同等の Tier 0 制御面化', icon: 'triangle-alert', tone: 'ng' },
+        { id: 't1', title: '移行先での権限昇格', detail: '移行元 DC が移行先と\n同等の Tier 0 コントロール プレーン化', icon: 'triangle-alert', tone: 'ng' },
         { id: 't2', title: '必須の防御策', detail: '緩和は期限付きで運用し\n完了直後に既定へ戻す', icon: 'shield-check', tone: 'ok' }] }
     ], links: [{ from: 's1', to: 's2', n: '1' }, { from: 's2', to: 'm1', n: '2' }, { from: 'm1', to: 't1', n: '3' }, { from: 't1', to: 't2', dash: true }] }] },
 

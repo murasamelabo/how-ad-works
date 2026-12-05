@@ -4,7 +4,7 @@ export const figures = [
   { id: '60-privileged-access-04', title: 'Tier 境界と特権アクセス保護コンポーネントの対応', message: 'Tier 0・1・2 の境界に、4つの保護コンポーネントを重ねる',
     blocks: [{ type: 'topology', gap: 150, groups: [
       { id: 'old', title: 'AD の Tier 境界', icon: 'layers', nodes: [
-        { id: 't0', title: 'Tier 0', detail: '制御面（DC・AD CS・\nID同期・仮想化・\nバックアップ・\nTier 0 PAW）', icon: 'crown' },
+        { id: 't0', title: 'Tier 0', detail: 'コントロール プレーン（DC・AD CS・\nID同期・仮想化・\nバックアップ・\nTier 0 PAW）', icon: 'crown' },
         { id: 't1', title: 'Tier 1', detail: '業務サーバー・データ基盤', icon: S },
         { id: 't2', title: 'Tier 2', detail: '一般業務端末・ユーザー環境', icon: 'monitor' }] },
       { id: 'new', title: '特権アクセス保護コンポーネント', icon: 'shield-check', nodes: [
@@ -14,7 +14,7 @@ export const figures = [
         { id: 'dw', title: 'JEA', detail: '実行できる操作範囲を限定', icon: 'terminal' }] }
     ], links: [{ from: 't0', to: 'cp' }, { from: 't0', to: 'mp' }, { from: 't0', to: 'ua' }, { from: 't1', to: 'dw' }] }] },
 
-  { id: '60-privileged-access-18', title: '管理者グループの外にある制御面への能力', message: '管理者グループの所属に現れない能力も、制御面へ届く',
+  { id: '60-privileged-access-18', title: '管理者グループの外にあるコントロール プレーンへの能力', message: '管理者グループの所属に現れない能力も、コントロール プレーンへ届く',
     blocks: [{ type: 'topology', gap: 170, groups: [
       { id: 'cap', title: '管理者グループの外にある能力', icon: 'key-round', nodes: [
         { id: 'c1', title: 'DC の OS/NTDS/LSASS', detail: 'IDと認証結果を制御できる', icon: S },
@@ -26,18 +26,18 @@ export const figures = [
         { id: 'c7', title: 'LAPS のパスワードの読取／復号', detail: '該当デバイスのローカル管理者や\nDSRMへ入れる', icon: 'key-round' },
         { id: 'c8', title: '同期／ID 管理／\nサービスの自動化', detail: '別のIDの基盤（プレーン）へ\n権限を伝える場合がある', icon: 'refresh-cw' }] },
       { id: 'tgt', title: '能力が届く先', icon: 'crown', nodes: [
-        { id: 'cp', title: '制御面', detail: 'コントロール プレーン\nアクセス制御のすべて', icon: 'crown', tone: 'ng' }] }
+        { id: 'cp', title: 'コントロール プレーン', detail: 'コントロール プレーン\nアクセス制御のすべて', icon: 'crown', tone: 'ng' }] }
     ], links: ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'].map(c => ({ from: c, to: 'cp' })) }] },
 
-  { id: '60-privileged-access-01', title: 'クリーンソースと制御面への管理経路', message: 'PAW から制御面へは JIT・JEA で制限し、一般端末からは変更させない',
-    caption: '上段は PAW から制御面への承認された接続で、必要な権限だけを JIT と JEA で制限する。下段の一般端末やワークロードは、下位の管理権限で制御面を変更できてはならない。緑は信頼済みの経路、赤は越えてはならない境界を表す。',
+  { id: '60-privileged-access-01', title: 'クリーンソースとコントロール プレーンへの管理経路', message: 'PAW からコントロール プレーンへは JIT・JEA で制限し、一般端末からは変更させない',
+    caption: '上段は PAW からコントロール プレーンへの承認された接続で、必要な権限だけを JIT と JEA で制限する。下段の一般端末やワークロードは、下位の管理権限でコントロール プレーンを変更できてはならない。緑は信頼済みの経路、赤は越えてはならない境界を表す。',
     blocks: [{ type: 'topology', gap: 130, groups: [
       { id: 'ok', title: '上位の管理に使う信頼済みの経路', icon: 'shield-check', nodes: [
         { id: 'paw', title: '特権管理端末（PAW）', detail: '専用のIDと端末', icon: 'monitor', tone: 'ok' },
-        { id: 'adm', title: '制御面：AD・鍵・DC の管理', detail: '必要な権限だけを使う\nJIT・JEAで制限する', icon: 'crown' }] },
+        { id: 'adm', title: 'コントロール プレーン：AD・鍵・DC の管理', detail: '必要な権限だけを使う\nJIT・JEAで制限する', icon: 'crown' }] },
       { id: 'ng', title: '一般の運用：上位の資格情報を持ち込まない', icon: 'ban', nodes: [
         { id: 'wl', title: '一般端末・ワークロード', detail: '日常の業務や運用', icon: 'monitor' },
-        { id: 'no', title: '下位の管理権限で制御面を\n変更させない', detail: 'GPO・バックアップ・仮想化の管理も確認する\nネットワークを分けるだけでは足りない', icon: 'shield-alert', tone: 'ng' }] }
+        { id: 'no', title: '下位の管理権限でコントロール プレーンを\n変更させない', detail: 'GPO・バックアップ・仮想化の管理も確認する\nネットワークを分けるだけでは足りない', icon: 'shield-alert', tone: 'ng' }] }
     ], links: [{ from: 'paw', to: 'adm', label: '承認された接続：最小権限', tone: 'ok' }, { from: 'no', to: 'adm', label: '変更させない', dash: true }] }] },
 
   { id: '60-privileged-access-05', title: 'クリーンソースの原則と依存先', message: '接続元の信頼の水準は、接続先と同じかそれ以上にする',
@@ -46,7 +46,7 @@ export const figures = [
         { id: 'd1', title: '特権管理端末', detail: '管理対象と同じ水準', icon: 'monitor', tone: 'ok' },
         { id: 'r1', title: '踏み台・中継', detail: '同じ水準で保護', icon: S, tone: 'ok' }] },
       { id: 'gt', title: '依存先', icon: 'crown', nodes: [
-        { id: 'tg', title: '制御面', detail: '対象を制御できる主体は\nすべて依存先になる\n依存先を1つ制御されると\n対象も制御される', icon: 'crown' }] },
+        { id: 'tg', title: 'コントロール プレーン', detail: '対象を制御できる主体は\nすべて依存先になる\n依存先を1つ制御されると\n対象も制御される', icon: 'crown' }] },
       { id: 'gb', title: '侵害された一般端末からの経路', icon: 'triangle-alert', nodes: [
         { id: 'd2', title: '侵害された一般端末', detail: '攻撃者が制御している', icon: 'monitor', tone: 'ng' },
         { id: 'r2', title: '踏み台サーバー', detail: '経由して接続する', icon: S },

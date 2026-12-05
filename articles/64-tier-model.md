@@ -22,7 +22,7 @@
 
 - [1. Tier モデルとは何か](#ch64-overview)
   - [1.1 この章で分かること](#ch64-overview-7fc4fe9)
-  - [1.2 管理者の資格情報と変更権限が制御面へ届く経路](#ch64-administrative-boundaries-675c910)
+  - [1.2 管理者の資格情報と変更権限がコントロール プレーンへ届く経路](#ch64-administrative-boundaries-675c910)
   - [1.3 Tier モデルとは：制御できる範囲で資産を Tier 0・Tier 1・Tier 2 に分ける](#ch64-administrative-boundaries)
   - [1.4 守る原則：上の Tier の資格情報を下の Tier に置かない、管理は同じ Tier の端末から行う](#ch64-boundary-controls)
   - [1.5 Tier 0 に含まれるもの](#ch64-administrative-boundaries-42f5004)
@@ -73,21 +73,21 @@ AD Tier モデルの設計の前提は **Assume Breach（侵害を前提にす�
 
 <a id="ch64-administrative-boundaries-675c910" name="ch64-administrative-boundaries-675c910"></a>
 
-### 1.2 管理者の資格情報と変更権限が制御面へ届く経路
+### 1.2 管理者の資格情報と変更権限がコントロール プレーンへ届く経路
 
 Active Directory の環境で 1台の一般端末の侵害から短時間でフォレスト全体が掌握されるのは、「認証に使った端末に認証材料が残る」という性質と、「上位の管理権限を持つ主体が下位の対象も操作できる」という運用慣行が重なるためです[[3]](#ch64-ref-3)[[4]](#ch64-ref-4)。
 
 たとえば Domain Admins に所属する管理者が、日常業務の一般端末の障害調査のためにその端末へ対話型ログオンまたは Remote Desktop Protocol（RDP）で接続したとします。その端末上ではログオン セッションが作られ、[Local Security Authority Subsystem Service](../GLOSSARY.md#term-lsass)（LSASS）のメモリー空間やチケット キャッシュにチケット付与チケット（[TGT](../GLOSSARY.md#term-tgt)）や資格情報が残ります（[第33章 2.3節](33-interactive-logon.md#ch33-sessions-and-tokens)、[第37章 2.4節](37-access-tokens.md#ch37-logon-token)）。もしその一般端末がマルウェアなどで既に侵害されていれば、ローカルの SYSTEM 権限を持つ攻撃者はその認証材料を取り出し、DC へ接続してディレクトリ全体を制御できます[[3]](#ch64-ref-3)[[4]](#ch64-ref-4)。
 
-パスワードを長くしても、この経路は塞がりません。踏み台サーバーの前段で多要素認証（MFA）を使っていても、侵害された端末上に有効な TGT やハッシュが置かれれば、攻撃者はパスワードを知らずにそれを再利用できるためです（Pass-the-Hash と Pass-the-Ticket は[第62章 3.1.2節](62-security-attacks-defense-tier-model.md#ch62-credential-protection-4453b22)）。また、資格情報の露出がなくても、下位の運用担当者に与えた[グループ ポリシー オブジェクト](../GLOSSARY.md#term-gpo)（GPO）編集権限や OU の[アクセス制御リスト](../GLOSSARY.md#term-acl)（ACL）変更権限が DC や上位管理者の端末へ及んでいる場合があります。バックアップの復元権限や仮想化ホストの操作権限も同様で、設定変更を通じて制御面（コントロール プレーン）へ到達できます[[4]](#ch64-ref-4)。ログオン経由と変更権限経由の2つの道筋を[図64-1](#figure-64-tier-model-03)に示します。
+パスワードを長くしても、この経路は塞がりません。踏み台サーバーの前段で多要素認証（MFA）を使っていても、侵害された端末上に有効な TGT やハッシュが置かれれば、攻撃者はパスワードを知らずにそれを再利用できるためです（Pass-the-Hash と Pass-the-Ticket は[第62章 3.1.2節](62-security-attacks-defense-tier-model.md#ch62-credential-protection-4453b22)）。また、資格情報の露出がなくても、下位の運用担当者に与えた[グループ ポリシー オブジェクト](../GLOSSARY.md#term-gpo)（GPO）編集権限や OU の[アクセス制御リスト](../GLOSSARY.md#term-acl)（ACL）変更権限が DC や上位管理者の端末へ及んでいる場合があります。バックアップの復元権限や仮想化ホストの操作権限も同様で、設定変更を通じてコントロール プレーンへ到達できます[[4]](#ch64-ref-4)。ログオン経由と変更権限経由の2つの道筋を[図64-1](#figure-64-tier-model-03)に示します。
 
 <a id="figure-64-tier-model-03" name="figure-64-tier-model-03"></a>
 
-![図64-1 上位の管理者のログオンと下位の変更権限が制御面へ届く経路](../images/64-tier-model-03.png)
+![図64-1 上位の管理者のログオンと下位の変更権限がコントロール プレーンへ届く経路](../images/64-tier-model-03.png)
 
-**図64-1**　上位の管理者のログオンと下位の変更権限が制御面へ届く経路
+**図64-1**　上位の管理者のログオンと下位の変更権限がコントロール プレーンへ届く経路
 
-[図64-1](#figure-64-tier-model-03)のとおり、Tier 0 の管理者が侵害済みの Tier 2 端末へログオンすると TGT や資格情報が奪われて DC へ進まれる経路が開き、逆に Tier 1 など下位の担当者に上位の GPO 編集権や OU の ACL 変更権があるとログオンを介さず制御面を改ざんされます。AD Tier モデルは、この双方向の近道を構造的に断つための管理モデルです。
+[図64-1](#figure-64-tier-model-03)のとおり、Tier 0 の管理者が侵害済みの Tier 2 端末へログオンすると TGT や資格情報が奪われて DC へ進まれる経路が開き、逆に Tier 1 など下位の担当者に上位の GPO 編集権や OU の ACL 変更権があるとログオンを介さずコントロール プレーンを改ざんされます。AD Tier モデルは、この双方向の近道を構造的に断つための管理モデルです。
 
 <a id="ch64-administrative-boundaries" name="ch64-administrative-boundaries"></a>
 
@@ -97,7 +97,7 @@ AD Tier モデルでは、サーバーかクライアントかという機器の
 
 | 層（Tier） | 制御範囲の定義 | 主な対象資産 | 管理主体の原則 |
 |---|---|---|---|
-| **Tier 0** | フォレスト全体の認証・認可・ID 基盤を制御できる最上位の制御面 | DC、[Active Directory Certificate Services](../GLOSSARY.md#term-ad-cs)（AD CS）、[Microsoft Entra Connect](../GLOSSARY.md#term-entra-connect-sync)、DC の仮想化・バックアップ基盤、Tier 0 用 PAW | 少数の専用 Tier 0 管理者のみが Tier 0 PAW から操作し、Tier 1・2 には一切ログオンしない |
+| **Tier 0** | フォレスト全体の認証・認可・ID 基盤を制御できる最上位のコントロール プレーン | DC、[Active Directory Certificate Services](../GLOSSARY.md#term-ad-cs)（AD CS）、[Microsoft Entra Connect](../GLOSSARY.md#term-entra-connect-sync)、DC の仮想化・バックアップ基盤、Tier 0 用 PAW | 少数の専用 Tier 0 管理者のみが Tier 0 PAW から操作し、Tier 1・2 には一切ログオンしない |
 | **Tier 1** | 業務アプリケーションやデータを提供するサーバー群の層（制御範囲が業務ワークロードに閉じる） | データベース、ファイル サーバー、Web／業務アプリ サーバー、Tier 1 用 PAW | Tier 1 管理者が Tier 1 PAW から操作し、Tier 0 の変更権を持たず、Tier 2 にはログオンしない |
 | **Tier 2** | 一般の利用者が日常業務（メール、Web 閲覧、文書作成など）に使うエンドポイントの層 | 一般業務用 PC、仮想デスクトップ（VDI）、一般ユーザー アカウント、Tier 2 用 PAW | ヘルプデスクなどの Tier 2 運用者が Tier 2 のみを管理し、Tier 0・1 の資産へは作用しない |
 
@@ -133,7 +133,7 @@ OU に「Tier 0」「Tier 1」「Tier 2」と名前を付けてオブジェク�
 
 **図64-3**　3つの制御が塞ぐ経路
 
-[図64-3](#figure-64-tier-model-05)のように、変更権限の分離・ログオンと認証の分離・起点端末の分離はいずれも互いの穴を補い合います。どれか1つを欠くと、残った経路から制御面へ到達できます。
+[図64-3](#figure-64-tier-model-05)のように、変更権限の分離・ログオンと認証の分離・起点端末の分離はいずれも互いの穴を補い合います。どれか1つを欠くと、残った経路からコントロール プレーンへ到達できます。
 
 Tier 0 のログオン先と資格情報を守る仕組みは、2段に重ねて設計します。まず**基盤**として、公開実装（`ActiveDirectoryTierModel`）と同様に**ユーザー権利の割り当て（`SeDeny*LogonRight`）**で接続先のローカルセキュリティ機関（[LSA](../GLOSSARY.md#term-lsa)）における不要なログオンを拒否し[[1]](#ch64-ref-1)[[2]](#ch64-ref-2)、あわせて **`Protected Users`** により NT LAN Manager（NTLM）と資格情報キャッシュを禁じて Kerberos に限ります（[第60章 2.4節](60-privileged-access.md#ch60-protected-users)）。その基盤の上に、管理に使う**接続元の端末を制限する仕組み**として導入時期や環境要件に応じて次のいずれかを重ねます。
 
@@ -699,9 +699,9 @@ Phase 5で作成される Account Restrictions の GPO では、サーバーの 
 |---|---|---|
 | **1. Tier 0 主体の露出ゼロ** | Tier 1／Tier 2 ホストのイベント `4624`（Logon Type 2, 10, 3など）に Tier 0 アカウントの[セキュリティ識別子](../GLOSSARY.md#term-sid)（SID）が現れないこと | 1回でも侵害端末に対話ログオンした時点で、その Tier 0 アカウントの資格情報は露出したものとして更新が必要になる |
 | **2. 特権グループと Tier 0 OU のメンバーの範囲** | `Domain Admins` などの保護グループや Tier 0 管理グループに、Tier 1／2のアカウントや用途不明のサービス ID が混入していないこと（イベント `4728`/`4732`/`4756`） | 常設特権の肥大化と境界の崩壊につながる |
-| **3. 上位 OU・GPO・AdminSDHolder の ACL 整合** | Tier 0 の OU、DC 向け GPO、`CN=AdminSDHolder,CN=System,...`、ドメインルートの Owner と DACL に下位主体への書き込み・委任 ACE がないこと（イベント `5136`） | 下位 Tier から制御面への直接昇格経路（DCSync 権付与や GPO 改ざん）になる |
+| **3. 上位 OU・GPO・AdminSDHolder の ACL 整合** | Tier 0 の OU、DC 向け GPO、`CN=AdminSDHolder,CN=System,...`、ドメインルートの Owner と DACL に下位主体への書き込み・委任 ACE がないこと（イベント `5136`） | 下位 Tier からコントロール プレーンへの直接昇格経路（DCSync 権付与や GPO 改ざん）になる |
 | **4. 拒否 GPO とサイロの実効適用** | Tier 1／2の OU で継承ブロックやリンク無効化がされておらず、新規コンピューターが未保護コンテナーに放置されていないこと | 制限 GPO の未適用端末が上位管理者の踏み台として悪用される |
-| **5. 周辺 Tier 0 基盤の境界一致** | AD CS テンプレート ACL、Entra Connect サーバー、DC の仮想化ホスト・バックアップ基盤の管理者 ID が Tier 1／2と共用されていないこと | AD 内の OU 分離を迂回して制御面を掌握される |
+| **5. 周辺 Tier 0 基盤の境界一致** | AD CS テンプレート ACL、Entra Connect サーバー、DC の仮想化ホスト・バックアップ基盤の管理者 ID が Tier 1／2と共用されていないこと | AD 内の OU 分離を迂回してコントロール プレーンを掌握される |
 
 点検の単位は、グループの名前ではなく「どの ID が、どの管理端末から、どのリソースを操作できるか」です。たとえば DC の管理者が分離されていても、その DC を載せる仮想化基盤やバックアップの管理を下位の層の ID が行えるなら、管理境界はそろっていません[[1]](#ch64-ref-1)[[4]](#ch64-ref-4)。AD 上の OU・GPO・サイロに加え、周辺基盤の権限一覧も同じ表に載せます。入れ子のグループは、差分が見つかったときにどの所属を直すべきか分かるよう、直接の所属と入れ子を解いた後の所属を分けて記録します。
 
@@ -713,7 +713,7 @@ Phase 5で作成される Account Restrictions の GPO では、サーバーの 
 
 前提：[1.1 この章で分かること](#ch64-overview-7fc4fe9)、[2.1 段階1 現状の棚卸し](#ch64-deployment-prerequisites)
 
-第2部の7段階は平常時の計画的な導入を前提にしています。これに対して、すでに制御面が侵害された環境で稼働中のディレクトリから攻撃者を計画的に追い出す場合（[第66章 1.2節](66-post-compromise-forest-recovery.md#ch66-coordinated-eviction-d29f2da)）は、インターネットから切断した直後にその日だけ使う一時的な特権アカウントを作り、先に DC を入れ替えます（新 DC の追加・[FSMO](../GLOSSARY.md#term-fsmo) の移行・旧 DC と RODC の降格と廃棄、および 1回目の `krbtgt` リセット。[第66章 2.4節](66-post-compromise-forest-recovery.md#ch66-stage5-replace-dcs)）。続いて回復の段階5「管理の足場を取り戻す」（[第66章 2.5節](66-post-compromise-forest-recovery.md#ch66-post-recovery-hardening)）では、依存するサービスやスケジュール タスクの切り替え、特権を外せるサービス アカウントの特権グループ除外、および特権を残すサービス アカウントの作り直しを先に済ませたうえで、監査の待機期間を省いて **Tier 0 だけに限定した最小のログオン拒否 GPO を直ちに強制**します。
+第2部の7段階は平常時の計画的な導入を前提にしています。これに対して、すでにコントロール プレーンが侵害された環境で稼働中のディレクトリから攻撃者を計画的に追い出す場合（[第66章 1.2節](66-post-compromise-forest-recovery.md#ch66-coordinated-eviction-d29f2da)）は、インターネットから切断した直後にその日だけ使う一時的な特権アカウントを作り、先に DC を入れ替えます（新 DC の追加・[FSMO](../GLOSSARY.md#term-fsmo) の移行・旧 DC と RODC の降格と廃棄、および 1回目の `krbtgt` リセット。[第66章 2.4節](66-post-compromise-forest-recovery.md#ch66-stage5-replace-dcs)）。続いて回復の段階5「管理の足場を取り戻す」（[第66章 2.5節](66-post-compromise-forest-recovery.md#ch66-post-recovery-hardening)）では、依存するサービスやスケジュール タスクの切り替え、特権を外せるサービス アカウントの特権グループ除外、および特権を残すサービス アカウントの作り直しを先に済ませたうえで、監査の待機期間を省いて **Tier 0 だけに限定した最小のログオン拒否 GPO を直ちに強制**します。
 
 追い出しでは、攻撃者に気づかれて永続化を追加されないよう計画を秘匿する必要があり、関係者と連絡手段が限られます（[第66章 1.5節](66-post-compromise-forest-recovery.md#ch66-oob-comms-and-secrecy)）。部門・拠点と調整する Tier 1・Tier 2 の整備は切断前後には行えないため、完了条件の「**下位の層に攻撃者が残っていても、DC と Tier 0 を再び奪えない状態**」を優先し、Tier 1・Tier 2 は再接続後へ送ります。
 

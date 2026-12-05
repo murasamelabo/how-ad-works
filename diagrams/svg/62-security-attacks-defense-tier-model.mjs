@@ -34,11 +34,11 @@ function clueFig(id, title, message, caption, footer, attack, rows, extra = {}) 
   return { id, title, message, caption, footer, footerStrong: true, blocks: [{ type: 'clue', headers, labelWidth: 380, ...extra, rows: rows.map(clueRow) }] };
 }
 export const figures = [
-  { id: '62-security-attacks-defense-tier-model-05', title: '端末の侵害が制御面の侵害になる経路', message: '侵害された端末の資格情報・セッション・変更権限から、別の主体の権利を経て DC などの制御面に及ぶ',
+  { id: '62-security-attacks-defense-tier-model-05', title: '端末の侵害がコントロール プレーンの侵害になる経路', message: '侵害された端末の資格情報・セッション・変更権限から、別の主体の権利を経て DC などのコントロール プレーンに及ぶ',
     blocks: [{ type: 'topology', groups: [
       { id: 'ep', title: '管理者がログオンした\n業務端末（侵害済み）', icon: 'monitor', nodes: [{ id: 'cred', title: '資格情報とチケット', detail: '端末に露出している', icon: 'key-round' }, { id: 'sess', title: '管理セッション', detail: '操作できる状態', icon: 'terminal' }, { id: 'perm', title: '変更権限', detail: 'その端末から使える', icon: 'user-cog' }] },
       { id: 'hub', title: '権利の取得', icon: 'swords', nodes: [{ id: 'hub', title: '別の主体の権利を得る', detail: '', icon: 'user-round-check' }] },
-      { id: 'cp', title: '制御面', icon: 'shield-alert', nodes: [{ id: 'dc', title: 'DC', detail: '', icon: S }, { id: 'ca', title: '認証用 CA', detail: '', icon: 'badge-check' }, { id: 'gpo', title: 'GPO', detail: '', icon: 'file-text' }, { id: 'sync', title: '同期基盤', detail: '', icon: 'refresh-cw' }] }
+      { id: 'cp', title: 'コントロール プレーン', icon: 'shield-alert', nodes: [{ id: 'dc', title: 'DC', detail: '', icon: S }, { id: 'ca', title: '認証用 CA', detail: '', icon: 'badge-check' }, { id: 'gpo', title: 'GPO', detail: '', icon: 'file-text' }, { id: 'sync', title: '同期基盤', detail: '', icon: 'refresh-cw' }] }
     ], links: [{ from: 'cred', to: 'hub', tone: 'ng' }, { from: 'sess', to: 'hub', tone: 'ng' }, { from: 'perm', to: 'hub', tone: 'ng' }, { from: 'hub', to: 'dc', tone: 'ng' }, { from: 'hub', to: 'ca', tone: 'ng' }, { from: 'hub', to: 'gpo', tone: 'ng' }, { from: 'hub', to: 'sync', tone: 'ng' }] }],
     footer: '赤い矢印は制御を奪う向きを表す' },
 
@@ -56,9 +56,9 @@ export const figures = [
     ], links: [{ from: 'out', to: 'dc', tone: 'ng' }] }],
     footer: '赤い矢印は、その対象を制御できる主体が DC に及ぼす影響の向き。同じ種類の機器でも、制御できる範囲が違えば必要な管理境界も違う' },
 
-  { id: '62-security-attacks-defense-tier-model-01', title: '資格情報と変更権限から制御面へ到達する経路', message: '端末の侵害から、認証材料の悪用、権限の連鎖、制御面への到達、永続化・業務影響へ進む説明用の経路',
+  { id: '62-security-attacks-defense-tier-model-01', title: '資格情報と変更権限からコントロール プレーンへ到達する経路', message: '端末の侵害から、認証材料の悪用、権限の連鎖、コントロール プレーンへの到達、永続化・業務影響へ進む説明用の経路',
     blocks: [{     type: 'chains', rowHeight: 150, gap: 50, rows: [
-      { items: [{ title: '端末の侵害', detail: '初期侵入・秘密の露出', icon: 'monitor' }, { title: '認証材料の悪用', detail: 'ハッシュ・チケット・\n証明書', icon: 'key-round' }, { title: '権限の連鎖', detail: 'ACL・GPO・委任・複製', icon: 'link' }, { title: '制御面への到達', detail: 'DC・認証用CA・管理基盤', icon: S }, { title: '永続化・業務影響', detail: '偽装・破壊・再侵入', icon: 'skull' }], links: ['露出', '利用', '変更・支配', '影響'] }] }],
+      { items: [{ title: '端末の侵害', detail: '初期侵入・秘密の露出', icon: 'monitor' }, { title: '認証材料の悪用', detail: 'ハッシュ・チケット・\n証明書', icon: 'key-round' }, { title: '権限の連鎖', detail: 'ACL・GPO・委任・複製', icon: 'link' }, { title: 'コントロール プレーンへの到達', detail: 'DC・認証用CA・管理基盤', icon: S }, { title: '永続化・業務影響', detail: '偽装・破壊・再侵入', icon: 'skull' }], links: ['露出', '利用', '変更・支配', '影響'] }] }],
     footer: 'すべての攻撃がこの順に進むのではない。途中から始まる場合もある：\n公開サービスの脆弱性から上位サーバーへ入る場合や、広い権限のサービスアカウントが起点になる場合' },
 
   { id: '62-security-attacks-defense-tier-model-31', title: '攻撃の流れと本章が扱う範囲', message: 'Cyber Kill Chain の「目的の実行」の中を ATT&CK の戦術で分け、本章の技法の群を戦術ごとに置く',
@@ -121,10 +121,10 @@ export const figures = [
         { name: '調べる材料', detail: '開始端末・主体・到達先\n使われた権利・変更された設定\n露出した秘密・活動期間\n証拠の保存と収集基盤の保護', icon: 'search' }] }] }],
     footer: '1つの段階が欠けても、対応につながらない。段階ごとに確かめ、最後に一連の流れで検証する', footerStrong: true },
 
-  { id: '62-security-attacks-defense-tier-model-27', title: '侵害の広がりに応じた封じ込めとフォレスト回復の境界', message: '制御面が未侵害なら局所の封じ込めと復旧、制御面に及んだらフォレスト全体の信頼再構築が必要になる',
+  { id: '62-security-attacks-defense-tier-model-27', title: '侵害の広がりに応じた封じ込めとフォレスト回復の境界', message: 'コントロール プレーンが未侵害なら局所の封じ込めと復旧、コントロール プレーンに及んだらフォレスト全体の信頼再構築が必要になる',
     blocks: [{ type: 'grid', groups: [{ title: '対策の三本柱（どちらの場合にも備える）', cols: 3, rowHeight: 70, items: [{ name: '攻撃経路の削減', detail: '', icon: 'route' }, { name: '多層の監査と独立保存', detail: '', icon: 'layers' }, { name: '信頼できる回復点と訓練', detail: '', icon: 'rotate-ccw' }] }] },
       { type: 'compare', panels: [
-        { title: '一般端末・個別サーバーの侵害', flow: [{ title: '制御面は未侵害', detail: 'DC・CA・同期基盤への\n到達が確認できない', icon: 'shield-check', tone: 'ok' }, { title: '局所封じ込めと個別復旧', detail: '端末隔離・露出した資格情報の更新\n横展開先の調査', icon: 'wrench' }] },
+        { title: '一般端末・個別サーバーの侵害', flow: [{ title: 'コントロール プレーンは未侵害', detail: 'DC・CA・同期基盤への\n到達が確認できない', icon: 'shield-check', tone: 'ok' }, { title: '局所封じ込めと個別復旧', detail: '端末隔離・露出した資格情報の更新\n横展開先の調査', icon: 'wrench' }] },
         { title: '複製権限・DC・CA・同期基盤への到達', flow: [{ title: '個別の対処では不十分', detail: 'パスワード変更や\nAD Recycle Binだけでは信頼を取り戻せない', icon: 'shield-alert', tone: 'ng' }, { title: 'フォレスト全体の信頼再構築（第66章）', detail: 'OS・ntds.dit・krbtgt（2回）\n証明書・永続ACLを含む', icon: 'rotate-ccw' }] }] }] },
 
   { id: '62-security-attacks-defense-tier-model-28', title: 'BloodHound の攻撃経路グラフと PingCastle のリスク評価の役割分担',
@@ -212,7 +212,7 @@ export const figures = [
       steps: [{ id: 'c0', lane: 'cl', row: 0, title: '認証が発生する', detail: '誘発された接続や\n正規の機能の呼出し' }, { id: 'r0', lane: 'rl', row: 0, title: '交換を受け取る', detail: 'クライアントの\n認証交換を受ける' }, { id: 'r1', lane: 'rl', row: 1, title: '別の受信先へ渡す', detail: '受け取った交換を\n中継する' }, { id: 's1', lane: 'sv', row: 1, title: '交換を受け取る', detail: '結び付きを確かめないと\n認証が成立する', tone: 'ng' }, { id: 's2', lane: 'sv', row: 2, title: '結び付きを確かめる', detail: '署名・CBT・EPAなど\n受信サービスごと', tone: 'ok' }],
       links: [{ from: 'c0', to: 'r0', label: '認証交換', n: '1' }, { from: 'r0', to: 'r1' }, { from: 'r1', to: 's1', label: '中継', n: '2' }, { from: 's1', to: 's2' }] }] },
 
-  { id: '62-security-attacks-defense-tier-model-29', title: '強制認証から AD CS Web 登録（ESC8）を経由して制御面に至る経路と遮断点', message: '強制認証で DC が発信した NTLM 認証が Web 登録へ中継されると、DC 名義の証明書から DCSync に至る',
+  { id: '62-security-attacks-defense-tier-model-29', title: '強制認証から AD CS Web 登録（ESC8）を経由してコントロール プレーンに至る経路と遮断点', message: '強制認証で DC が発信した NTLM 認証が Web 登録へ中継されると、DC 名義の証明書から DCSync に至る',
     blocks: [{ type: 'steps', numbered: true, responsesTitle: 'ESC8の攻撃経路', steps: [
       { title: '強制認証の呼び出し', detail: 'EFSRPC・Print Spooler' }, { title: 'DC が NTLM 認証を発信', detail: 'SYSTEM名義' }, { title: 'HTTP の Web 登録へ中継', detail: '/certsrv・CES（保護なし）' }, { title: '証明書の発行', detail: 'DCコンピューター名義' }, { title: 'PKINIT で TGT を取得', detail: 'DCSyncへ到達' }] },
       { type: 'grid', groups: [{ title: '遮断点', cols: 3, rowHeight: 110, tone: 'ok', items: [
@@ -220,13 +220,13 @@ export const figures = [
         { name: '受信側（手順3）', detail: 'Require SSL＋\nEPA Required（必須）', icon: 'shield-check' },
         { name: 'プロトコル（手順2〜3）', detail: 'NTLM認証の制限・無効化', icon: 'ban' }] }] }] },
 
-  { id: '62-security-attacks-defense-tier-model-30', title: '特権グループ外の変更権限の連鎖と AdminSDHolder による ACL 上書き', message: '特権グループ外でも変更権限が連鎖すれば制御面に届き、AdminSDHolder の過剰な ACE は SDProp が再付与する',
+  { id: '62-security-attacks-defense-tier-model-30', title: '特権グループ外の変更権限の連鎖と AdminSDHolder による ACL 上書き', message: '特権グループ外でも変更権限が連鎖すればコントロール プレーンに届き、AdminSDHolder の過剰な ACE は SDProp が再付与する',
     blocks: [{ type: 'compare', panels: [
       { title: '特権グループ外からの昇格連鎖', flow: [
         { title: '一般アカウント', detail: '特権グループのメンバーではない', icon: 'user' },
         { title: '変更権限', detail: 'WriteDacl・WriteOwner・パスワードリセット\nGPO編集 / OU移動', icon: 'user-cog' },
         { title: '対象の制御', detail: '対象オブジェクト・適用先ホストを制御', icon: 'crosshair' },
-        { title: '制御面（Tier 0）へ到達', icon: S, tone: 'ng' }] },
+        { title: 'コントロール プレーン（Tier 0）へ到達', icon: S, tone: 'ng' }] },
       { title: '保護対象アカウントと SDProp', flow: [
         { title: 'AdminSDHolder', detail: 'テンプレートのACL', icon: 'file-lock' },
         { title: 'PDC エミュレーターの SDProp', detail: '既定60分ごとに実行', icon: 'clock' },
@@ -272,9 +272,9 @@ export const figures = [
 
   { id: '62-security-attacks-defense-tier-model-24', title: 'オンプレミスとクラウドをつなぐ経路と、回復の2つの半分', message: '同期・フェデレーションなどが両者をつなぐと侵害が拡張し得て、オンプレミスのパスワード変更ではクラウドの材料を撤回できない',
     blocks: [{ type: 'topology', groups: [
-      { id: 'onp', title: 'オンプレミス', icon: 'building-2', nodes: [{ id: 'da', title: 'Domain Admin', detail: 'ADの制御面', icon: 'crown' }, { id: 'rl', title: 'オンプレミスの\nパスワード変更', detail: '', icon: 'key-round' }] },
+      { id: 'onp', title: 'オンプレミス', icon: 'building-2', nodes: [{ id: 'da', title: 'Domain Admin', detail: 'ADのコントロール プレーン', icon: 'crown' }, { id: 'rl', title: 'オンプレミスの\nパスワード変更', detail: '', icon: 'key-round' }] },
       { id: 'mid', title: 'つなぐ経路', icon: 'link', nodes: [{ id: 'link', title: 'つなぐ経路', detail: '同期・フェデレーション\n管理製品\n共用された資格情報\n広いクラウドロール', icon: 'link' }] },
-      { id: 'cld', title: 'クラウド', icon: 'cloud', nodes: [{ id: 'ga', title: 'Global Administrator', detail: 'クラウドの制御面', icon: 'crown' }, { id: 'rr', title: '撤回の対象', detail: 'クラウドのセッション\n追加された認証材料\nアプリケーションの権利\n変更されたフェデレーション', icon: 'undo-2' }] }
+      { id: 'cld', title: 'クラウド', icon: 'cloud', nodes: [{ id: 'ga', title: 'Global Administrator', detail: 'クラウドのコントロール プレーン', icon: 'crown' }, { id: 'rr', title: '撤回の対象', detail: 'クラウドのセッション\n追加された認証材料\nアプリケーションの権利\n変更されたフェデレーション', icon: 'undo-2' }] }
     ], links: [{ from: 'da', to: 'link' }, { from: 'link', to: 'ga' }, { from: 'rl', to: 'rr', label: '撤回できるとは限らない', dash: true }] }],
     footer: 'Domain Admin であることは Global Administrator であることを意味しない', footerStrong: true },
 

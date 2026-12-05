@@ -1536,8 +1536,8 @@
 | 図 | 題 | 画像 |
 |---|---|---|
 | [図60-1](../articles/60-privileged-access.md#figure-60-privileged-access-04) | Tier 境界と特権アクセス保護コンポーネントの対応 | [PNG](../images/60-privileged-access-04.png) |
-| [図60-2](../articles/60-privileged-access.md#figure-60-privileged-access-18) | 管理者グループの外にある制御面への能力 | [PNG](../images/60-privileged-access-18.png) |
-| [図60-3](../articles/60-privileged-access.md#figure-60-privileged-access-01) | クリーンソースと制御面への管理経路 | [PNG](../images/60-privileged-access-01.png) |
+| [図60-2](../articles/60-privileged-access.md#figure-60-privileged-access-18) | 管理者グループの外にあるコントロール プレーンへの能力 | [PNG](../images/60-privileged-access-18.png) |
+| [図60-3](../articles/60-privileged-access.md#figure-60-privileged-access-01) | クリーンソースとコントロール プレーンへの管理経路 | [PNG](../images/60-privileged-access-01.png) |
 | [図60-4](../articles/60-privileged-access.md#figure-60-privileged-access-05) | クリーンソースの原則と依存先 | [PNG](../images/60-privileged-access-05.png) |
 | [図60-5](../articles/60-privileged-access.md#figure-60-privileged-access-06) | PAW で使うもの・混ぜないもの | [PNG](../images/60-privileged-access-06.png) |
 | [図60-6](../articles/60-privileged-access.md#figure-60-privileged-access-07) | 期限付きの所属と TGT・トークンの寿命 | [PNG](../images/60-privileged-access-07.png) |
@@ -1568,9 +1568,9 @@
 
 | 図 | 題 | 画像 |
 |---|---|---|
-| [図62-1](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-05) | 端末の侵害が制御面の侵害になる経路 | [PNG](../images/62-security-attacks-defense-tier-model-05.png) |
+| [図62-1](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-05) | 端末の侵害がコントロール プレーンの侵害になる経路 | [PNG](../images/62-security-attacks-defense-tier-model-05.png) |
 | [図62-2](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-06) | DC を制御できる DC 以外の対象 | [PNG](../images/62-security-attacks-defense-tier-model-06.png) |
-| [図62-3](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-01) | 資格情報と変更権限から制御面へ到達する経路 | [PNG](../images/62-security-attacks-defense-tier-model-01.png) |
+| [図62-3](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-01) | 資格情報と変更権限からコントロール プレーンへ到達する経路 | [PNG](../images/62-security-attacks-defense-tier-model-01.png) |
 | [図62-4](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-31) | 攻撃の流れと本章が扱う範囲 | [PNG](../images/62-security-attacks-defense-tier-model-31.png) |
 | [図62-5](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-02) | 複数の観測点を相関して調査と回復へつなぐ流れ | [PNG](../images/62-security-attacks-defense-tier-model-02.png) |
 | [図62-6](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-04) | ディレクトリのアクセス記録と変更記録 | [PNG](../images/62-security-attacks-defense-tier-model-04.png) |
@@ -1594,7 +1594,7 @@
 | [図62-24](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-14) | krbtgt のパスワードを2回リセットする手順 | [PNG](../images/62-security-attacks-defense-tier-model-14.png) |
 | [図62-25](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-58) | 強制認証と NTLM リレーとはどういう攻撃か | [PNG](../images/62-security-attacks-defense-tier-model-58.png) |
 | [図62-26](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-08) | NTLM リレーで認証交換が中継される流れ | [PNG](../images/62-security-attacks-defense-tier-model-08.png) |
-| [図62-27](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-29) | 強制認証から AD CS Web 登録（ESC8）を経由して制御面に至る経路と遮断点 | [PNG](../images/62-security-attacks-defense-tier-model-29.png) |
+| [図62-27](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-29) | 強制認証から AD CS Web 登録（ESC8）を経由してコントロール プレーンに至る経路と遮断点 | [PNG](../images/62-security-attacks-defense-tier-model-29.png) |
 | [図62-28](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-30) | 特権グループ外の変更権限の連鎖と AdminSDHolder による ACL 上書き | [PNG](../images/62-security-attacks-defense-tier-model-30.png) |
 | [図62-29](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-15) | Kerberos 委任の3つの方式と設定の場所 | [PNG](../images/62-security-attacks-defense-tier-model-15.png) |
 | [図62-30](../articles/62-security-attacks-defense-tier-model.md#figure-62-security-attacks-defense-tier-model-56) | RBCD の書き換えとはどういう攻撃か | [PNG](../images/62-security-attacks-defense-tier-model-56.png) |
@@ -1658,7 +1658,7 @@
 
 | 図 | 題 | 画像 |
 |---|---|---|
-| [図64-1](../articles/64-tier-model.md#figure-64-tier-model-03) | 上位の管理者のログオンと下位の変更権限が制御面へ届く経路 | [PNG](../images/64-tier-model-03.png) |
+| [図64-1](../articles/64-tier-model.md#figure-64-tier-model-03) | 上位の管理者のログオンと下位の変更権限がコントロール プレーンへ届く経路 | [PNG](../images/64-tier-model-03.png) |
 | [図64-2](../articles/64-tier-model.md#figure-64-tier-model-04) | 見た目の分類ではなく制御できる範囲で決まる層 | [PNG](../images/64-tier-model-04.png) |
 | [図64-3](../articles/64-tier-model.md#figure-64-tier-model-05) | 3つの制御が塞ぐ経路 | [PNG](../images/64-tier-model-05.png) |
 | [図64-4](../articles/64-tier-model.md#figure-64-tier-model-07) | 既存環境へ Tier モデルを導入する7つの段階 | [PNG](../images/64-tier-model-07.png) |
@@ -1721,7 +1721,7 @@
 | [図66-10](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-27) | 切断の主な手段はネットワーク機器、ホストの規則は補助 | [PNG](../images/66-post-compromise-forest-recovery-27.png) |
 | [図66-11](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-23) | 古い DC に新しい資格情報を渡さない DC 入れ替えの手順（段階4） | [PNG](../images/66-post-compromise-forest-recovery-23.png) |
 | [図66-12](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-24) | 段階5におけるサービス先行切替とログオン拒否 GPO 強制の順序 | [PNG](../images/66-post-compromise-forest-recovery-24.png) |
-| [図66-13](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-01) | 侵害時に点検・排除する制御面の永続化経路 | [PNG](../images/66-post-compromise-forest-recovery-01.png) |
+| [図66-13](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-01) | 侵害時に点検・排除するコントロール プレーンの永続化経路 | [PNG](../images/66-post-compromise-forest-recovery-01.png) |
 | [図66-14](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-06) | 永続化の10の領域が置かれる場所 | [PNG](../images/66-post-compromise-forest-recovery-06.png) |
 | [図66-15](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-10) | krbtgt の鍵の世代と2回のリセット | [PNG](../images/66-post-compromise-forest-recovery-10.png) |
 | [図66-16](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-16) | krbtgt のほかに更新する5つの秘密 | [PNG](../images/66-post-compromise-forest-recovery-16.png) |

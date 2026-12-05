@@ -2229,7 +2229,7 @@ az monitor log-analytics query -w '<workspace-id>' `
 | パスワード複製ポリシー、ハイブリッドのエンタープライズ アクセス モデル、RaMP | [第73章 2.7節](73-hybrid-identity-entra-connect.md#ch73-kerberos-privileged-scope)、[2.8節](73-hybrid-identity-entra-connect.md#ch73-eam-ramp) |
 | 特権グループのログオン先の制限、DC 自体の保護 | [第63章 2.3節](63-ad-hardening.md#ch63-logon-restriction)、[2.6節](63-ad-hardening.md#ch63-dc-protection) |
 
-PAW を整えても、すでに制御面（Tier 0）が侵害された後は、稼働中の DC や既存の管理端末をそのまま信頼できません。[第66章「AD 侵害からの回復：攻撃者の追い出しとフォレスト回復」](66-post-compromise-forest-recovery.md#ch66-overview)では、稼働中のディレクトリから攻撃者を計画的に追い出す工程や[フォレスト回復](../GLOSSARY.md#term-forest-recovery)の中で、クリーンな起点となる PAW をどう組み込むかを説明します。
+PAW を整えても、すでにコントロール プレーン（Tier 0）が侵害された後は、稼働中の DC や既存の管理端末をそのまま信頼できません。[第66章「AD 侵害からの回復：攻撃者の追い出しとフォレスト回復」](66-post-compromise-forest-recovery.md#ch66-overview)では、稼働中のディレクトリから攻撃者を計画的に追い出す工程や[フォレスト回復](../GLOSSARY.md#term-forest-recovery)の中で、クリーンな起点となる PAW をどう組み込むかを説明します。
 
 <a id="ch65-references" name="ch65-references"></a>
 

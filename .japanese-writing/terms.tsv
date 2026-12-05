@@ -11,7 +11,7 @@
 作業窓	replace	作業時間	tech	Qiita 9 対 3,479、Microsoft Learn 0 対 1,024	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 公開実装	ask	公開されている実装	tech	Microsoft Learn 0 対 0（公開されている実装）。「public implementation」の直訳らしく、何を指すか語だけでは分かりにくい。（全章の検査 2026-12-05）		2026-12-05
 到達試験	replace	疎通確認	tech	Qiita 2 対 3,445	第66章の書き直し（依頼者が全体を了承）	2026-12-05
-制御面	ask	コントロール プレーン	tech	Qiita 83 対 1,351、Microsoft Learn 49 対 2,701。用語集と 10 章（本全体の語。依頼者の判断待ち）		2026-12-05
+制御面	replace	コントロール プレーン	tech	Qiita 83 対 1,351、Microsoft Learn 49 対 2,701。用語集と 10 章（本全体の語。依頼者の判断待ち）	依頼者	2026-12-05
 削除標識	replace	tombstone	tech	Microsoft Learn 0 対 5（廃棄オブジェクト）。tombstone の訳として見慣れず、公式の資料の語と違う可能性がある。（全章の検査 2026-12-05）	依頼者	2026-12-05
 同名再作成	ask	同名アカウントの再作成	tech	Microsoft Learn 0 対 0（同名アカウントの再作成）。何を再作成するかが落ちた短縮で、章題で目的語が読み取れない。（全章の検査 2026-12-05）		2026-12-05
 基本鍵	ask	セッション ベース キー	tech	Microsoft Learn 0 対 0（セッション ベース キー）。session base key の直訳で、資料の表記と違う。（全章の検査 2026-12-05）		2026-12-05

@@ -22,7 +22,7 @@
   - [1.2 特権アクセスを4つの面に分けて守る理由](#ch60-ov-why)
   - [1.3 全体像](#ch60-ov-flow)
 - [2. 基本：特権アクセスを分離して守る仕組み](#ch60-basics)
-  - [2.1 特権アクセスの範囲と制御面](#ch60-privileged-control-plane)
+  - [2.1 特権アクセスの範囲とコントロール プレーン](#ch60-privileged-control-plane)
   - [2.2 クリーンソース（信頼できる起点）と PAW](#ch60-trusted-admin-workstations)
   - [2.3 JIT と JEA をどこへ使うか](#ch60-jit-jea)
   - [2.4 Protected Users の用途と境界](#ch60-protected-users)
@@ -72,14 +72,14 @@
 これらの仕組みは、次の作業で必要になります。
 
 - 運用：ヘルプデスクやサーバー運用へ、必要な操作だけを JEA で委任し、常設の管理者権限を減らす
-- セキュリティ：管理者グループの外にある制御経路を洗い出し、PAW・JIT・JEA・Protected Users を組み合わせて制御面への到達を防ぐ
+- セキュリティ：管理者グループの外にある制御経路を洗い出し、PAW・JIT・JEA・Protected Users を組み合わせてコントロール プレーンへの到達を防ぐ
 - 設計：[Tier モデル](../GLOSSARY.md#term-tier-model)（[第64章](64-tier-model.md#ch64-overview)）の境界ごとに、どのコンポーネントを重ねるかを決める
 
 <a id="ch60-ov-why" name="ch60-ov-why"></a>
 
 ### 1.2 特権アクセスを4つの面に分けて守る理由
 
-AD の管理権限を守るうえで、Domain Admins の人数を減らすだけでは十分ではありません[[1]](#ch60-ref-1)。仮想化ホストやバックアップ基盤を制御できる主体は、管理者グループに属さなくても、認証と認可を制御する対象（制御面）へ到達できるためです[[1]](#ch60-ref-1)。
+AD の管理権限を守るうえで、Domain Admins の人数を減らすだけでは十分ではありません[[1]](#ch60-ref-1)。仮想化ホストやバックアップ基盤を制御できる主体は、管理者グループに属さなくても、認証と認可を制御する対象（コントロール プレーン）へ到達できるためです[[1]](#ch60-ref-1)。
 
 特権アクセスで保護すべき対象は「接続元」「時間」「操作」「資格情報の露出」という異なる面に分かれているため、単一の仕組みだけではすべての経路を閉じられません[[2]](#ch60-ref-2)[[7]](#ch60-ref-7)。たとえば踏み台サーバーの前段で多要素認証を課しても、操作を始める端末が侵害されていれば入力やセッション自体を奪えます（クリーンソースの原則）[[2]](#ch60-ref-2)[[7]](#ch60-ref-7)。
 
@@ -87,7 +87,7 @@ AD の管理権限を守るうえで、Domain Admins の人数を減らすだけ
 
 | 課題 | 求められること | 主な仕組み |
 |---|---|---|
-| 制御面の範囲の把握 | 管理者グループの外にある仮想化・バックアップ・[グループ ポリシー オブジェクト](../GLOSSARY.md#term-gpo)（GPO）・PKI などの変更経路を含めて保護対象を定める | 制御能力に基づく範囲定義（[2.1節](#ch60-privileged-control-plane)） |
+| コントロール プレーンの範囲の把握 | 管理者グループの外にある仮想化・バックアップ・[グループ ポリシー オブジェクト](../GLOSSARY.md#term-gpo)（GPO）・PKI などの変更経路を含めて保護対象を定める | 制御能力に基づく範囲定義（[2.1節](#ch60-privileged-control-plane)） |
 | 接続元端末からの資格情報窃取 | 一般業務端末の侵害が管理セッションへ波及しない起点と接続方式を用意する | クリーンソースの原則、PAW、Restricted Admin／Remote Credential Guard（[2.2節](#ch60-trusted-admin-workstations)） |
 | 常設の広範な特権の削減 | 権限を有効にする時間と、接続先で実行できる操作の範囲をそれぞれ制限する | 期限付きグループ所属（JIT）と JEA エンドポイント（[2.3節](#ch60-jit-jea)） |
 | 資格情報の露出とダウングレード | 特権アカウントの NTLM 利用、キャッシュ資格情報の残留、有効期間の長い TGT を防ぎつつ、業務停止を避ける | Protected Users（入れるアカウントの範囲を守る）（[2.4節](#ch60-protected-users)） |
@@ -104,7 +104,7 @@ AD の Tier モデル（Tier 0・Tier 1・Tier 2）の境界と、本章で扱�
 
 **図60-1**　Tier 境界と特権アクセス保護コンポーネントの対応
 
-[図60-1](#figure-60-privileged-access-04)は、制御範囲で分けた Tier 0（制御面）・Tier 1（業務サーバー）・Tier 2（一般業務端末）の3層に、PAW・JIT・Protected Users・JEA の4つの保護コンポーネントがどう対応するかを示します。下位層から上位層を変更できる経路と、上位層の資格情報が下位層へ露出する経路を断つために、接続元・時間・操作範囲・資格情報の露出という異なる面へコンポーネントを重ねて保護します。Tier 2 の一般業務端末には、これらのコンポーネントで、特権アカウントの資格情報も管理セッションも持ち込ませません。
+[図60-1](#figure-60-privileged-access-04)は、制御範囲で分けた Tier 0（コントロール プレーン）・Tier 1（業務サーバー）・Tier 2（一般業務端末）の3層に、PAW・JIT・Protected Users・JEA の4つの保護コンポーネントがどう対応するかを示します。下位層から上位層を変更できる経路と、上位層の資格情報が下位層へ露出する経路を断つために、接続元・時間・操作範囲・資格情報の露出という異なる面へコンポーネントを重ねて保護します。Tier 2 の一般業務端末には、これらのコンポーネントで、特権アカウントの資格情報も管理セッションも持ち込ませません。
 
 <a id="ch60-basics" name="ch60-basics"></a>
 
@@ -112,13 +112,13 @@ AD の Tier モデル（Tier 0・Tier 1・Tier 2）の境界と、本章で扱�
 
 <a id="ch60-privileged-control-plane" name="ch60-privileged-control-plane"></a>
 
-### 2.1 特権アクセスの範囲と制御面
+### 2.1 特権アクセスの範囲とコントロール プレーン
 
-特権アクセスは認証の成立、権限の配布、OS、アプリケーション、鍵、バックアップ、仮想化基盤などを変更できる経路です。Domain Admins の人数だけを減らしても、DC の仮想マシン（VM）ディスクを読み出せる者、バックアップを復元できる者、DC 向け GPO を編集できる者、認証証明書を発行できる者が残ります。これらの担当者が一般の IT 運用と同じ低い管理境界に置かれていれば、そこを経由して制御面へ入る経路が残ります。
+特権アクセスは認証の成立、権限の配布、OS、アプリケーション、鍵、バックアップ、仮想化基盤などを変更できる経路です。Domain Admins の人数だけを減らしても、DC の仮想マシン（VM）ディスクを読み出せる者、バックアップを復元できる者、DC 向け GPO を編集できる者、認証証明書を発行できる者が残ります。これらの担当者が一般の IT 運用と同じ低い管理境界に置かれていれば、そこを経由してコントロール プレーンへ入る経路が残ります。
 
-AD の Tier モデルでは、サーバーかクライアントかという機器の種別ではなく「侵害されたときにどこまで制御できるか」を基準に資産を3つの層へ分けます[[1]](#ch60-ref-1)。Tier 0 は[フォレスト](../GLOSSARY.md#term-forest)全体の認証・認可を制御できる最上位の制御面（DC、[Active Directory Certificate Services](../GLOSSARY.md#term-ad-cs)（AD CS）、ID 同期基盤、DC を収容する仮想化・バックアップ基盤、Tier 0 用 PAW など）です。Tier 1 は業務アプリケーションとデータを扱うサーバー群、Tier 2 は一般利用者が日常業務に使う端末とアカウントを指します[[1]](#ch60-ref-1)。これらの境界に対してどの保護コンポーネントを重ねるかを[図60-1](#figure-60-privileged-access-04)に示しています。オンプレミス AD の Tier モデルの設計と導入手順は[第64章](64-tier-model.md)、この考え方をハイブリッド環境とクラウドへ広げた構成（エンタープライズ アクセス モデルと急速な近代化計画（RaMP））は[第73章 2.8節](73-hybrid-identity-entra-connect.md#ch73-eam-ramp)で扱います。
+AD の Tier モデルでは、サーバーかクライアントかという機器の種別ではなく「侵害されたときにどこまで制御できるか」を基準に資産を3つの層へ分けます[[1]](#ch60-ref-1)。Tier 0 は[フォレスト](../GLOSSARY.md#term-forest)全体の認証・認可を制御できる最上位のコントロール プレーン（DC、[Active Directory Certificate Services](../GLOSSARY.md#term-ad-cs)（AD CS）、ID 同期基盤、DC を収容する仮想化・バックアップ基盤、Tier 0 用 PAW など）です。Tier 1 は業務アプリケーションとデータを扱うサーバー群、Tier 2 は一般利用者が日常業務に使う端末とアカウントを指します[[1]](#ch60-ref-1)。これらの境界に対してどの保護コンポーネントを重ねるかを[図60-1](#figure-60-privileged-access-04)に示しています。オンプレミス AD の Tier モデルの設計と導入手順は[第64章](64-tier-model.md)、この考え方をハイブリッド環境とクラウドへ広げた構成（エンタープライズ アクセス モデルと急速な近代化計画（RaMP））は[第73章 2.8節](73-hybrid-identity-entra-connect.md#ch73-eam-ramp)で扱います。
 
-管理者グループの所属には現れなくても制御面に届く能力は、次の8つです。
+管理者グループの所属には現れなくてもコントロール プレーンに届く能力は、次の8つです。
 
 |制御能力|保護対象に含める理由|
 |---|---|
@@ -131,25 +131,25 @@ AD の Tier モデルでは、サーバーかクライアントかという機�
 |[Windows LAPS](../GLOSSARY.md#term-windows-laps)（Local Administrator Password Solution）のパスワードの読取／復号|該当デバイスのローカル管理者や[ディレクトリ サービス復元モード](../GLOSSARY.md#term-dsrm)（DSRM）へ入れる|
 |同期／ID 管理／サービスの自動化|別の ID 基盤（コントロールプレーン）へ権限を伝える場合がある|
 
-表に挙げた8つの能力が制御面へ届く関係を[図60-2](#figure-60-privileged-access-18)に示します。
+表に挙げた8つの能力がコントロール プレーンへ届く関係を[図60-2](#figure-60-privileged-access-18)に示します。
 
 <a id="figure-60-privileged-access-18" name="figure-60-privileged-access-18"></a>
 
-![図60-2 管理者グループの外にある制御面への能力](../images/60-privileged-access-18.png)
+![図60-2 管理者グループの外にあるコントロール プレーンへの能力](../images/60-privileged-access-18.png)
 
-**図60-2**　管理者グループの外にある制御面への能力
+**図60-2**　管理者グループの外にあるコントロール プレーンへの能力
 
-[図60-2](#figure-60-privileged-access-18)に挙げた、DC そのもの・DC のバックアップ・GPO に関わる能力と、PKI・特権グループの ACL・LAPS の読取・同期や ID 管理に関わる能力は、いずれも制御面へ届きます。どれも管理者グループの所属には現れませんが、制御面を左右できる能力として保護対象に含めます。Domain Admins の人数だけを減らしても、こうした経路は残ります。
+[図60-2](#figure-60-privileged-access-18)に挙げた、DC そのもの・DC のバックアップ・GPO に関わる能力と、PKI・特権グループの ACL・LAPS の読取・同期や ID 管理に関わる能力は、いずれもコントロール プレーンへ届きます。どれも管理者グループの所属には現れませんが、コントロール プレーンを左右できる能力として保護対象に含めます。Domain Admins の人数だけを減らしても、こうした経路は残ります。
 
-保護の範囲は、機種ではなく、何を制御できるかで決まります。端末でも DC 管理用 PAW なら上位の制御面に関係し、サーバーでも1つの業務アプリケーションだけ管理するロールなら限定されたワークロード範囲になり得ます。誰が何を制御でき、どのアカウントがそこへログオンするかを、経路として整理してください。管理に使う経路と越えてはならない境界を[図60-3](#figure-60-privileged-access-01)に示します。
+保護の範囲は、機種ではなく、何を制御できるかで決まります。端末でも DC 管理用 PAW なら上位のコントロール プレーンに関係し、サーバーでも1つの業務アプリケーションだけ管理するロールなら限定されたワークロード範囲になり得ます。誰が何を制御でき、どのアカウントがそこへログオンするかを、経路として整理してください。管理に使う経路と越えてはならない境界を[図60-3](#figure-60-privileged-access-01)に示します。
 
 <a id="figure-60-privileged-access-01" name="figure-60-privileged-access-01"></a>
 
-![図60-3 クリーンソースと制御面への管理経路](../images/60-privileged-access-01.png)
+![図60-3 クリーンソースとコントロール プレーンへの管理経路](../images/60-privileged-access-01.png)
 
-**図60-3**　クリーンソースと制御面への管理経路
+**図60-3**　クリーンソースとコントロール プレーンへの管理経路
 
-[図60-3](#figure-60-privileged-access-01)のとおり、制御面への管理操作は、PAW（特権アクセスワークステーション。[2.2節](#ch60-trusted-admin-workstations)）から必要な権限だけを JIT と JEA で制限して行います。一般端末やワークロードの運用には上位の資格情報を持ち込まず、下位の管理権限から制御面を変更できる経路を断ちます。ネットワークが分かれているだけでは隔離されたことになりません。管理エージェント、バックアップ、GPO、ハイパーバイザーは区画をまたいで対象を操作するように作られており、これらの制御経路はネットワーク境界を越えるためです。
+[図60-3](#figure-60-privileged-access-01)のとおり、コントロール プレーンへの管理操作は、PAW（特権アクセスワークステーション。[2.2節](#ch60-trusted-admin-workstations)）から必要な権限だけを JIT と JEA で制限して行います。一般端末やワークロードの運用には上位の資格情報を持ち込まず、下位の管理権限からコントロール プレーンを変更できる経路を断ちます。ネットワークが分かれているだけでは隔離されたことになりません。管理エージェント、バックアップ、GPO、ハイパーバイザーは区画をまたいで対象を操作するように作られており、これらの制御経路はネットワーク境界を越えるためです。
 
 さらに詳しく：[第62章 2.2節](62-security-attacks-defense-tier-model.md#ch62-control-plane-scope)、[第63章 2.2 特権を減らす](63-ad-hardening.md#ch63-reduce-privilege)・[第63章 2.3 特権グループのログオン先を制限する](63-ad-hardening.md#ch63-logon-restriction)、[第64章 1.3節](64-tier-model.md#ch64-administrative-boundaries)
 
@@ -169,7 +169,7 @@ AD の Tier モデルでは、サーバーかクライアントかという機�
 
 **図60-4**　クリーンソースの原則と依存先
 
-[図60-4](#figure-60-privileged-access-05)のとおり、管理端末も踏み台も管理対象と同じ水準で保護していれば端から端までの信頼を保てます。しかし、攻撃者が制御する一般端末から踏み台サーバーを経由して制御面へ接続すると、間に踏み台を挟んでも入力・トークン・資格情報の窃取やセッション操作の危険は消えません。
+[図60-4](#figure-60-privileged-access-05)のとおり、管理端末も踏み台も管理対象と同じ水準で保護していれば端から端までの信頼を保てます。しかし、攻撃者が制御する一般端末から踏み台サーバーを経由してコントロール プレーンへ接続すると、間に踏み台を挟んでも入力・トークン・資格情報の窃取やセッション操作の危険は消えません。
 
 PAW は、特権セッションを張るためだけの端末です。メールや Web 閲覧は攻撃コードが端末に入る主な経路なので、一般のメール、任意の Web 閲覧、未承認のアプリケーションを特権セッションと同じ端末で混ぜると、特権セッションが攻撃の届く範囲に入ってしまいます。そのため PAW では、管理に使うインターフェイスを許可されたものだけに限定します。あわせて端末自体のローカル管理者、ソフトウェア配布、Endpoint Detection and Response（EDR）、ファームウェア、Secure Boot、Trusted Platform Module（TPM）、ディスク暗号化、更新、アプリケーション制御などを保護します。PAW を管理する主体は、その PAW で使う特権 ID を制御できてしまうため、PAW 自体と同等の境界へ置きます。これはクリーンソースの原則[[7]](#ch60-ref-7) を、PAW の管理者に当てはめたものです。PAW で使い守るものと、同じ端末で混ぜないものは[図60-5](#figure-60-privileged-access-06)のとおりです。
 
@@ -181,7 +181,7 @@ PAW は、特権セッションを張るためだけの端末です。メール�
 
 [図60-5](#figure-60-privileged-access-06)が示すように、PAW で使い、守る対象は、許可された管理インターフェイス、端末自体の保護、そして PAW を管理する主体の3つです。これに対し、一般のメール、任意の Web 閲覧、未承認のアプリケーションは同じ端末で混ぜません。Secure Boot、TPM、Credential Guard、ディスク暗号化、ハイパーバイザーで保護されたコードの整合性（HVCI）、およびローカルの `Administrators` の構成員は、1台の端末の中でも、満たすものと満たさないものが混在し得ます。項目ごとに点検してください（[2.2.1節](#ch60-screen-verify-52-01-section)の[画面60-1](#ch60-screen-verify-52-01)）。
 
-個人の一般アカウント、ワークロード管理アカウント、ID や制御面（コントロールプレーン）の管理アカウントを分けてください。上位のアカウントを低信頼の端末やサーバーへサインインさせると、その端末の管理者が上位アカウントの資格情報を得られてしまうので、そうしたログオンをさせないでください[[7]](#ch60-ref-7)。あわせて、ログオンの禁止・許可、リモート管理の経路、保存された資格情報、サービスアカウントの使い方、緊急アクセスまで定義します。アカウント名を分けただけでは、資格情報の露出（credential exposure）を防げません。同じ端末で使えば、どちらの資格情報もその端末に残るためです。
+個人の一般アカウント、ワークロード管理アカウント、ID やコントロール プレーンの管理アカウントを分けてください。上位のアカウントを低信頼の端末やサーバーへサインインさせると、その端末の管理者が上位アカウントの資格情報を得られてしまうので、そうしたログオンをさせないでください[[7]](#ch60-ref-7)。あわせて、ログオンの禁止・許可、リモート管理の経路、保存された資格情報、サービスアカウントの使い方、緊急アクセスまで定義します。アカウント名を分けただけでは、資格情報の露出（credential exposure）を防げません。同じ端末で使えば、どちらの資格情報もその端末に残るためです。
 
 Remote Desktop Protocol（RDP）のモード、認証方法、Credential Guard、ローカルセキュリティ機関（[LSA](../GLOSSARY.md#term-lsa)）保護などは、それぞれ守る範囲が決まっています。たとえば Credential Guard は端末に保存された資格情報を保護する機能であり、管理セッション自体の安全には信頼できる接続元端末が別途必要です[[7]](#ch60-ref-7)。Protected Users や多要素認証（MFA）も資格情報の露出や認証強度を補う対策であるため、侵害された端末からの管理操作を防ぐには PAW と組み合わせます[[7]](#ch60-ref-7)。クラウドの Conditional Access が評価するのは [Entra ID](../GLOSSARY.md#term-entra-id) へのサインインであり、オンプレミス DC との [Kerberos](../GLOSSARY.md#term-kerberos)／NTLM 交換にはオンプレミス側の保護を別に設計します。PAW の構築手順は、GPO で構成する場合、Intune・Conditional Access で構成する場合、Azure Bastion 経由でオンプレミス AD を管理する場合に分けて、[第65章](65-paw-build-example.md)で扱います。RDP の接続先へ資格情報を渡さない2つの方式は[3.1節](#ch60-rdp-credentials)で比べます。
 
@@ -730,7 +730,7 @@ Remove-ADGroupMember -Identity 'Protected Users' -Members 'sales01' -Confirm:$fa
 
 | 問い | 答え | 詳しい節 |
 | --- | --- | --- |
-| Domain Admins の人数を減らすだけで制御面を守れないのはなぜか | DC の仮想化ホスト、バックアップ、GPO、PKI、LAPS の読取・復号権限など、管理者グループの外にも制御面を変更できる経路が存在するためです。 | [2.1節](#ch60-privileged-control-plane) |
+| Domain Admins の人数を減らすだけでコントロール プレーンを守れないのはなぜか | DC の仮想化ホスト、バックアップ、GPO、PKI、LAPS の読取・復号権限など、管理者グループの外にもコントロール プレーンを変更できる経路が存在するためです。 | [2.1節](#ch60-privileged-control-plane) |
 | クリーンソースの原則において、踏み台サーバーだけで一般端末からの特権操作を守れないのはなぜか | 管理セッションの安全性は接続元デバイスの信頼水準が上限になり、侵害された一般端末では入力や資格情報・セッションを奪えるためです。 | [2.2節](#ch60-trusted-admin-workstations)、[4.2節](#ch60-observe-trusted-admin-workstations) |
 | AD の期限付きグループ所属が満了した直後でも、既存セッションの権限が残ることがあるのはなぜか | KDC が発行する TGT の寿命は残り時間に制限されますが、サインイン済みのローカル セッションのアクセス トークンは再サインインまで更新されないためです。 | [2.3節](#ch60-jit-jea)、[4.3節](#ch60-observe-jit-jea) |
 | Protected Users にサービス アカウントやコンピューター アカウントを入れないのはなぜか | ホスト上にパスワードや証明書を持つため同じローカル保護にならず、DC 側の制限（NTLM 拒否や着信認証の失敗、240分 TGT 固定）で業務や管理通信が停止するためです。 | [2.4節](#ch60-protected-users)、[4.4節](#ch60-observe-protected-users) |
@@ -742,7 +742,7 @@ Protected Users の NTLM 制限は[第32章 3.8節](32-ntlm-authentication.md#ch
 <a id="ch60-references" name="ch60-references"></a>
 
 ## 参考資料
-- [1] <a id="ch60-ref-1" name="ch60-ref-1"></a>AD DS Tier Model for Privileged Access Security in Windows Server（AD Tier モデルと制御面の分離）。https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/tier-model
+- [1] <a id="ch60-ref-1" name="ch60-ref-1"></a>AD DS Tier Model for Privileged Access Security in Windows Server（AD Tier モデルとコントロール プレーンの分離）。https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/tier-model
 - [2] <a id="ch60-ref-2" name="ch60-ref-2"></a>Why are privileged access devices important（クリーンソース、端末と全経路）。https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-devices
 - [3] <a id="ch60-ref-3" name="ch60-ref-3"></a>Overview of Just Enough Administration。https://learn.microsoft.com/en-us/powershell/scripting/security/remoting/jea/overview
 - [4] <a id="ch60-ref-4" name="ch60-ref-4"></a>Guidance about how to configure protected accounts（Protected Users、サービス アカウントとコンピューター アカウントの制約）。https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/how-to-configure-protected-accounts

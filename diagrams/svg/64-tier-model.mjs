@@ -1,7 +1,7 @@
 // 第64章 Tier モデルの設計と導入の図（svgfig の型による定義）。中身は diagrams/src/64-tier-model.mjs と同じ。
 const S = 'server';
 export const figures = [
-  { id: '64-tier-model-03', title: '上位の管理者のログオンと下位の変更権限が制御面へ届く経路', message: '残った認証材料と、下位に付与した変更権限が、DC へ届く',
+  { id: '64-tier-model-03', title: '上位の管理者のログオンと下位の変更権限がコントロール プレーンへ届く経路', message: '残った認証材料と、下位に付与した変更権限が、DC へ届く',
     blocks: [{ type: 'topology', gap: 190, groups: [
       { id: 't1', title: 'Tier 1', icon: S, nodes: [
         { id: 'rights', title: '下位に付与した\n変更権限', detail: 'GPO編集・OUのACL変更\nバックアップの復元など', icon: 'key-round', tone: 'warn' },

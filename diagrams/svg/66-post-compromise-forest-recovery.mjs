@@ -195,7 +195,7 @@ export const figures = [
         { tone: 'ok', title: '作業は止まらない', detail: '一時アカウントも新アカウントも、\n拒否の対象外の Tier 0 の機器だけで使う' }] }],
     footer: '段階5は一時的な特権アカウントで作業する。段階5の最後に新 Tier 0 アカウントで管理できると確かめ、段階6〜8はそのアカウントで作業する\n一時アカウントは予備として残し、段階9の最初に削除する' },
 
-  { id: '66-post-compromise-forest-recovery-01', title: '侵害時に点検・排除する制御面の永続化経路', message: '5つの永続化の場所を、復元した 1台の DC 上で取り除く',
+  { id: '66-post-compromise-forest-recovery-01', title: '侵害時に点検・排除するコントロール プレーンの永続化経路', message: '5つの永続化の場所を、復元した 1台の DC 上で取り除く',
     relabel: { '2回回転': '2回リセット' },
     blocks: [{ type: 'topology', gap: 220, groups: [
       { id: 'gp', title: '5つの永続化の場所', icon: 'skull', nodes: [

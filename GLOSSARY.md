@@ -1403,7 +1403,7 @@ PowerShell の管理作業で、担当者が実行できるコマンドなどを
 ### AD Tier モデル（AD Tier Model）
 <!-- aliases: AD Tierモデル | AD Tier モデル | Tierモデル | Tier モデル | Tier Model | Tier 0 | Tier0 -->
 
-どの範囲を管理できるかでアカウントや端末を層に分ける設計。最上位の Tier 0 には ID の制御面を管理できる資産を置き、その資格情報を下位の端末へ持ち込まないようにする。
+どの範囲を管理できるかでアカウントや端末を層に分ける設計。最上位の Tier 0 には ID のコントロール プレーンを管理できる資産を置き、その資格情報を下位の端末へ持ち込まないようにする。
 
 詳しく読む：[第64章 1.3節 Tier モデルとは：制御できる範囲で資産を Tier 0・Tier 1・Tier 2 に分ける](articles/64-tier-model.md#ch64-administrative-boundaries)
 
