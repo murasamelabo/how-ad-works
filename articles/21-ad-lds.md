@@ -823,7 +823,7 @@ bind proxy のバインドで送られるのは Windows のユーザーのパス
 
 [図21-17](#figure-21-ad-lds-18)から分かるとおり、同じ構成セットに属する 2台のホスト間で複製によって自動的にそろうのは、構成パーティションに保存される構成セットの設定だけです。OS の認証・パスワードポリシーや、インスタンス固有のレジストリ値である `LDAPServerIntegrity`（2.7.3節）、TLS 証明書の秘密鍵（[2.7.4節](#ch21-bind-protection-b8d04ab)）といった設定は複製されず、ホストやインスタンスごとに個別に管理されます。
 
-実機で確かめる：[4.8.2 AD LDS 構成セットの LDAP 設定・削除標識の有効期間・Query Policy を確認する](#ch21-observe-lds-settings)
+実機で確かめる：[4.8.2 AD LDS 構成セットの LDAP 設定・tombstone の有効期間・Query Policy を確認する](#ch21-observe-lds-settings)
 
 <a id="ch21-bind-protection-9cb3256" name="ch21-bind-protection-9cb3256"></a>
 
@@ -975,9 +975,9 @@ Instances は、インスタンスどうしが複製するための管理用の�
 
 <a id="ch21-observe-adlds-quota-container" name="ch21-observe-adlds-quota-container"></a>
 
-#### 2.8.8 msDS-QuotaContainer の既定クォータと削除標識係数の表示
+#### 2.8.8 msDS-QuotaContainer の既定クォータと tombstone 係数の表示
 
-構成 NC やアプリケーション NC 配下の `CN=NTDS Quotas`（`msDS-QuotaContainer`）には、既定の所有オブジェクト上限（`msDS-DefaultQuota`）と削除標識の換算係数（`msDS-TombstoneQuotaFactor`）が格納されています。設定値を取得するコマンドは次のとおりです。
+構成 NC やアプリケーション NC 配下の `CN=NTDS Quotas`（`msDS-QuotaContainer`）には、既定の所有オブジェクト上限（`msDS-DefaultQuota`）と tombstone の換算係数（`msDS-TombstoneQuotaFactor`）が格納されています。設定値を取得するコマンドは次のとおりです。
 
 ```powershell
 Import-Module ActiveDirectory
@@ -992,7 +992,7 @@ Get-ADObject -Server 'srv01.ad.example.com:389' -SearchBase (Get-ADRootDSE -Serv
 
 **画面21-3**　AD LDS 構成 NC 配下の msDS-QuotaContainer（msDS-DefaultQuota・msDS-TombstoneQuotaFactor）
 
-[画面21-3](#ch21-screen-verify-18-31)では、`Name : NTDS Quotas` に対して `msDS-DefaultQuota` が未設定（空欄＝既定では無制限）、`msDS-TombstoneQuotaFactor` が `100`（削除標識も通常のオブジェクトと同じ 100% の重みで所有数に算入）となっています。特定のサービスアカウントやテナント管理者にオブジェクト作成数の上限を課す場合は、対象パーティションの `CN=NTDS Quotas` 配下にクォータ仕様オブジェクトを追加するか `msDS-DefaultQuota` を設定します。
+[画面21-3](#ch21-screen-verify-18-31)では、`Name : NTDS Quotas` に対して `msDS-DefaultQuota` が未設定（空欄＝既定では無制限）、`msDS-TombstoneQuotaFactor` が `100`（tombstone も通常のオブジェクトと同じ 100% の重みで所有数に算入）となっています。特定のサービスアカウントやテナント管理者にオブジェクト作成数の上限を課す場合は、対象パーティションの `CN=NTDS Quotas` 配下にクォータ仕様オブジェクトを追加するか `msDS-DefaultQuota` を設定します。
 
 <a id="ch21-roles-and-acls-3970fdc" name="ch21-roles-and-acls-3970fdc"></a>
 
@@ -1338,9 +1338,9 @@ Non-Authoritative Restore と Authoritative Restore の動きの違いを[図21-
 
 #### 3.2.6 削除の保持期間と古いバックアップ
 
-`tombstoneLifetime` や `msDS-DeletedObjectLifetime` は、削除標識を何日残すかを決め、どこまで古いバックアップから戻せるかや、長く止まっていたレプリカを複製に戻せるかに関わります[[22]](#ch21-ref-22)。この期間を過ぎた削除標識は消えるので、それより古いバックアップから戻したレプリカは、ほかのレプリカですでに削除標識が消えた削除を受け取れず、削除されたはずのオブジェクトを持ち続けます。普通の複製だけでは安全にそろわないことがあるので、残す期間とバックアップを取った時点を照らし合わせ、その期間より古いバックアップは使わないでください。
+`tombstoneLifetime` や `msDS-DeletedObjectLifetime` は、tombstone を何日残すかを決め、どこまで古いバックアップから戻せるかや、長く止まっていたレプリカを複製に戻せるかに関わります[[22]](#ch21-ref-22)。この期間を過ぎた tombstone は消えるので、それより古いバックアップから戻したレプリカは、ほかのレプリカですでに tombstone が消えた削除を受け取れず、削除されたはずのオブジェクトを持ち続けます。普通の複製だけでは安全にそろわないことがあるので、残す期間とバックアップを取った時点を照らし合わせ、その期間より古いバックアップは使わないでください。
 
-複製の遅れが `tombstoneLifetime`（削除標識を残す期間）より長くなると、データ不整合が起きます。削除の情報を受け取ったレプリカでは、期間を過ぎた削除の情報がガベージコレクションで消去されます。削除の情報を受け取らないまま期間を超えたレプリカが後から複製に戻ると、そのレプリカにだけ、削除されたはずのオブジェクトが残ります。こうした[残留オブジェクト](../GLOSSARY.md#term-lingering-object)（lingering object）が生じた場合は、管理者が整合を取り直す必要があります[[22]](#ch21-ref-22)。削除の情報が消える前後にレプリカ間で何が起きるかは、[図21-26](#figure-21-ad-lds-26)のとおりです。
+複製の遅れが `tombstoneLifetime`（tombstone を残す期間）より長くなると、データ不整合が起きます。削除の情報を受け取ったレプリカでは、期間を過ぎた削除の情報がガベージコレクションで消去されます。削除の情報を受け取らないまま期間を超えたレプリカが後から複製に戻ると、そのレプリカにだけ、削除されたはずのオブジェクトが残ります。こうした[残留オブジェクト](../GLOSSARY.md#term-lingering-object)（lingering object）が生じた場合は、管理者が整合を取り直す必要があります[[22]](#ch21-ref-22)。削除の情報が消える前後にレプリカ間で何が起きるかは、[図21-26](#figure-21-ad-lds-26)のとおりです。
 
 <a id="figure-21-ad-lds-26" name="figure-21-ad-lds-26"></a>
 
@@ -2518,7 +2518,7 @@ Get-ChildItem -LiteralPath 'C:\Program Files\Microsoft ADAM\Instance1\data'
 
 <a id="ch21-observe-lds-settings" name="ch21-observe-lds-settings"></a>
 
-#### 4.8.2 AD LDS 構成セットの LDAP 設定・削除標識の有効期間・Query Policy を確認する
+#### 4.8.2 AD LDS 構成セットの LDAP 設定・tombstone の有効期間・Query Policy を確認する
 
 [2.7.2節](#ch21-bind-protection-8990517)と[3.2.6節](#ch21-storage-and-recovery-1bbceb5)で扱った設定値を読むため、AD LDS の `Directory Service` オブジェクトにある `tombstoneLifetime`・`msDS-DeletedObjectLifetime`・`msDS-Other-Settings` と、`Default Query Policy` の `lDAPAdminLimits` を取得します。
 
@@ -2658,7 +2658,7 @@ AD LDS は、AD DS と同じ DSA と ESE を基盤にしながら、ドメイン
 | AD LDS ユーザー・Windows の主体・`bind proxy` の違いと空パスワード対策は何か | AD LDS ユーザーはインスタンス自身がパスワードを検証し、Windows の主体と `bind proxy` は Windows 側が認証します。空パスワードの simple bind は非認証バインドとして成功するため、`DenyUnauthenticatedBind=1` やアプリ側検証で防ぎます | [2.6 認証とバインド](#ch21-authentication-and-bind)、[4.5.3 AD LDS の空パスワード Simple Bind と DenyUnauthenticatedBind 設定を確認する](#ch21-observe-empty-pw-bind) |
 | 構成セット全体でそろう設定とホスト・インスタンス固有の保護はどう分かれるか | `msDS-Other-Settings` は複製で全レプリカにそろいますが、`LDAPServerIntegrity`、LDAPS 証明書の秘密鍵権限、パスワード・監査ポリシーはホストまたはインスタンスごとに個別に設定します | [2.7 バインドと通信の保護](#ch21-bind-protection) |
 | 認証後のアクセス判定とクォータはどう働くか | 認証源にかかわらず、バインド時に組み立てたセキュリティコンテキスト（SID と `CN=Roles` のロール所属）と対象オブジェクトの ACL で操作可否を判定し、`NTDS Quotas` で作成上限を制御します | [2.8 認可：セキュリティコンテキスト、ACL、ロール](#ch21-roles-and-acls) |
-| 同じ構成セット内でパーティションはどう複製され、どう復元するか | 構成 NC とスキーマ NC は全インスタンスへ、アプリケーションパーティションは保持するインスタンス間だけでマルチマスター複製されます。誤操作からの回復にはバックアップが必要であり、Non-Authoritative Restore と Authoritative Restore、および削除標識の有効期間を正しく扱います | [2.9 複製](#ch21-lds-replication)、[3.2 データベース、バックアップ、復元](#ch21-storage-and-recovery) |
+| 同じ構成セット内でパーティションはどう複製され、どう復元するか | 構成 NC とスキーマ NC は全インスタンスへ、アプリケーションパーティションは保持するインスタンス間だけでマルチマスター複製されます。誤操作からの回復にはバックアップが必要であり、Non-Authoritative Restore と Authoritative Restore、および tombstone の有効期間を正しく扱います | [2.9 複製](#ch21-lds-replication)、[3.2 データベース、バックアップ、復元](#ch21-storage-and-recovery) |
 
 <a id="ch21-related" name="ch21-related"></a>
 

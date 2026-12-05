@@ -33,7 +33,7 @@
   - [2.8 SYSVOL の DFSR の回復](#ch27-dfsr-recovery)
   - [2.9 状態の確認に使う値とコマンド](#ch27-observations)
 - [3. 詳細：有効期間・バックアップ期限と仕様](#ch27-details)
-  - [3.1 削除標識と削除済みオブジェクトの有効期間](#ch27-deletion-retention)
+  - [3.1 tombstone と削除済みオブジェクトの有効期間](#ch27-deletion-retention)
   - [3.2 設定値・既定値・上限の一覧](#ch27-reference-values)
 - [4. 実機で確かめる：Recycle Bin・Authoritative Restore・回復動作の検証](#ch27-hands-on)
   - [4.1 道具、権限、状態を変える操作の注意](#ch27-ho-tools)
@@ -84,7 +84,7 @@ AD DS の回復機構は障害の範囲に応じた復元手段を提供しま�
 
 - 運用：誤削除時に同名アカウントを作り直してよいか、Recycle Bin とバックアップ復元のどちらを選ぶかを判断する
 - セキュリティ：侵害やランサムウェア被害の後に、単一 DC の復元ではなく隔離したフォレスト回復へ切り替える境界を判断する
-- 移行と基盤設計：バックアップの保管方針と、削除標識・削除済みオブジェクトの有効期間の整合、DSRM パスワードの保管方法、SYSVOL の独立した回復手順を設計する
+- 移行と基盤設計：バックアップの保管方針と、tombstone・削除済みオブジェクトの有効期間の整合、DSRM パスワードの保管方法、SYSVOL の独立した回復手順を設計する
 
 <a id="ch27-overview-bf8578a" name="ch27-overview-bf8578a"></a>
 
@@ -98,7 +98,7 @@ AD DS の回復は、削除済みオブジェクトの段階的保持、Non-Auth
 
 削除したオブジェクトの全属性を無期限に保持し続ける方式では、フォレスト内のすべての DC でデータベース容量と複製負荷が増え続けます[[2]](#ch27-ref-2)[[3]](#ch27-ref-3)。すべての DC を仮想マシンのスナップショットやバックアップから一斉に巻き戻す方式では、複製履歴の不整合や侵害要素の再持ち込みを防げません[[4]](#ch27-ref-4)[[6]](#ch27-ref-6)。また、AD DS のデータベース（NTDS）の Authoritative Restore で[グループポリシー](../GLOSSARY.md#term-group-policy)のファイル実体（SYSVOL）まで自動同期させることは、NTDS の属性単位の複製と DFSR のファイル単位の複製が独立しているためできません[[5]](#ch27-ref-5)。
 
-AD DS の既定の削除は最小限の属性だけを残す削除標識（tombstone）で、削除の事実を全 DC へ複製しながらデータベース肥大化を抑えます。任意機能として AD Recycle Bin を有効化した場合に限り、全属性とリンクを保持する削除済みオブジェクト（Deleted）と、属性を取り除いた recycled オブジェクト（Recycled）の2段階に分かれます[[1]](#ch27-ref-1)[[2]](#ch27-ref-2)[[3]](#ch27-ref-3)[[24]](#ch27-ref-24)。バックアップ復元では、既定を他 DC に追いつく Non-Authoritative Restore とし、他 DC の削除を上書きしたいときだけ DSRM でバージョンを引き上げる Authoritative Restore を重ねます[[12]](#ch27-ref-12)[[16]](#ch27-ref-16)。フォレスト全体の信頼が失われた場合は、古い DC を遮断した隔離ネットワークでルートドメインから再構築し、SYSVOL は DFSR の権限のある同期で別系統として回復します[[4]](#ch27-ref-4)[[5]](#ch27-ref-5)。例外として、Recycle Bin 有効化前の削除や有効期間経過後のオブジェクトはオンライン復元できず[[1]](#ch27-ref-1)[[24]](#ch27-ref-24)、`sAMAccountType` や `objectCategory` が欠損したオブジェクトの修復は Windows Server 2025 の `fixupObjectState` を使います[[28]](#ch27-ref-28)。
+AD DS の既定の削除は最小限の属性だけを残す tombstone で、削除の事実を全 DC へ複製しながらデータベース肥大化を抑えます。任意機能として AD Recycle Bin を有効化した場合に限り、全属性とリンクを保持する削除済みオブジェクト（Deleted）と、属性を取り除いた recycled オブジェクト（Recycled）の2段階に分かれます[[1]](#ch27-ref-1)[[2]](#ch27-ref-2)[[3]](#ch27-ref-3)[[24]](#ch27-ref-24)。バックアップ復元では、既定を他 DC に追いつく Non-Authoritative Restore とし、他 DC の削除を上書きしたいときだけ DSRM でバージョンを引き上げる Authoritative Restore を重ねます[[12]](#ch27-ref-12)[[16]](#ch27-ref-16)。フォレスト全体の信頼が失われた場合は、古い DC を遮断した隔離ネットワークでルートドメインから再構築し、SYSVOL は DFSR の権限のある同期で別系統として回復します[[4]](#ch27-ref-4)[[5]](#ch27-ref-5)。例外として、Recycle Bin 有効化前の削除や有効期間経過後のオブジェクトはオンライン復元できず[[1]](#ch27-ref-1)[[24]](#ch27-ref-24)、`sAMAccountType` や `objectCategory` が欠損したオブジェクトの修復は Windows Server 2025 の `fixupObjectState` を使います[[28]](#ch27-ref-28)。
 
 これらの回復手段を運用に取り入れると、次の課題が生じます。
 
@@ -194,7 +194,7 @@ AD DS の既定の削除は最小限の属性だけを残す削除標識（tombs
 
 実機で確かめる：[4.4 誤削除が複製された範囲を確認する](#ch27-observe-recovery-selection)、[4.4.1 誤削除がほかの DC へ複製される様子](#ch27-screen-verify-22-01-section)
 
-さらに詳しく：[3.1 削除標識と削除済みオブジェクトの有効期間](#ch27-deletion-retention)、[3.2 設定値・既定値・上限の一覧](#ch27-reference-values)
+さらに詳しく：[3.1 tombstone と削除済みオブジェクトの有効期間](#ch27-deletion-retention)、[3.2 設定値・既定値・上限の一覧](#ch27-reference-values)
 
 <a id="ch27-recycle-bin-enablement" name="ch27-recycle-bin-enablement"></a>
 
@@ -214,7 +214,7 @@ AD Recycle Bin は**既定では無効**で、有効にした後は**無効へ�
 
 ただし、`EnabledScopes` から分かるのは、任意機能を有効にした範囲と必要なフォレスト機能レベルだけです。すべての DC で複製が成功していることや、目的のオブジェクトが有効期間の中にあって復元できることまでは示しません。そのため、どの DC に問い合わせたか、任意機能の範囲、各 DC での複製の成功を別々に確かめます。削除されたオブジェクトの値を調べるときは、秘密に関わる属性を出力せず、識別と状態の属性（`isDeleted`、`lastKnownParent` など）だけを取得します。
 
-Recycle Bin で復元できるのは、**有効にした後に削除され、まだ復元できる状態と期間の中にある**オブジェクトだけです[[1]](#ch27-ref-1)。有効にする前に削除されて削除標識（tombstone）になったオブジェクトの属性は、後から作り直せません。また、同じ displayName や sAMAccountName でユーザーを作り直しても、新しいオブジェクトには新しいセキュリティ識別子（SID）と [objectGUID](../GLOSSARY.md#term-object-guid) が割り当てられます。既存のアクセス制御リスト（ACL）やグループのメンバーシップは古い SID を指しているので、作り直したユーザーには、元の主体が持っていた権限もグループ所属も引き継がれません。
+Recycle Bin で復元できるのは、**有効にした後に削除され、まだ復元できる状態と期間の中にある**オブジェクトだけです[[1]](#ch27-ref-1)。有効にする前に削除されて tombstone になったオブジェクトの属性は、後から作り直せません。また、同じ displayName や sAMAccountName でユーザーを作り直しても、新しいオブジェクトには新しいセキュリティ識別子（SID）と [objectGUID](../GLOSSARY.md#term-object-guid) が割り当てられます。既存のアクセス制御リスト（ACL）やグループのメンバーシップは古い SID を指しているので、作り直したユーザーには、元の主体が持っていた権限もグループ所属も引き継がれません。
 
 有効にする操作は取り消せず、フォレスト全体に及ぶため、変更の承認、DB の容量、既存の DC との互換性、バックアップと復元の試験を前提に計画します。フォレスト全体の任意機能の有効化は、[ドメイン名前付けマスター](../GLOSSARY.md#term-domain-naming-master)上で `CN=Partitions` コンテナーに対する `Manage-Optional-Features` 制御アクセス権を要求するため、既定では `Enterprise Admins` のメンバーシップが必要です[[2]](#ch27-ref-2)[[26]](#ch27-ref-26)（単一ドメイン構成の手順書[[1]](#ch27-ref-1)には `Domain Admins` と記載された箇所もありますが、子ドメインの `Domain Admins` では構成 NC を更新できません）。`Enterprise Admins` の権限は必要なときだけ一時的に付与して実行します。
 
@@ -266,15 +266,15 @@ dsacls 'CN=Deleted Objects,DC=ad,DC=example,DC=com' | Select-Object -First 18
 
 実機で確かめる：[4.2 Recycle Bin が有効な範囲を確認する](#ch27-observe-recycle-bin-enablement)、[4.2.1 Recycle Bin が無効のときの管理センター](#ch27-screen-verify-22-02-a-section)、[4.2.2 有効化を取り消せないことを示す警告](#ch27-screen-verify-22-02-b-section)、[4.2.3 有効化前後の Get-ADOptionalFeature を確認する](#ch27-screen-verify-22-06-a-section)、[4.8 同名再作成での別主体化と Recycle Bin 復元時の名前衝突を確認する](#ch27-observe-recreate-conflict)
 
-さらに詳しく：[3.1 削除標識と削除済みオブジェクトの有効期間](#ch27-deletion-retention)、[3.2 設定値・既定値・上限の一覧](#ch27-reference-values)
+さらに詳しく：[3.1 tombstone と削除済みオブジェクトの有効期間](#ch27-deletion-retention)、[3.2 設定値・既定値・上限の一覧](#ch27-reference-values)
 
 <a id="ch27-deleted-object-states" name="ch27-deleted-object-states"></a>
 
 ### 2.3 削除されたオブジェクトの状態遷移
 
-Recycle Bin が無効のときにオブジェクトを削除すると、多くの属性が取り除かれた削除標識（tombstone）になります。削除標識は、削除が起きたことをほかの DC へ複製で知らせるために、削除標識の有効期間（tombstone lifetime）のあいだ残されます。Recycle Bin が有効なときは、まず属性とリンクをほぼすべて残した削除済みオブジェクト（deleted-object）になり、削除済みオブジェクトの有効期間（deleted-object lifetime）が過ぎると、属性を取り除かれた recycled オブジェクトになります。recycled オブジェクトは削除標識と同じように扱われ、さらに tombstone lifetime のあいだ残ってから、ガベージコレクションで DB から取り除かれます[[2]](#ch27-ref-2)[[3]](#ch27-ref-3)[[14]](#ch27-ref-14)。そのため、Recycle Bin が有効な場合に削除したオブジェクトが DB に残る期間は、2つの有効期間を足した長さになります[[15]](#ch27-ref-15)。deleted オブジェクトと recycled オブジェクトはいずれも `CN=Deleted Objects` コンテナー内で `isDeleted` が `TRUE` のまま残ります。ADAC の `Deleted Objects` と `Get-ADObject -IncludeDeletedObjects` が表示するのは deleted の段階までで、recycled のオブジェクトは表示されません。Recycle Bin で元に戻せるのも、`isRecycled` が未設定の deleted の段階だけです[[2]](#ch27-ref-2)[[23]](#ch27-ref-23)。
+Recycle Bin が無効のときにオブジェクトを削除すると、多くの属性が取り除かれた tombstone になります。tombstone は、削除が起きたことをほかの DC へ複製で知らせるために、tombstone の有効期間（tombstone lifetime）のあいだ残されます。Recycle Bin が有効なときは、まず属性とリンクをほぼすべて残した削除済みオブジェクト（deleted-object）になり、削除済みオブジェクトの有効期間（deleted-object lifetime）が過ぎると、属性を取り除かれた recycled オブジェクトになります。recycled オブジェクトは tombstone と同じように扱われ、さらに tombstone lifetime のあいだ残ってから、ガベージコレクションで DB から取り除かれます[[2]](#ch27-ref-2)[[3]](#ch27-ref-3)[[14]](#ch27-ref-14)。そのため、Recycle Bin が有効な場合に削除したオブジェクトが DB に残る期間は、2つの有効期間を足した長さになります[[15]](#ch27-ref-15)。deleted オブジェクトと recycled オブジェクトはいずれも `CN=Deleted Objects` コンテナー内で `isDeleted` が `TRUE` のまま残ります。ADAC の `Deleted Objects` と `Get-ADObject -IncludeDeletedObjects` が表示するのは deleted の段階までで、recycled のオブジェクトは表示されません。Recycle Bin で元に戻せるのも、`isRecycled` が未設定の deleted の段階だけです[[2]](#ch27-ref-2)[[23]](#ch27-ref-23)。
 
-削除済みオブジェクトをもう一度削除した場合も、`isRecycled` が True の recycled オブジェクトになります（[画面27-13](#ch27-screen-verify-22-03)）。また、Recycle Bin を有効にした時点ですでに存在していた削除標識も、有効化に伴ってすべて `isRecycled` が True の recycled オブジェクトへ変換され、削除標識と同じように扱われます[[14]](#ch27-ref-14)[[24]](#ch27-ref-24)。一方、Recycle Bin が無効なフォレストの削除標識には `isRecycled` が設定されず `isDeleted` だけが True になるため、あるオブジェクトを完全復元できるかどうかは、フォレストで Recycle Bin が有効か、`isRecycled` が未設定か、属性が残っているかを合わせて判断します。
+削除済みオブジェクトをもう一度削除した場合も、`isRecycled` が True の recycled オブジェクトになります（[画面27-13](#ch27-screen-verify-22-03)）。また、Recycle Bin を有効にした時点ですでに存在していた tombstone も、有効化に伴ってすべて `isRecycled` が True の recycled オブジェクトへ変換され、tombstone と同じように扱われます[[14]](#ch27-ref-14)[[24]](#ch27-ref-24)。一方、Recycle Bin が無効なフォレストの tombstone には `isRecycled` が設定されず `isDeleted` だけが True になるため、あるオブジェクトを完全復元できるかどうかは、フォレストで Recycle Bin が有効か、`isRecycled` が未設定か、属性が残っているかを合わせて判断します。
 
 削除にかかわる状態ごとに、見分ける手がかりと、回復の上での意味を次に整理します。
 
@@ -284,9 +284,9 @@ Recycle Bin が無効のときにオブジェクトを削除すると、多く�
 |Deleted（Recycle Bin 有効後）|`isDeleted` が True、Deleted Objects コンテナーの下、元の親の情報（`lastKnownParent`）|リンク属性と非リンク属性の値を残す、復元できる期間|
 |Recycled|`isRecycled` が True、属性が取り除かれている|Recycle Bin で完全に復元する対象ではない|
 |Removed|ガベージコレクションの後|ディレクトリ上から回復できない|
-|Tombstone（Recycle Bin が無効のときの削除）|削除を複製するための、属性を減らしたオブジェクト|削除標識からの復活では、属性とリンクは完全には戻らない|
+|Tombstone（Recycle Bin が無効のときの削除）|削除を複製するための、属性を減らしたオブジェクト|tombstone からの復活では、属性とリンクは完全には戻らない|
 
-Recycle Bin が有効なフォレストで削除した直後の削除済みオブジェクト（`isDeleted = TRUE` かつ `isRecycled` が未設定）には、`lastKnownParent`、`msDS-LastKnownRDN`、`objectSid` に加えて `department` などの一般属性やリンク属性も残ります。一方、削除済みオブジェクトの有効期間が過ぎるか、削除済みオブジェクトに対してもう一度 `Remove-ADObject` を実行すると、`isRecycled = TRUE` の recycled オブジェクトへ移り、レプリケーション追跡に必要な最小限の属性（`objectSid`、`lastKnownParent`、`msDS-LastKnownRDN` など）を残して大半の属性が取り除かれます[[14]](#ch27-ref-14)。Recycle Bin を有効にする前に削除された削除標識も同様に属性が取り除かれた状態にあるため、後から Recycle Bin を有効にしても完全復元の対象にはなりません[[1]](#ch27-ref-1)。ここまでの状態の移り変わりを[図27-4](#figure-27-recovery-recycle-bin-01)に示します。
+Recycle Bin が有効なフォレストで削除した直後の削除済みオブジェクト（`isDeleted = TRUE` かつ `isRecycled` が未設定）には、`lastKnownParent`、`msDS-LastKnownRDN`、`objectSid` に加えて `department` などの一般属性やリンク属性も残ります。一方、削除済みオブジェクトの有効期間が過ぎるか、削除済みオブジェクトに対してもう一度 `Remove-ADObject` を実行すると、`isRecycled = TRUE` の recycled オブジェクトへ移り、レプリケーション追跡に必要な最小限の属性（`objectSid`、`lastKnownParent`、`msDS-LastKnownRDN` など）を残して大半の属性が取り除かれます[[14]](#ch27-ref-14)。Recycle Bin を有効にする前に削除された tombstone も同様に属性が取り除かれた状態にあるため、後から Recycle Bin を有効にしても完全復元の対象にはなりません[[1]](#ch27-ref-1)。ここまでの状態の移り変わりを[図27-4](#figure-27-recovery-recycle-bin-01)に示します。
 
 <a id="figure-27-recovery-recycle-bin-01" name="figure-27-recovery-recycle-bin-01"></a>
 
@@ -302,7 +302,7 @@ Recycle Bin が有効なフォレストで削除した直後の削除済みオ�
 
 実機で確かめる：[4.5 削除されたオブジェクトの状態を属性で確認する](#ch27-observe-deleted-object-states)、[4.5.1 削除済みオブジェクトともう一度削除した recycled オブジェクトの属性](#ch27-screen-verify-22-03-section)、[4.7 Recycle Bin の復元対象と親の状態を確認する](#ch27-object-restore-checks)、[4.7.1 復元に必要な権限と同じ NC という制約](#ch27-object-restore-checks-d8702cb)、[4.7.2 誤削除防止（ProtectedFromAccidentalDeletion）の ON / OFF で変わる削除の挙動](#ch27-observe-protected-deletion)
 
-さらに詳しく：[3.1 削除標識と削除済みオブジェクトの有効期間](#ch27-deletion-retention)、[3.2 設定値・既定値・上限の一覧](#ch27-reference-values)
+さらに詳しく：[3.1 tombstone と削除済みオブジェクトの有効期間](#ch27-deletion-retention)、[3.2 設定値・既定値・上限の一覧](#ch27-reference-values)
 
 <a id="ch27-link-recovery" name="ch27-link-recovery"></a>
 
@@ -352,7 +352,7 @@ Get-ADObject -SearchBase (Get-ADRootDSE).schemaNamingContext -LDAPFilter '(lDAPD
 
 Recycle Bin は正常なフォレストの中で削除を取り消す仕組みなので、Recycle Bin を有効にしていなかった場合や、DC そのものが壊れた場合には、バックアップが回復の出発点になります。System State のバックアップは、AD DS の DB を含む OS の状態を、互いに整合した形で取得して回復するための仕組みであり、NTDS.DIT というファイル1つのコピーではありません。DC のバックアップでは、ディレクトリ、関係する OS の状態、SYSVOL、バックアップの方式、復元先との互換性をまとめて考えます。VM のディスクのコピーやスナップショットを、System State のバックアップと同じものとして扱ってはなりません（[第26章 2.6節](26-virtualized-domain-controllers.md#ch26-protection-limits)）[[4]](#ch27-ref-4)[[6]](#ch27-ref-6)。
 
-オンラインの DC で System State をバックアップする際は、AD DS の DB を処理する `NTDS` ライターのほか、SYSVOL を複製する `DFS Replication service writer`、`Registry Writer`、`System Writer` などの VSS ライターが連携して静止点を取ります。また、バックアップが完了するたびに各 NC ルートの `dSASignature` 属性が更新されてほかの DC へ複製されるため、`repadmin /showbackup` で各 NC の最終バックアップ時刻を確認できます。既定では削除標識の有効期間の半分を超えてバックアップされていない NC があるとイベント `2089` が記録されます[[13]](#ch27-ref-13)。過去の属性値やグループ所属だけを確認したい場合は、`ntdsutil snapshot` で取得した VSS スナップショットやバックアップから [`ntds.dit`](../GLOSSARY.md#term-ntds-dit) を取り出し、`dsamain.exe`（Active Directory データベースマウントツール）で別ポート（例：`:51389`）に読み取り専用でマウントする方法もあります。DC を DSRM へ入れずに稼働中の状態と比較・抽出できます[[21]](#ch27-ref-21)。
+オンラインの DC で System State をバックアップする際は、AD DS の DB を処理する `NTDS` ライターのほか、SYSVOL を複製する `DFS Replication service writer`、`Registry Writer`、`System Writer` などの VSS ライターが連携して静止点を取ります。また、バックアップが完了するたびに各 NC ルートの `dSASignature` 属性が更新されてほかの DC へ複製されるため、`repadmin /showbackup` で各 NC の最終バックアップ時刻を確認できます。既定では tombstone の有効期間の半分を超えてバックアップされていない NC があるとイベント `2089` が記録されます[[13]](#ch27-ref-13)。過去の属性値やグループ所属だけを確認したい場合は、`ntdsutil snapshot` で取得した VSS スナップショットやバックアップから [`ntds.dit`](../GLOSSARY.md#term-ntds-dit) を取り出し、`dsamain.exe`（Active Directory データベースマウントツール）で別ポート（例：`:51389`）に読み取り専用でマウントする方法もあります。DC を DSRM へ入れずに稼働中の状態と比較・抽出できます[[21]](#ch27-ref-21)。
 
 各ドメインで少なくとも2台の書き込み可能な DC を定期的にバックアップし、複数の回復点から選べるようにしておきます[[4]](#ch27-ref-4)。Windows Server 2025 で [32KB データベースページ](../GLOSSARY.md#term-32kb-pages)の任意機能を有効化したフォレストでは、有効化前に取得した 8KB 形式のバックアップは通常の DC 復元に使えません。そのため、Windows Server 2025 以降の DC で取得した 32KB 形式のバックアップから復元します（[第4章 2.4節](04-database-32k-pages.md#ch04-irreversibility-and-recovery)）。読み取り専用ドメインコントローラー（RODC）のバックアップから書き込み可能な DC を復元することはできません[[4]](#ch27-ref-4)。回復に使えるバックアップとは、ジョブが成功したというだけでなく、媒体を読めること、暗号化の鍵があること、正しい OS とハードウェアの条件で復元できること、有効期間の中にあること、安全な時点のものであること、の条件をすべて満たすものです。
 
@@ -372,7 +372,7 @@ DSRM では AD DS（`NTDS` サービス）が停止した状態で起動する�
 
 実機で確かめる：[4.3 バックアップの記録と通常モードの NTDS の状態を確認する](#ch27-observe-system-state-backup)、[4.3.1 System State を構成する VSS ライター（前半）](#ch27-screen-verify-22-08-a-section)、[4.3.2 System State を構成する VSS ライター（後半と NTDS）](#ch27-screen-verify-22-08-b-section)、[4.3.3 バックアップのバージョンと NC ごとのバックアップ時刻](#ch27-screen-verify-22-08-c-section)、[4.3.4 通常モードでは NTDS が動いている](#ch27-screen-verify-22-09-a-section)、[4.10.1 DSRM では NTDS が止まっている](#ch27-screen-verify-22-09-b-section)、[4.10.2 DSRM のデスクトップ](#ch27-screen-verify-22-09-c-section)
 
-さらに詳しく：[3.1 削除標識と削除済みオブジェクトの有効期間](#ch27-deletion-retention)、[3.2 設定値・既定値・上限の一覧](#ch27-reference-values)
+さらに詳しく：[3.1 tombstone と削除済みオブジェクトの有効期間](#ch27-deletion-retention)、[3.2 設定値・既定値・上限の一覧](#ch27-reference-values)
 
 <a id="ch27-restore-authority" name="ch27-restore-authority"></a>
 
@@ -639,7 +639,7 @@ Get-ADObject -SearchBase 'CN=DC01,OU=Domain Controllers,DC=ad,DC=example,DC=com'
 | `lastKnownParent` と `msDS-LastKnownRDN` | 削除済みオブジェクトの元の親コンテナーと相対識別名 | `Get-ADObject -IncludeDeletedObjects -Properties lastKnownParent,msDS-LastKnownRDN` | [2.3節](#ch27-deleted-object-states)、[4.7節](#ch27-object-restore-checks) |
 | バックアップバージョンと NC ごとのバックアップ時刻 | 回復元の候補と `dSASignature` に記録された各 NC の取得時点 | `wbadmin get versions`、`repadmin /showbackup`、`vssadmin list writers` | [2.5節](#ch27-system-state-backup)、[4.3節](#ch27-observe-system-state-backup) |
 | 属性バージョンと `invocationId` | Authoritative Restore によるバージョン加算（既定値 `100,000`）と DC 世代の切り替え | `repadmin /showobjmeta`、`Get-ADDomainController` | [2.6節](#ch27-restore-authority)、[4.11節](#ch27-observe-restore-authority) |
-| `tombstoneLifetime` と `msDS-DeletedObjectLifetime` | 削除済み・削除標識の有効期間と、安全に復元できるバックアップの上限 | `Get-ADObject "CN=Directory Service,..." -Properties tombstoneLifetime,msDS-DeletedObjectLifetime` | [3.1節](#ch27-deletion-retention)、[3.1.1節](#ch27-observe-tombstone-deleted-lifetime) |
+| `tombstoneLifetime` と `msDS-DeletedObjectLifetime` | 削除済み・tombstone の有効期間と、安全に復元できるバックアップの上限 | `Get-ADObject "CN=Directory Service,..." -Properties tombstoneLifetime,msDS-DeletedObjectLifetime` | [3.1節](#ch27-deletion-retention)、[3.1.1節](#ch27-observe-tombstone-deleted-lifetime) |
 | `msDFSR-Enabled` と `msDFSR-Options` | SYSVOL の通常複製・権限のある同期・権限のない同期の状態 | `Get-ADObject -LDAPFilter '(objectClass=msDFSR-Subscription)'` | [2.8節](#ch27-dfsr-recovery)、[2.8.1節](#ch27-observe-dfsr-options-authoritative)、[4.13節](#ch27-observe-sysvol-auth-sync-and-events) |
 | `rIDAvailablePool` と動的ポート範囲 | フォレスト回復時の RID 引き上げ対象と隔離ネットワークで開ける動的 RPC ポート | `Get-ADObject 'CN=RID Manager$,CN=System,...'`、`netsh int ipv4 show dynamicport tcp` | [2.7節](#ch27-forest-recovery)、[2.7.6節](#ch27-observe-recovery-ports)、[2.7.7節](#ch27-observe-rid-manager-available-pool) |
 | 操作マスターの保持先と DC の一覧 | 失われた DC が役割を持ったまま残っていないか、強制取得とメタデータ削除の後に整理できたか | `netdom query fsmo`、`Get-ADDomainController -Filter *`、`repadmin /replsummary` | [2.7.4節](#ch27-forest-recovery-seize-cleanup)、[4.12節](#ch27-observe-first-dc-restore) |
@@ -651,11 +651,11 @@ Get-ADObject -SearchBase 'CN=DC01,OU=Domain Controllers,DC=ad,DC=example,DC=com'
 
 <a id="ch27-deletion-retention" name="ch27-deletion-retention"></a>
 
-### 3.1 削除標識と削除済みオブジェクトの有効期間
+### 3.1 tombstone と削除済みオブジェクトの有効期間
 
 前提：[2.3 削除されたオブジェクトの状態遷移](#ch27-deleted-object-states)、[2.5 System State とフルサーバーバックアップ](#ch27-system-state-backup)
 
-削除標識の有効期間は、構成 NC の Directory Service オブジェクト（`CN=Directory Service,CN=Windows NT,CN=Services,CN=Configuration,…`）の `tombstoneLifetime` 属性で、日数として決まります。この属性に値が設定されていない場合は既定の**60日**が使われ、2日より小さい値が設定されている場合は Windows Server 2008 R2 以降では2日として扱われます。削除済みオブジェクトの有効期間は、同じオブジェクトの `msDS-DeletedObjectLifetime` で決まり、値がなければ、上で求めた削除標識の有効期間と同じになります[[3]](#ch27-ref-3)。そのため、「Windows Server 2025 のフォレストならどれも180日」と決めつけず、実際の値を読んで確かめます。
+tombstone の有効期間は、構成 NC の Directory Service オブジェクト（`CN=Directory Service,CN=Windows NT,CN=Services,CN=Configuration,…`）の `tombstoneLifetime` 属性で、日数として決まります。この属性に値が設定されていない場合は既定の**60日**が使われ、2日より小さい値が設定されている場合は Windows Server 2008 R2 以降では2日として扱われます。削除済みオブジェクトの有効期間は、同じオブジェクトの `msDS-DeletedObjectLifetime` で決まり、値がなければ、上で求めた tombstone の有効期間と同じになります[[3]](#ch27-ref-3)。そのため、「Windows Server 2025 のフォレストならどれも180日」と決めつけず、実際の値を読んで確かめます。
 
 一方、Windows Server 2003 SP1 以降で新しく作成したフォレストでは、作成時に `tombstoneLifetime` へ180日が書き込まれます。Windows 2000 からアップグレードしたフォレストや SP なしの Windows Server 2003 で作ったフォレストでは属性が未設定のままになり、内部の既定値である60日が使われます[[2]](#ch27-ref-2)。つまり、**フォレストを作るときに属性へ書き込まれる値**（180日）と、**属性が未設定のときに使われる内部の既定値**（60日）は役割が異なります。OS や機能レベルを更新しても、既存の値が新しい既定値へ書き換わるとは限りません。Windows Server 2003 に SP1 を適用しただけでは180日にならず、SP1 を適用したサーバーでフォレストを作った場合にだけ180日になりました[[13]](#ch27-ref-13)。古くから使っているフォレストでは、60日のままのことがあります。
 
@@ -663,7 +663,7 @@ Get-ADObject -SearchBase 'CN=DC01,OU=Domain Controllers,DC=ad,DC=example,DC=com'
 
 |項目|決めるもの|運用上の確認|
 |---|---|---|
-|tombstoneLifetime|削除標識と recycled オブジェクトが残る期間|実際の値、値がないときの60日、フォレストを作った経緯|
+|tombstoneLifetime|tombstone と recycled オブジェクトが残る期間|実際の値、値がないときの60日、フォレストを作った経緯|
 |msDS-DeletedObjectLifetime|Recycle Bin の削除済みオブジェクトが残る期間|値がなければ tombstoneLifetime と同じ|
 |ガベージコレクション|有効期間を過ぎたオブジェクトの除去|期間が過ぎた瞬間に消えるわけではない|
 |バックアップの有効期間|AD の回復に使える期間|Recycle Bin が有効なら、`tombstoneLifetime` と `msDS-DeletedObjectLifetime` の短いほう|
@@ -679,7 +679,7 @@ Get-ADObject -SearchBase 'CN=DC01,OU=Domain Controllers,DC=ad,DC=example,DC=com'
 
 **図27-13**　削除済みオブジェクトとバックアップの期間
 
-[図27-13](#figure-27-recovery-recycle-bin-07)のように、オブジェクトを削除するとまず削除済みオブジェクト（Deleted）として、削除済みオブジェクトの有効期間のあいだ保持され、この期間内であれば Recycle Bin で復元できます。期間を過ぎると Recycled へ移って削除標識の有効期間のあいだ残りますが、完全復元はできなくなります。オブジェクトがデータベースに残る日数は両者の合計ですが、安全に復元へ使えるバックアップの期限は短いほうの期間までであり、それを超えた古いバックアップを使うと残留オブジェクトの原因になります。具体的な日数は環境ごとに設定値を確認します。
+[図27-13](#figure-27-recovery-recycle-bin-07)のように、オブジェクトを削除するとまず削除済みオブジェクト（Deleted）として、削除済みオブジェクトの有効期間のあいだ保持され、この期間内であれば Recycle Bin で復元できます。期間を過ぎると Recycled へ移って tombstone の有効期間のあいだ残りますが、完全復元はできなくなります。オブジェクトがデータベースに残る日数は両者の合計ですが、安全に復元へ使えるバックアップの期限は短いほうの期間までであり、それを超えた古いバックアップを使うと残留オブジェクトの原因になります。具体的な日数は環境ごとに設定値を確認します。
 
 有効期間を短くすると、すでに削除済みの状態にあるオブジェクトを復元できる期間が短くなるうえ、長くネットワークから切り離されていた DC を戻したときの不整合も起きやすくなります。容量のために短くする場合も、複製が止まりうる最長の期間、バックアップの保管方針、削除に気づくまでの遅れ、法的な保存の要件のどれよりも長い値にします。逆に、値を長くしても、バックアップをいくらでも古いものまで使えるようになるわけではなく、安全な回復点かどうかは別に確かめる必要があります。
 
@@ -701,7 +701,7 @@ Get-ADObject "CN=Directory Service,CN=Windows NT,CN=Services,$((Get-ADRootDSE).c
 
 **画面27-7**　構成 NC CN=Directory Service の tombstoneLifetime・msDS-DeletedObjectLifetime
 
-[画面27-7](#ch27-screen-verify-22-15)では、`tombstoneLifetime` が `180`（日）、`msDS-DeletedObjectLifetime` が空（未設定）となっています。`msDS-DeletedObjectLifetime` が未設定のときは `tombstoneLifetime` の値が使われるため、このフォレストでは削除済みオブジェクトの有効期間と削除標識の有効期間がどちらも180日となり、回復に使えるバックアップの有効期間は180日になります[[3]](#ch27-ref-3)[[4]](#ch27-ref-4)。
+[画面27-7](#ch27-screen-verify-22-15)では、`tombstoneLifetime` が `180`（日）、`msDS-DeletedObjectLifetime` が空（未設定）となっています。`msDS-DeletedObjectLifetime` が未設定のときは `tombstoneLifetime` の値が使われるため、このフォレストでは削除済みオブジェクトの有効期間と tombstone の有効期間がどちらも180日となり、回復に使えるバックアップの有効期間は180日になります[[3]](#ch27-ref-3)[[4]](#ch27-ref-4)。
 
 <a id="ch27-reference-values" name="ch27-reference-values"></a>
 
@@ -714,7 +714,7 @@ AD Recycle Bin、System State バックアップ、Authoritative Restore、SYSVO
 | 項目 | 格納場所・種別 | 既定値・仕様 | 意味と注意点 | 実機で確かめる節 |
 | --- | --- | --- | --- | --- |
 | `Recycle Bin Feature` | `CN=Recycle Bin Feature,CN=Optional Features,CN=Directory Service,...` | 既定は無効、フォレスト機能レベル（FFL）`Windows2008R2Forest` 以上、GUID `766ddcd8-acd0-445e-f3b9-a7f9b6744f2a` | 一度有効にすると無効化不可。全 DC の `NTDS Settings` へ複製されるまで完全には機能しない[[1]](#ch27-ref-1)[[2]](#ch27-ref-2) | [2.2.1節](#ch27-observe-recycle-bin-deleted-objects)、[4.2.3節](#ch27-screen-verify-22-06-a-section) |
-| `tombstoneLifetime` | `CN=Directory Service,CN=Windows NT,CN=Services,CN=Configuration,...` | 新規作成時 `180` 日（属性未設定時はプロトコル既定 `60` 日、最小 `2` 日） | 削除標識および Recycled オブジェクトがガベージコレクションされるまでの日数[[2]](#ch27-ref-2)[[3]](#ch27-ref-3) | [3.1.1節](#ch27-observe-tombstone-deleted-lifetime) |
+| `tombstoneLifetime` | `CN=Directory Service,CN=Windows NT,CN=Services,CN=Configuration,...` | 新規作成時 `180` 日（属性未設定時はプロトコル既定 `60` 日、最小 `2` 日） | tombstone および Recycled オブジェクトがガベージコレクションされるまでの日数[[2]](#ch27-ref-2)[[3]](#ch27-ref-3) | [3.1.1節](#ch27-observe-tombstone-deleted-lifetime) |
 | `msDS-DeletedObjectLifetime` | 同上 | 未設定（実効値は `tombstoneLifetime` と同じ） | Recycle Bin 有効時に Deleted オブジェクトが Recycled へ移るまでの日数[[3]](#ch27-ref-3) | [3.1.1節](#ch27-observe-tombstone-deleted-lifetime) |
 | バックアップの有効期間 | System State / ベアメタル回復（BMR）バックアップ | `min(tombstoneLifetime, msDS-DeletedObjectLifetime)` | これより古いバックアップの復元は残留オブジェクトの原因になるため不可[[4]](#ch27-ref-4) | [3.1.1節](#ch27-observe-tombstone-deleted-lifetime)、[4.3.3節](#ch27-screen-verify-22-08-c-section) |
 | バックアップ遅延警告イベント | `Directory Service` ログイベント `2089` | 既定しきい値は `tombstoneLifetime` の半分（例：90日） | 各 NC ルートの `dSASignature`（`repadmin /showbackup`）に基づき長期未バックアップを警告[[13]](#ch27-ref-13) | —（`repadmin /showbackup` による `dSASignature` 確認は[4.3.3節](#ch27-screen-verify-22-08-c-section)） |
@@ -1990,7 +1990,7 @@ AD DS の回復は、障害の範囲に応じて、Recycle Bin、System State �
 | Non-Authoritative Restore と Authoritative Restore は、複製の向きと用途がどう違うか | Non-Authoritative Restore は他 DC の変更を取り込んで1台の DC 故障から追いつく方式です。Authoritative Restore は DSRM で対象オブジェクトの属性バージョンを、バックアップ取得からの経過日数1日につき既定で `100,000` 引き上げ、他 DC の削除・変更を上書きしたうえで LDIF でバックリンクを戻します | [2.6 Non-Authoritative Restore と Authoritative Restore](#ch27-restore-authority) |
 | フォレスト全体や SYSVOL が破損したとき、どう回復するか | 危険な旧 DC を遮断した隔離ネットワークで安全なバックアップからルートドメイン順に再構築し、RID プールの無効化と引き上げを行います。SYSVOL は別系統として1台の DC を基準に DFSR の権限のある同期を行い、他 DC は権限のない同期で取り込みます | [2.7 フォレストの回復](#ch27-forest-recovery)、[2.8 SYSVOL の DFSR の回復](#ch27-dfsr-recovery) |
 | フォレスト回復で、なぜ各ドメイン1台だけを復元し、その後に何を整えるか | 各ドメインで復元する書き込み可能な DC は1台だけです。復元した1台に操作マスターの全役割を強制取得し、ほかの DC のメタデータとサーバー オブジェクト、NS・SRV レコードを削除し、`rIDAvailablePool` を引き上げて RID プールを無効化し、SYSVOL の公開を確かめます。残りの DC は、新しくインストールした OS で昇格させて再展開します。 | [2.7.3 復元する DC の選び方と Non-Authoritative Restore](#ch27-forest-recovery-first-dc)、[2.7.4 役割の強制取得、メタデータの削除、RID の引き上げ](#ch27-forest-recovery-seize-cleanup)、[2.7.5 残りの DC の再展開と事後処理](#ch27-forest-recovery-redeploy)、[4.12 フォレスト回復の確認：最初の DC の復元後に役割と複製の状態を確認する](#ch27-observe-first-dc-restore) |
-| 削除標識・削除済みオブジェクトの有効期間とバックアップの有効期間はどう関係するか | オブジェクトがデータベースに残る期間は `msDS-DeletedObjectLifetime` と `tombstoneLifetime` の合計ですが、残留オブジェクトを起こさず復元に使えるバックアップの期限は両者の短いほうです | [3.1 削除標識と削除済みオブジェクトの有効期間](#ch27-deletion-retention) |
+| tombstone・削除済みオブジェクトの有効期間とバックアップの有効期間はどう関係するか | オブジェクトがデータベースに残る期間は `msDS-DeletedObjectLifetime` と `tombstoneLifetime` の合計ですが、残留オブジェクトを起こさず復元に使えるバックアップの期限は両者の短いほうです | [3.1 tombstone と削除済みオブジェクトの有効期間](#ch27-deletion-retention) |
 | 削除済みオブジェクトの復元（undelete）に削除権限は必要か | 不要です。NC ルートの `Reanimate-Tombstones` 制御アクセス権、対象の名前変更権限、復元先親コンテナーの `CREATE_CHILD` があれば同一 NC 内へ復元できます | [4.7.1 復元に必要な権限と同じ NC という制約](#ch27-object-restore-checks-d8702cb) |
 
 <a id="ch27-related" name="ch27-related"></a>
@@ -1998,7 +1998,7 @@ AD DS の回復は、障害の範囲に応じて、Recycle Bin、System State �
 関係する章は次のとおりです。
 
 - 仮想化 DC の世代識別（VM-Generation ID）とスナップショット復元時の保護：[第26章 2.3節](26-virtualized-domain-controllers.md#ch26-vm-generation-id)、[第26章 2.4節](26-virtualized-domain-controllers.md#ch26-safe-restore)
-- 複製のメタデータ、削除標識の伝播、残留オブジェクトが生じる仕組み：[第11章 2.7節](11-replication-model.md#ch11-deletion)
+- 複製のメタデータ、tombstone の伝播、残留オブジェクトが生じる仕組み：[第11章 2.7節](11-replication-model.md#ch11-deletion)
 - 旧ファイル複製サービス（FRS）から移行された SYSVOL の DFSR 回復：[第13章 2.6節](13-sysvol-dfsr.md#ch13-initial-sync-recovery)
 - Recycle Bin を有効にするフォレスト機能レベルの条件：[第23章 3.2節](23-functional-levels.md#ch23-feature-requirements)
 - Windows LAPS による DSRM パスワードの管理と履歴：[第61章 2.4節](61-windows-laps.md#ch61-dsrm-recovery)
@@ -2024,7 +2024,7 @@ AD DS の回復は、障害の範囲に応じて、Recycle Bin、System State �
 - [11] <a id="ch27-ref-11" name="ch27-ref-11"></a>MS-ADTS: Undelete Constraints（同一 NC、状態、スキーマ、名前の制約）。https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/aea6c584-06b0-475c-a1fe-8e8105a1eaa2
 - [12] <a id="ch27-ref-12" name="ch27-ref-12"></a>How to restore deleted user accounts and their group memberships in Active Directory（KB840001。Authoritative Restore によるバージョン番号の引き上げ、作られるファイル、メンバーシップの復元）。https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/retore-deleted-accounts-and-groups-in-ad
 - [13] <a id="ch27-ref-13" name="ch27-ref-13"></a>NTDS Replication Event 2089 is logged if domain controllers aren't backed up in a given time period（KB914034。System State のバックアップと dSASignature、tombstoneLifetime の既定値）。https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/ntds-replication-event-2089-backup-latency-interval
-- [14] <a id="ch27-ref-14" name="ch27-ref-14"></a>Abandoned objects block replication for Global Catalog naming contexts（recycled オブジェクトは削除標識と同じに扱われる）。https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/abandoned-objects-block-replication-global-catalog-naming-contexts
+- [14] <a id="ch27-ref-14" name="ch27-ref-14"></a>Abandoned objects block replication for Global Catalog naming contexts（recycled オブジェクトは tombstone と同じに扱われる）。https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/abandoned-objects-block-replication-global-catalog-naming-contexts
 - [15] <a id="ch27-ref-15" name="ch27-ref-15"></a>Let nonadministrators view the contents of the Active Directory deleted objects container（削除したオブジェクトが残る期間、既定の閲覧権限）。https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/non-administrators-view-deleted-object-container
 - [16] <a id="ch27-ref-16" name="ch27-ref-16"></a>Restoring an Active Directory Server（DSRM でのユーザーの確認と、復元に使う資格情報）。https://learn.microsoft.com/en-us/windows/win32/ad/restoring-an-active-directory-server
 - [17] <a id="ch27-ref-17" name="ch27-ref-17"></a>New-ADOrganizationalUnit（誤削除防止の既定）。https://learn.microsoft.com/en-us/powershell/module/activedirectory/new-adorganizationalunit?view=windowsserver2025-ps

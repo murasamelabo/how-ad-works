@@ -109,7 +109,7 @@ AD DS の複製では、書き込み可能な各 DC がローカルで変更を�
 | NC ごとの範囲と役割・SYSVOL の分離 | どの DC がどの NC を持ち、どのサービスが経路の計算とデータ転送を行うかを明確にする | NC ごとの複製範囲、KCC とサイト間トポロジージェネレーター（[ISTG](../GLOSSARY.md#term-istg)）による受信接続、RODC 一方向複製、SYSVOL の DFSR 分離 |
 | 帯域と即時性の両立および安全な転送 | サイト内は速やかに、サイト間は帯域を抑えて暗号化転送する | 宛先起点の RPC（`IDL_DRSGetNCChanges`）、パケットプライバシー、サイト内通知とサイト間複製間隔 |
 | 同時更新と大規模グループの収束 | 複数 DC での同時更新やメンバー追加を全 DC で同じ結果にそろえる | 属性スタンプ比較、リンク値複製（LVR） |
-| 削除の伝達と長期切断・重複転送の防止 | 削除の事実を確実に届け、保持期間超過や同じ変更の再送を防ぐ | 削除標識と保持期間、strict replication consistency、[high-watermark](../GLOSSARY.md#term-high-watermark) と [up-to-dateness vector](../GLOSSARY.md#term-utd-vector)（UTD） |
+| 削除の伝達と長期切断・重複転送の防止 | 削除の事実を確実に届け、保持期間超過や同じ変更の再送を防ぐ | tombstone と保持期間、strict replication consistency、[high-watermark](../GLOSSARY.md#term-high-watermark) と [up-to-dateness vector](../GLOSSARY.md#term-utd-vector)（UTD） |
 
 <a id="ch10-overview-ee1ae71" name="ch10-overview-ee1ae71"></a>
 
@@ -431,7 +431,7 @@ repadmin /showrepl dc01.ad.example.com /csv |
 
 削除も、ほかの変更と同じく複製で届ける必要があります。そのため削除されたオブジェクトはすぐには消えず、この保持の期間が、長く切り離されていた DC を戻すときの問題につながります。
 
-削除されたオブジェクトは、削除した事実をほかの DC へ複製で届けるため、識別情報とともに削除された状態で一定期間残ります。[Recycle Bin](../GLOSSARY.md#term-ad-recycle-bin) を有効にしたフォレストの deleted オブジェクトと recycled オブジェクト、従来の削除標識（tombstone）は、状態と保持の条件が違います（[第27章 2.3節](27-recovery-recycle-bin.md#ch27-deleted-object-states)）。削除標識の保持期間（`tombstoneLifetime`、[3.4節](#ch10-settings-limits)）を超えて切り離されていた DC は、ほかの DC ではすでに消えたオブジェクトを持ち続けます。Windows Server 2003 以降の DC は、最後の複製成功から保持期間を超えた相手との複製を既定で拒否し（複製エラー 8614、NTDS Replication イベント 2042）、[残留オブジェクト](../GLOSSARY.md#term-lingering-object)の拡散を防ぎます[[15]](#ch10-ref-15)。この保護を解除して複製を再開すると、そのオブジェクトが残留オブジェクトとして残る危険があります。削除の複製から残留オブジェクトが生じるまでの流れを[図10-10](#figure-10-replication-overview-11)に示します。
+削除されたオブジェクトは、削除した事実をほかの DC へ複製で届けるため、識別情報とともに削除された状態で一定期間残ります。[Recycle Bin](../GLOSSARY.md#term-ad-recycle-bin) を有効にしたフォレストの deleted オブジェクトと recycled オブジェクト、従来の tombstone は、状態と保持の条件が違います（[第27章 2.3節](27-recovery-recycle-bin.md#ch27-deleted-object-states)）。tombstone の保持期間（`tombstoneLifetime`、[3.4節](#ch10-settings-limits)）を超えて切り離されていた DC は、ほかの DC ではすでに消えたオブジェクトを持ち続けます。Windows Server 2003 以降の DC は、最後の複製成功から保持期間を超えた相手との複製を既定で拒否し（複製エラー 8614、NTDS Replication イベント 2042）、[残留オブジェクト](../GLOSSARY.md#term-lingering-object)の拡散を防ぎます[[15]](#ch10-ref-15)。この保護を解除して複製を再開すると、そのオブジェクトが残留オブジェクトとして残る危険があります。削除の複製から残留オブジェクトが生じるまでの流れを[図10-10](#figure-10-replication-overview-11)に示します。
 
 <a id="figure-10-replication-overview-11" name="figure-10-replication-overview-11"></a>
 
@@ -1006,6 +1006,6 @@ Active Directory 複製は、書き込み可能な各 DC で確定した変更�
 - [14] <a id="ch10-ref-14" name="ch10-ref-14"></a>Advanced Active Directory Replication and Topology Management Using Windows PowerShell (Level 200)。https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/powershell/advanced-active-directory-replication-and-topology-management-using-windows-powershell--level-200-
 - [15] <a id="ch10-ref-15" name="ch10-ref-15"></a>Troubleshoot Active Directory replication error 8614。https://learn.microsoft.com/en-us/troubleshoot/windows-server/active-directory/replication-error-8614
 - [16] <a id="ch10-ref-16" name="ch10-ref-16"></a>KCC のトポロジー更新周期の既定値: Settings for minimizing periodic WAN traffic。https://learn.microsoft.com/troubleshoot/windows-client/networking/settings-for-minimizing-periodic-wan-traffic
-- [17] <a id="ch10-ref-17" name="ch10-ref-17"></a>削除標識の保持期間の既定値と残留オブジェクト: How to detect and remove lingering objects in a Windows Server Active Directory forest。https://learn.microsoft.com/troubleshoot/windows-server/active-directory/information-lingering-objects
+- [17] <a id="ch10-ref-17" name="ch10-ref-17"></a>tombstone の保持期間の既定値と残留オブジェクト: How to detect and remove lingering objects in a Windows Server Active Directory forest。https://learn.microsoft.com/troubleshoot/windows-server/active-directory/information-lingering-objects
 
 [前の章：第9章](09-network-firewall-architecture.md)｜[目次](../README.md#章一覧)｜[次の章：第11章](11-replication-model.md)

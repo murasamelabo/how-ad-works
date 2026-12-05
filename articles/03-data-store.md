@@ -76,7 +76,7 @@ AD DS のデータストアは、次の3つの層が役割を分担して動作�
 |---|---|
 | 1台の DC 内で、1回の LDAP 書き込み操作がトランザクションとして全部反映されるか全部取り消されること（原子性） | 複数の LDAP 操作にまたがるトランザクション、または別の DC への複製完了までを LDAP の成功応答で保証すること |
 | 確定済みの変更をデータページより先にログへ書き出し、異常終了後にチェックポイントとログから整合状態へ回復すること | ログが欠落した状態やストレージの物理破損を通常のソフト回復だけで自動修復すること |
-| 削除標識の保持期間後にガベージコレクションで不要領域を DB 内部の空き領域として再利用すること | 大量にオブジェクトを削除しただけで `ntds.dit` のファイルサイズを OS へ自動で縮小・返却すること |
+| tombstone の保持期間後にガベージコレクションで不要領域を DB 内部の空き領域として再利用すること | 大量にオブジェクトを削除しただけで `ntds.dit` のファイルサイズを OS へ自動で縮小・返却すること |
 
 データストアの仕組みは、次の作業で必要になります。
 
@@ -109,7 +109,7 @@ AD DS のデータストアは、広幅の疎な列・多値列・B+ ツリー�
 | 改名・移動や複製に耐える識別子と接続先の確認方法 | 名前が変わっても同一性を保ち、接続先 DC の状態と能力を照会できるようにする | [`objectGUID`](../GLOSSARY.md#term-object-guid)・[識別名](../GLOSSARY.md#term-dn)（DN）・[セキュリティ識別子](../GLOSSARY.md#term-sid)（SID）・DSA グローバル一意識別子（GUID）・[invocation ID](../GLOSSARY.md#term-invocation-id)・更新シーケンス番号（[USN](../GLOSSARY.md#term-usn)）、[rootDSE](../GLOSSARY.md#term-rootdse) と LDAP 操作 |
 | 複数パーティションの共存と高速検索 | 複数の[名前付けコンテキスト](../GLOSSARY.md#term-nc)（NC）を1つの DB に収め、大量レコードから高速に絞り込む | NC と論理階層、主インデックス・副インデックス、コストの高い検索の診断（イベント 1644） |
 | 並行更新の整合とクラッシュ回復 | 読み書きの衝突を避けつつ、異常終了後に確定済み変更を確実に復元する | ACID トランザクションとスナップショット分離、write-ahead log とチェックポイント、flush map |
-| 削除・空間再利用・バックアップ整合 | 削除を安全に伝えて領域を再利用し、復元時の履歴断絶を防ぐ | 削除標識・リンク・ファントム、ガベージコレクションとデフラグ、バックアップと復元、`msDS-JetDBPageSize` |
+| 削除・空間再利用・バックアップ整合 | 削除を安全に伝えて領域を再利用し、復元時の履歴断絶を防ぐ | tombstone・リンク・ファントム、ガベージコレクションとデフラグ、バックアップと復元、`msDS-JetDBPageSize` |
 
 <a id="ch03-overview-recovery" name="ch03-overview-recovery"></a>
 
@@ -776,7 +776,7 @@ GPO が保存される2つの場所と、それぞれの複製の仕組みを[�
 
 crossRef の `systemFlags` では、`0x1` は NC が AD DS の中にあること、`0x2` はその NC がドメインであることを表します[[54]](#ch03-ref-54)。Windows Server 2025 の DC で `CN=Partitions` の crossRef を読むと、DomainDnsZones と ForestDnsZones の crossRef は、どちらも CN が GUID の文字列で、`systemFlags` は `5`（`0x1` と `0x4`）でした。ドメイン NC の crossRef は `3`（`0x1` と `0x2`）、構成 NC とスキーマ NC の crossRef は `1` です。
 
-アプリケーション NC を削除するには、その crossRef を削除します。削除が複製で各 DC に届くと、[Knowledge Consistency Checker](../GLOSSARY.md#term-kcc)（KCC）がその DC のレプリカを削除し、NC の頭の `domainDNS` オブジェクトと NC の中のオブジェクトは、削除標識を残さずに消えます。戻すには、そのレプリカを含むバックアップを復元し、crossRef を [Authoritative Restore](../GLOSSARY.md#term-authoritative-restore) するしかありません[[50]](#ch03-ref-50)。また、アプリケーション NC にも、その NC 用のインフラストラクチャマスターの役割があります（[第14章 2.6節](14-operations-masters.md#ch14-infrastructure-master)）[[41]](#ch03-ref-41)。
+アプリケーション NC を削除するには、その crossRef を削除します。削除が複製で各 DC に届くと、[Knowledge Consistency Checker](../GLOSSARY.md#term-kcc)（KCC）がその DC のレプリカを削除し、NC の頭の `domainDNS` オブジェクトと NC の中のオブジェクトは、tombstone を残さずに消えます。戻すには、そのレプリカを含むバックアップを復元し、crossRef を [Authoritative Restore](../GLOSSARY.md#term-authoritative-restore) するしかありません[[50]](#ch03-ref-50)。また、アプリケーション NC にも、その NC 用のインフラストラクチャマスターの役割があります（[第14章 2.6節](14-operations-masters.md#ch14-infrastructure-master)）[[41]](#ch03-ref-41)。
 
 アプリケーション NC には、ユーザー、コンピューター、グループのようなセキュリティ主体を置けません[[27]](#ch03-ref-27)。そのため、アプリケーション NC を独立したドメインのように使い、そこに置いたアカウントで認証させることはできません。一方、アプリケーション NC のオブジェクトにもセキュリティ記述子があります。既定のセキュリティ記述子に含まれる Domain Admins のようなドメイン相対の SID を、どのドメインの SID として解釈するかを決めるのが、参照ドメインです。参照ドメインは、crossRef の `msDS-SDReferenceDomain` に記録されます。レプリカが複数のドメインの DC に置かれていても、アプリケーション NC が独自のドメイン SID を持つわけではなく、NC を作成した DC が属するドメインが、いつもその NC の参照ドメインになるとも限りません。[[1]](#ch03-ref-1)[[13]](#ch03-ref-13)
 
@@ -1421,17 +1421,17 @@ SD の共用は同じ記述子を重複して保存しないために役立ち�
 
 前提：[2.4 名前付けコンテキスト（NC）と論理的な階層](#ch03-naming-contexts)
 
-オブジェクトを削除しても、変更が1台の DC の中で確定しただけでは終わりません。削除をほかの DC へ伝え、ほかのオブジェクトからの参照を保つために、削除されたオブジェクトはしばらく削除標識などの別の状態でデータベースに残ります。
+オブジェクトを削除しても、変更が1台の DC の中で確定しただけでは終わりません。削除をほかの DC へ伝え、ほかのオブジェクトからの参照を保つために、削除されたオブジェクトはしばらく tombstone などの別の状態でデータベースに残ります。
 
 <a id="ch03-deletion-and-links-987d2c4" name="ch03-deletion-and-links-987d2c4"></a>
 
-#### 3.2.1 削除標識と Recycle Bin
+#### 3.2.1 tombstone と Recycle Bin
 
-オブジェクトを削除しても、DC はそのオブジェクトをすぐには消しません。削除したことを、ほかのレプリカへ伝える必要があるからです。複製は変更を送る仕組みなので、オブジェクトをただ消してしまうと、送るべき変更が残りません。Recycle Bin は既定では無効で、有効にすると元に戻せません（[第27章](27-recovery-recycle-bin.md#ch27-recycle-bin-enablement)）。Recycle Bin が無効な場合の従来の削除では、オブジェクトは削除標識（tombstone）になります。多くの属性が取り除かれ、`Deleted Objects` コンテナーへ移されて DN が書き換えられ、GUID などの最小限の情報が残ります。ほかの DC はこの削除標識を複製で受け取り、自分のレプリカにも削除を適用します。
+オブジェクトを削除しても、DC はそのオブジェクトをすぐには消しません。削除したことを、ほかのレプリカへ伝える必要があるからです。複製は変更を送る仕組みなので、オブジェクトをただ消してしまうと、送るべき変更が残りません。Recycle Bin は既定では無効で、有効にすると元に戻せません（[第27章](27-recovery-recycle-bin.md#ch27-recycle-bin-enablement)）。Recycle Bin が無効な場合の従来の削除では、オブジェクトは tombstone になります。多くの属性が取り除かれ、`Deleted Objects` コンテナーへ移されて DN が書き換えられ、GUID などの最小限の情報が残ります。ほかの DC はこの tombstone を複製で受け取り、自分のレプリカにも削除を適用します。
 
-Recycle Bin が有効な場合、削除されたオブジェクトはまず削除済みオブジェクト（deleted object）の段階に入り、この間は復元に必要な属性とリンクが保持されます。その寿命が過ぎると、属性が取り除かれたリサイクル済みオブジェクト（recycled object）の段階に移ります。従来の削除標識の再アニメーション（tombstone reanimation）では、取り除かれた属性やリンクは戻りませんが、Recycle Bin による復元では、削除前の属性と、グループのメンバーシップなどのリンクが戻ります。ただし、Recycle Bin を有効にする前に削除されたオブジェクトが、有効化によって完全に復元できるようになるわけではありません（[第27章](27-recovery-recycle-bin.md#ch27-deleted-object-states)）。
+Recycle Bin が有効な場合、削除されたオブジェクトはまず削除済みオブジェクト（deleted object）の段階に入り、この間は復元に必要な属性とリンクが保持されます。その寿命が過ぎると、属性が取り除かれたリサイクル済みオブジェクト（recycled object）の段階に移ります。従来の tombstone の再アニメーション（tombstone reanimation）では、取り除かれた属性やリンクは戻りませんが、Recycle Bin による復元では、削除前の属性と、グループのメンバーシップなどのリンクが戻ります。ただし、Recycle Bin を有効にする前に削除されたオブジェクトが、有効化によって完全に復元できるようになるわけではありません（[第27章](27-recovery-recycle-bin.md#ch27-deleted-object-states)）。
 
-削除標識やリサイクル済みオブジェクトの寿命が過ぎると、ガベージコレクションがそれらを DB から取り除きます。ただし、ほかのオブジェクトからの参照が残っている場合には、参照先を表すファントム（[3.2.5節](#ch03-deletion-and-links-b67693c)）が残ることがあり、1回のガベージコレクションですべての痕跡が消えるとは限りません。また、動的オブジェクトは有効期限（TTL）が満了すると、削除標識を残さずに消えます（[3.4.3節](#ch03-quotas-and-operational-attributes-e97591e)）。[[1]](#ch03-ref-1)[[8]](#ch03-ref-8)[[9]](#ch03-ref-9)
+tombstone やリサイクル済みオブジェクトの寿命が過ぎると、ガベージコレクションがそれらを DB から取り除きます。ただし、ほかのオブジェクトからの参照が残っている場合には、参照先を表すファントム（[3.2.5節](#ch03-deletion-and-links-b67693c)）が残ることがあり、1回のガベージコレクションですべての痕跡が消えるとは限りません。また、動的オブジェクトは有効期限（TTL）が満了すると、tombstone を残さずに消えます（[3.4.3節](#ch03-quotas-and-operational-attributes-e97591e)）。[[1]](#ch03-ref-1)[[8]](#ch03-ref-8)[[9]](#ch03-ref-9)
 
 削除されたオブジェクトが Recycle Bin の有無でどの状態を経て取り除かれるのかを[図3-32](#figure-03-data-store-03)で比較します。
 
@@ -1441,7 +1441,7 @@ Recycle Bin が有効な場合、削除されたオブジェクトはまず削�
 
 **図3-32**　削除状態と空間回収
 
-[図3-32](#figure-03-data-store-03)が示すように、削除後の状態遷移は Recycle Bin の有無で異なります。無効な場合は削除標識（tombstone）へ移り、保持期間の経過後にガベージコレクションによって取り除かれます。有効な場合は deleted object、recycled object の順に移行したあとに取り除かれます。ガベージコレクションが削除標識などを取り除くと、そのレコードの領域は DB の内部で再利用できる空きになります。ファイル自体が自動的に縮むわけではありません（[3.3.2節](#ch03-garbage-collection-02a3d98)、[3.3.4節](#ch03-garbage-collection-2818550)）。また、各状態にとどまる日数はフォレストの設定で決まるため、60日や180日に固定されているとは限りません。
+[図3-32](#figure-03-data-store-03)が示すように、削除後の状態遷移は Recycle Bin の有無で異なります。無効な場合は tombstone へ移り、保持期間の経過後にガベージコレクションによって取り除かれます。有効な場合は deleted object、recycled object の順に移行したあとに取り除かれます。ガベージコレクションが tombstone などを取り除くと、そのレコードの領域は DB の内部で再利用できる空きになります。ファイル自体が自動的に縮むわけではありません（[3.3.2節](#ch03-garbage-collection-02a3d98)、[3.3.4節](#ch03-garbage-collection-2818550)）。また、各状態にとどまる日数はフォレストの設定で決まるため、60日や180日に固定されているとは限りません。
 
 <a id="ch03-deletion-and-links-4cb634b" name="ch03-deletion-and-links-4cb634b"></a>
 
@@ -1456,19 +1456,19 @@ Recycle Bin が有効な場合、削除されたオブジェクトはまず削�
 | `lastKnownParent` | 削除以前の親を示す情報 | その親が現在必ず存在する |
 | `objectGUID` | 元実体の識別を保持 | 同名新規オブジェクトと同じ GUID |
 | 改変された DN | Deleted Objects の名前衝突などを避ける表現 | 元の OU の通常オブジェクト |
-| 削除標識（tombstone）保持属性 | 最小限の削除・復元情報 | すべての業務属性・リンクが残る |
+| tombstone 保持属性 | 最小限の削除・復元情報 | すべての業務属性・リンクが残る |
 | deleted-object lifetime | 復元可能段階の時間 | DNS TTL やチケット lifetime |
-| 削除標識（tombstone）lifetime | 削除・複製・回復安全性の時間 | OS 更新で必ず新既定へ変わる |
+| tombstonelifetime | 削除・複製・回復安全性の時間 | OS 更新で必ず新既定へ変わる |
 
 削除済みのオブジェクトを LDAP の検索結果に含める制御（Show Deleted）を使っても、アクセス権の確認が省かれるわけではありません。削除の情報を読むだけの診断と、復元の操作とでは、必要な権限も違います（[第27章](27-recovery-recycle-bin.md#ch27-overview)）。また、復元するときは、復元先の親が存在するか、同じ名前のオブジェクトがないか、関連するリンクがどうなっているか、現在の ACL がどうなっているかを確かめます。
 
 <a id="ch03-deletion-and-links-dcce1a5" name="ch03-deletion-and-links-dcce1a5"></a>
 
-#### 3.2.3 削除標識の寿命と残留オブジェクト
+#### 3.2.3 tombstone の寿命と残留オブジェクト
 
-削除標識をどれだけの期間残すか（tombstone lifetime）は、フォレストの設定で決まります。現在のバージョンで新しく作ったフォレストの既定は180日です[[33]](#ch03-ref-33)。一方、Windows 2000 からアップグレードしたフォレストや、Service Pack のない Windows Server 2003 で作ったフォレストでは値が設定されておらず、内部の既定の60日が使われます。どちらの場合も、DC の OS を更新しても、そのフォレストに適用される値は変わりません[[8]](#ch03-ref-8)。実際の値は `tombstoneLifetime` と、Recycle Bin が有効なら `msDS-deletedObjectLifetime` で決まるので、フォレストの作成時期と変更の履歴を踏まえて確認します（[4.9.6節](#ch03-diagnosis-12063f3)）。[[8]](#ch03-ref-8)
+tombstone をどれだけの期間残すか（tombstone lifetime）は、フォレストの設定で決まります。現在のバージョンで新しく作ったフォレストの既定は180日です[[33]](#ch03-ref-33)。一方、Windows 2000 からアップグレードしたフォレストや、Service Pack のない Windows Server 2003 で作ったフォレストでは値が設定されておらず、内部の既定の60日が使われます。どちらの場合も、DC の OS を更新しても、そのフォレストに適用される値は変わりません[[8]](#ch03-ref-8)。実際の値は `tombstoneLifetime` と、Recycle Bin が有効なら `msDS-deletedObjectLifetime` で決まるので、フォレストの作成時期と変更の履歴を踏まえて確認します（[4.9.6節](#ch03-diagnosis-12063f3)）。[[8]](#ch03-ref-8)
 
-ある DC が tombstone lifetime より長く複製から離れていると、その間にほかの DC は削除標識まで回収してしまいます。すると、その DC だけが、削除されたはずのオブジェクトを有効なものとして持ち続けることになります。これが、[残留オブジェクト](../GLOSSARY.md#term-lingering-object)（lingering object）が生じる主な経路です。ほかの DC にはもう削除標識がないので、通常の複製では削除が伝わりません。そのため、長く離れていた DC を「再接続すればすべて追いつく」と考えて、そのまま複製に戻してはいけません。
+ある DC が tombstone lifetime より長く複製から離れていると、その間にほかの DC は tombstone まで回収してしまいます。すると、その DC だけが、削除されたはずのオブジェクトを有効なものとして持ち続けることになります。これが、[残留オブジェクト](../GLOSSARY.md#term-lingering-object)（lingering object）が生じる主な経路です。ほかの DC にはもう tombstone がないので、通常の複製では削除が伝わりません。そのため、長く離れていた DC を「再接続すればすべて追いつく」と考えて、そのまま複製に戻してはいけません。
 
 たとえば、次の経過で残留オブジェクトが生まれます。DC-A と DC-B がオブジェクト U を持っている時点を T0 とします。その後、T1 に DC-B が複製から切り離され、T2 に DC-A で U が削除され、T3 に削除の情報の保持期間が終わって回収され、T4 に DC-B が戻ってきます。T4 が、削除の情報を安全に受け取れる期間より後であれば、DC-B は U を有効なオブジェクトとして持ち続け、DC-A には U も削除の情報もない、という状態になります。各時点での2台の状態は次のとおりです。
 
@@ -1488,7 +1488,7 @@ Recycle Bin が有効な場合、削除されたオブジェクトはまず削�
 
 **図3-33**　残留オブジェクトが生まれる経過
 
-[図3-33](#figure-03-data-store-31)から分かるとおり、時刻 T0 では DC-A と DC-B の両方がオブジェクト U を正常に共有していますが、T1 で複製から離れた DC-B は T2・T3 の間も U を有効なまま保持し続けます。一方、DC-A 側では T2 で削除が進み、T3 のガベージコレクションによって削除標識の情報まで回収されます。そのため、T4 で DC-B が再び複製に加わって U の更新を送ろうとしたとき、DC-A には U もその削除記録も残っていません。
+[図3-33](#figure-03-data-store-31)から分かるとおり、時刻 T0 では DC-A と DC-B の両方がオブジェクト U を正常に共有していますが、T1 で複製から離れた DC-B は T2・T3 の間も U を有効なまま保持し続けます。一方、DC-A 側では T2 で削除が進み、T3 のガベージコレクションによって tombstone の情報まで回収されます。そのため、T4 で DC-B が再び複製に加わって U の更新を送ろうとしたとき、DC-A には U もその削除記録も残っていません。
 
 T4 の後で DC-B が U の更新を送ろうとすると、受け取る DC-A は U を持っていません。このときの DC-A の動作は、厳密な複製整合性（strict replication consistency）の設定で決まります。有効なら、DC-A は U を作り直さず、その送信元からのその NC の受信を止めて、イベント 1988 を記録します。無効なら、DC-A は送信元にオブジェクト全体を要求して U を作り直すので、削除したはずのオブジェクトがフォレストに戻ります。この設定は、Windows Server 2003 以降で作ったフォレストに追加した DC では既定で有効、Windows 2000 Server で作ったフォレストでは既定で無効であり、機能レベルを上げても変わりません。[[8]](#ch03-ref-8)
 
@@ -1543,9 +1543,9 @@ Recycle Bin がないときの従来の Authoritative Restore では、オブジ
 
 #### 3.2.5 ファントムとインフラストラクチャマスター
 
-GC でない DC は、ほかのドメインのオブジェクトを持ちません。それでも、自分のドメインのグループの `member` などが、ほかのドメインのオブジェクトを参照することはあります。このとき DC は、参照先の最小限の情報（DN、GUID、セキュリティ主体であれば SID）だけを持つ内部のレコードを作ります。これがファントムです。ファントムは DB の内部にあるレコードで、LDAP や ADSI からは見えず、直接列挙して管理するものでもありません。LDAP で見える ForeignSecurityPrincipals コンテナーのオブジェクトや、削除済みオブジェクトの削除標識とも別のものです。[[9]](#ch03-ref-9)
+GC でない DC は、ほかのドメインのオブジェクトを持ちません。それでも、自分のドメインのグループの `member` などが、ほかのドメインのオブジェクトを参照することはあります。このとき DC は、参照先の最小限の情報（DN、GUID、セキュリティ主体であれば SID）だけを持つ内部のレコードを作ります。これがファントムです。ファントムは DB の内部にあるレコードで、LDAP や ADSI からは見えず、直接列挙して管理するものでもありません。LDAP で見える ForeignSecurityPrincipals コンテナーのオブジェクトや、削除済みオブジェクトの tombstone とも別のものです。[[9]](#ch03-ref-9)
 
-ファントムが持つ DN は、参照先がそのドメインで名前の変更や移動、削除をされると古くなります。インフラストラクチャマスターは、自分のファントムの情報を、既定では 2 日ごとに GC の最新の情報と比べ（`HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Parameters` の `Days per database phantom scan` で変更できます）、参照先が変わっていれば、変更の内容を持つ infrastructureUpdate オブジェクトを `CN=Infrastructure` の下に作って、すぐに削除します。その削除標識がドメイン内のほかの DC に複製され、受け取った DC はその内容で自分のファントムを更新します。GC は参照先のオブジェクトの部分レプリカそのものを持っているので、このファントムの更新を必要としません。[[9]](#ch03-ref-9)
+ファントムが持つ DN は、参照先がそのドメインで名前の変更や移動、削除をされると古くなります。インフラストラクチャマスターは、自分のファントムの情報を、既定では 2 日ごとに GC の最新の情報と比べ（`HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Parameters` の `Days per database phantom scan` で変更できます）、参照先が変わっていれば、変更の内容を持つ infrastructureUpdate オブジェクトを `CN=Infrastructure` の下に作って、すぐに削除します。その tombstone がドメイン内のほかの DC に複製され、受け取った DC はその内容で自分のファントムを更新します。GC は参照先のオブジェクトの部分レプリカそのものを持っているので、このファントムの更新を必要としません。[[9]](#ch03-ref-9)
 
 インフラストラクチャマスターがファントムを更新する流れを[図3-35](#figure-03-data-store-33)に示します。
 
@@ -1555,7 +1555,7 @@ GC でない DC は、ほかのドメインのオブジェクトを持ちませ�
 
 **図3-35**　ファントムとインフラストラクチャマスター
 
-[図3-35](#figure-03-data-store-33)のように、インフラストラクチャマスターは GC が持つ最新情報と自身のファントムを照合し、参照先の変更を見つけると `infrastructureUpdate` オブジェクトを作成してただちに削除します。この削除標識が同じドメイン内のほかの DC へ複製されることで、各 DC は自身のファントムを最新の名前や SID へ更新します。
+[図3-35](#figure-03-data-store-33)のように、インフラストラクチャマスターは GC が持つ最新情報と自身のファントムを照合し、参照先の変更を見つけると `infrastructureUpdate` オブジェクトを作成してただちに削除します。この tombstone が同じドメイン内のほかの DC へ複製されることで、各 DC は自身のファントムを最新の名前や SID へ更新します。
 
 インフラストラクチャマスターが GC を兼ねている場合、その DC は他ドメインのオブジェクトの部分レプリカを持つためファントムを作らず、更新の必要を検知できません。その結果、同じドメインの非 GC DC にあるファントムが古いまま残ります。したがって、複数ドメインがあり、GC と非 GC の DC が混在し、Recycle Bin が無効なドメインでは、インフラストラクチャマスターを非 GC の DC に配置します。一方、ドメインのすべての DC が GC である構成、Recycle Bin が有効な構成（削除されたオブジェクトへのリンクがファントムではなく別の状態で DB に残る）、または単一ドメインフォレストでは、GC 上に配置しても支障はありません。「インフラストラクチャマスターを GC に置かない」という原則が当てはまるのは、上記の条件がそろう環境に限られます。[[9]](#ch03-ref-9)[[10]](#ch03-ref-10)
 
@@ -1573,7 +1573,7 @@ GC でない DC は、ほかのドメインのオブジェクトを持ちませ�
 
 前提：[2.7 ログ、チェックポイント、クラッシュ回復](#ch03-log-and-checkpoint)
 
-寿命の過ぎた削除標識は、ガベージコレクションによってデータベースから取り除かれます。取り除かれて空いた領域はデータベース内部で再利用されるため、`ntds.dit` のファイルサイズは自動的には縮みません。物理サイズを減らすにはオフラインデフラグが必要であり、ボリュームの空きと DB 内部の空きは別々に測ります。
+寿命の過ぎた tombstone は、ガベージコレクションによってデータベースから取り除かれます。取り除かれて空いた領域はデータベース内部で再利用されるため、`ntds.dit` のファイルサイズは自動的には縮みません。物理サイズを減らすにはオフラインデフラグが必要であり、ボリュームの空きと DB 内部の空きは別々に測ります。
 
 <a id="ch03-garbage-collection-90befb3" name="ch03-garbage-collection-90befb3"></a>
 
@@ -1581,7 +1581,7 @@ GC でない DC は、ほかのドメインのオブジェクトを持ちませ�
 
 ガベージコレクションは、寿命が過ぎて不要になった削除済みのオブジェクトなどを、各 DC が自分のレプリカから回収する処理です。それぞれの DC が、自分の持つ状態と時刻、参照の有無から判断します。[[1]](#ch03-ref-1)[[8]](#ch03-ref-8)
 
-ガベージコレクションは、各 DC で既定では12時間ごとに実行されます。この間隔は `CN=Directory Service` の `garbageCollPeriod` で 1〜168時間の範囲に変えられます（[4.9.6節](#ch03-diagnosis-12063f3)の[画面3-31](#ch03-screen-verify-03-17)では、この属性は未設定です）[[34]](#ch03-ref-34)。1回の実行では、まず寿命の過ぎた削除標識を取り除き、次に不要になったログファイルを削除し、最後にオンラインのデフラグを始めます（[3.3.4節](#ch03-garbage-collection-2818550)）。
+ガベージコレクションは、各 DC で既定では12時間ごとに実行されます。この間隔は `CN=Directory Service` の `garbageCollPeriod` で 1〜168時間の範囲に変えられます（[4.9.6節](#ch03-diagnosis-12063f3)の[画面3-31](#ch03-screen-verify-03-17)では、この属性は未設定です）[[34]](#ch03-ref-34)。1回の実行では、まず寿命の過ぎた tombstone を取り除き、次に不要になったログファイルを削除し、最後にオンラインのデフラグを始めます（[3.3.4節](#ch03-garbage-collection-2818550)）。
 
 古い削除の情報を長く保持するのは、しばらく離れていたレプリカにも削除を届けるため、そして、バックアップから回復したときに、削除済みのオブジェクトが有効なものとして持ち込まれないようにするためです（[3.2.3節](#ch03-deletion-and-links-dcce1a5)）。寿命を極端に短くすると、この削除を安全に伝えられる期間と、回復に使える期間が削られます。ディスクを空けるために寿命を短くすることは、複製と回復の安全性を変える変更です。
 
@@ -1599,7 +1599,7 @@ GC でない DC は、ほかのドメインのオブジェクトを持ちませ�
 
 **図3-36**　回収した空間はファイルの中に残る
 
-[図3-36](#figure-03-data-store-34)から読み取れるように、ガベージコレクションが保持期間の過ぎた削除標識を取り除いても、回収された領域は `ntds.dit` の内部に空き領域として残るだけで、ファイルサイズ自体は変わりません。続けて動くオンラインデフラグも内部のページ配置を整える処理であり、ファイルを縮小することはありません。ファイルサイズが減り得るのは DB を作り直すオフラインデフラグを実行した後だけであり、実際にどれだけ縮むかは元の断片化の度合いによります（3.3.4節）。
+[図3-36](#figure-03-data-store-34)から読み取れるように、ガベージコレクションが保持期間の過ぎた tombstone を取り除いても、回収された領域は `ntds.dit` の内部に空き領域として残るだけで、ファイルサイズ自体は変わりません。続けて動くオンラインデフラグも内部のページ配置を整える処理であり、ファイルを縮小することはありません。ファイルサイズが減り得るのは DB を作り直すオフラインデフラグを実行した後だけであり、実際にどれだけ縮むかは元の断片化の度合いによります（3.3.4節）。
 
 <a id="ch03-garbage-collection-02a3d98" name="ch03-garbage-collection-02a3d98"></a>
 
@@ -1693,7 +1693,7 @@ DSA は、すべてのデータを同じ規則で保存し、複製するわけ�
 | 操作 | 使用量との関係 | 診断上の注意 |
 |---|---|---|
 | Create | 新しい所有者に量が増える | 要求者の権限・実効値・例外 |
-| Delete | 削除標識（tombstone）factor で量が残る場合 | 即座に完全ゼロとは限らない |
+| Delete | tombstonefactor で量が残る場合 | 即座に完全ゼロとは限らない |
 | Restore/Reanimate | 有効実体へ戻る量 | 削除状態からの再計算 |
 | Owner transfer | 主体間の使用量が変わる | 作成者件数だけでは追跡不可 |
 | 複製による更新 | 受信側でも所有数の集計が進む | 発生元での上限判定と混同しない |
@@ -1727,7 +1727,7 @@ AD に置くのに向いているのは、意味がはっきりしていて、�
 
 TTL を持つかどうかは作成時に決まり、作成後に静的なエントリと動的なエントリを相互変換する操作はサポートされていません。また、親だけが期限で消えて子が取り残されるのを防ぐため、動的なエントリの下に静的なエントリを作ることも禁止されています。さらに、動的なエントリを置けるのはドメイン NC とアプリケーション NC に限られ、構成 NC とスキーマ NC は配置対象外です。[[12]](#ch03-ref-12)
 
-動的なエントリは、期限が来ると削除標識を残さずに消えるので、通常の削除のような回復の手順や、tombstone lifetime の監視の対象にはなりません。動的なエントリを使うアプリケーションは、定期的な refresh が止まる原因（アプリケーションの停止、ネットワークの分断、接続先の DC の変化、複製の遅れ）を考えておく必要があります。期限のあるデータを、永続的なアカウントの情報の代わりに使ってはいけません。
+動的なエントリは、期限が来ると tombstone を残さずに消えるので、通常の削除のような回復の手順や、tombstone lifetime の監視の対象にはなりません。動的なエントリを使うアプリケーションは、定期的な refresh が止まる原因（アプリケーションの停止、ネットワークの分断、接続先の DC の変化、複製の遅れ）を考えておく必要があります。期限のあるデータを、永続的なアカウントの情報の代わりに使ってはいけません。
 
 `dynamicObject` の TTL は、Recycle Bin の削除済みオブジェクトの寿命、DNS レコードの TTL、Privileged Access Management（PAM）の期限付きのグループメンバーシップ、Kerberos のチケットの有効期間とは、別々の仕組みです。どれも「TTL」や「寿命」と呼ばれますが、設定する場所も、期限が来たときに起きることも違います。次の表は、本章と関連する章に出てくる「時間」の種類を、対象と意味で比べたものです。表中のユニバーサルグループメンバーシップキャッシュ（UGMC）は、DC が GC から得たグループの SID の一覧をキャッシュする仕組みです（[第15章 2.5節](15-global-catalog.md#ch15-ugmc)）。
 
@@ -1970,14 +1970,14 @@ Windows Server 2025 で任意機能を有効にした後は、通常の復元に
 | ESE データベースのページサイズ（`cbDbPage`／`msDS-JetDBPageSize`） | `8192`（8KB）／`32768`（32KB） | 新規 2025 DC は 32k 対応形式で当初 8k シミュレーション動作。上書きアップグレード DC は 8k 形式のまま[[6]](#ch03-ref-6) | [3.1.3 ページとレコード](#ch03-tables-and-pages-304fc23)、[3.6.1 Windows Server 2016 から 2025 までの違い](#ch03-version-effects-89c25af) | [4.6.3 NTDS Settings の msDS-JetDBPageSize](#ch03-screen-verify-03-12-a-section) |
 | 1回の LDAP トランザクションあたりの推奨操作数 | `5,000` 操作以下 | 超過するとリソース上限やタイムアウトでトランザクション全体がロールバックするおそれ[[39]](#ch03-ref-39) | [2.6.5 DSA、ESE、複製とアプリケーションの境界](#ch03-transactions-7882a3d) | ― |
 | トランザクションログ・予約ログのサイズ | AD DS は `10MB`（10,485,760バイト） | `edb*.log`・`edbres*.jrs`・`edbtmp.log`（汎用 ESE の `JET_paramLogFileSize` 既定は `5120KB`）[[1]](#ch03-ref-1)[[18]](#ch03-ref-18) | [2.7.5 ログの保持と circular logging](#ch03-log-and-checkpoint-fcb405e) | [4.4.1 NTDS の配置のレジストリ値とフォルダーのファイル](#ch03-screen-verify-03-07-section) |
-| 削除標識の保持期間（`tombstoneLifetime`） | `180` 日（旧フォレストで未設定時は `60` 日） | Windows Server 2003 SP1 以降で新規作成されたフォレストの既定。OS 更新では自動変更されない[[8]](#ch03-ref-8)[[33]](#ch03-ref-33)。最小 `2` 日、かつガベージコレクションの間隔の 3 倍以上。下回ると既定値に戻り、ガベージコレクションの間隔も `12` 時間に戻る[[34]](#ch03-ref-34) | [3.2.3 削除標識の寿命と残留オブジェクト](#ch03-deletion-and-links-dcce1a5) | [4.9.6 読み取りの例：寿命とクォータの設定](#ch03-diagnosis-12063f3) |
-| バックアップの有効期間 | `tombstoneLifetime`（Recycle Bin 有効時は `msDS-deletedObjectLifetime` と `tombstoneLifetime` の短いほう。`msDS-deletedObjectLifetime` が未設定なら `tombstoneLifetime` と同じ値） | この日数を超えたバックアップからの復元は残留オブジェクトの原因になる[[38]](#ch03-ref-38) | [3.2.3 削除標識の寿命と残留オブジェクト](#ch03-deletion-and-links-dcce1a5)、[3.5.3 バックアップが復元に使える条件](#ch03-backup-and-restore-fd3da69) | [4.8 DB のロックとバックアップの対象を確認する](#ch03-observe-backup-and-restore)、[4.9.6 読み取りの例：寿命とクォータの設定](#ch03-diagnosis-12063f3) |
+| tombstone の保持期間（`tombstoneLifetime`） | `180` 日（旧フォレストで未設定時は `60` 日） | Windows Server 2003 SP1 以降で新規作成されたフォレストの既定。OS 更新では自動変更されない[[8]](#ch03-ref-8)[[33]](#ch03-ref-33)。最小 `2` 日、かつガベージコレクションの間隔の 3 倍以上。下回ると既定値に戻り、ガベージコレクションの間隔も `12` 時間に戻る[[34]](#ch03-ref-34) | [3.2.3 tombstone の寿命と残留オブジェクト](#ch03-deletion-and-links-dcce1a5) | [4.9.6 読み取りの例：寿命とクォータの設定](#ch03-diagnosis-12063f3) |
+| バックアップの有効期間 | `tombstoneLifetime`（Recycle Bin 有効時は `msDS-deletedObjectLifetime` と `tombstoneLifetime` の短いほう。`msDS-deletedObjectLifetime` が未設定なら `tombstoneLifetime` と同じ値） | この日数を超えたバックアップからの復元は残留オブジェクトの原因になる[[38]](#ch03-ref-38) | [3.2.3 tombstone の寿命と残留オブジェクト](#ch03-deletion-and-links-dcce1a5)、[3.5.3 バックアップが復元に使える条件](#ch03-backup-and-restore-fd3da69) | [4.8 DB のロックとバックアップの対象を確認する](#ch03-observe-backup-and-restore)、[4.9.6 読み取りの例：寿命とクォータの設定](#ch03-diagnosis-12063f3) |
 | バックアップ漏れの警告（イベント 2089）までの日数 | 既定は `tombstoneLifetime` の半分 | `HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Parameters` の DWORD 値 `Backup Latency Threshold (days)` で変更。NC ごとに 1 日 1 回記録[[44]](#ch03-ref-44) | [3.5.3 バックアップが復元に使える条件](#ch03-backup-and-restore-fd3da69) | ― |
 | ガベージコレクションの間隔（`garbageCollPeriod`） | 既定 `12` 時間（`1`〜`168` 時間） | `CN=Directory Service` で設定可能。実行後にオンラインデフラグを開始。`tombstoneLifetime` はこの間隔の 3 倍以上が必要[[34]](#ch03-ref-34) | [3.3.1 ガベージコレクション](#ch03-garbage-collection-90befb3) | [4.6.4 ガベージコレクション後の内部空きとオンラインデフラグを確認する](#ch03-observe-gc-online-defrag) |
 | 動的オブジェクトの TTL | 既定 `86400` 秒（1日）、最小 `900` 秒（15分） | `CN=Directory Service` の `msDS-Other-Settings`（`DynamicObjectDefaultTTL`／`MinTTL`）[[48]](#ch03-ref-48)。要求できる範囲は `1`〜`31,557,600` 秒で、最小値未満の要求は最小値になる[[48]](#ch03-ref-48) | [3.4.3 期限が来ると消える動的オブジェクト](#ch03-quotas-and-operational-attributes-e97591e) | [4.9.6 読み取りの例：寿命とクォータの設定](#ch03-diagnosis-12063f3)、[4.7.2 動的オブジェクト（dynamicObject）の作成と entryTTL を確認する](#ch03-observe-dynamic-object-ttl) |
 | `lastLogonTimestamp` の更新間隔（`msDS-LogonTimeSyncInterval`） | 既定 `14` 日（実効 `9`〜`14` 日） | 既定14日から最大5日のランダムな割合を差し引いた間隔を超えたログオンで更新[[29]](#ch03-ref-29)[[31]](#ch03-ref-31) | [3.4.4 lastLogon と lastLogonTimestamp](#ch03-quotas-and-operational-attributes-893016c) | [4.7.1 サインインの前後と複製の後の lastLogon・lastLogonTimestamp（2台の DC の比較）](#ch03-screen-verify-03-09-a-section) |
 | サイト内の変更通知遅延 | 最初 `15` 秒、以降 `3` 秒ごと | `crossRef` またはレジストリで設定可能[[22]](#ch03-ref-22) | [2.4.7 アプリケーション NC の変更通知の間隔](#ch03-naming-contexts-43b70f1) | [第10章 2.3.4節](10-replication-overview.md#ch10-observe-intrasite-notify-timers) |
-| クォータの削除標識換算係数（`msDS-TombstoneQuotaFactor`） | 既定 `100`（%） | 削除済み状態のオブジェクトを所有者のクォータ使用量に数える重み[[1]](#ch03-ref-1) | [3.4.1 所有者ごとのオブジェクトクォータ](#ch03-quotas-and-operational-attributes-c0df492) | [4.9.6 読み取りの例：寿命とクォータの設定](#ch03-diagnosis-12063f3) |
+| クォータの tombstone 換算係数（`msDS-TombstoneQuotaFactor`） | 既定 `100`（%） | 削除済み状態のオブジェクトを所有者のクォータ使用量に数える重み[[1]](#ch03-ref-1) | [3.4.1 所有者ごとのオブジェクトクォータ](#ch03-quotas-and-operational-attributes-c0df492) | [4.9.6 読み取りの例：寿命とクォータの設定](#ch03-diagnosis-12063f3) |
 | イベント 1644 の記録としきい値 | `15 Field Engineering`＝`5`（既定 `0`）、時間 `30,000` ミリ秒、Expensive `10,000`、Inefficient `1,000` | `HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Diagnostics` および `NTDS\Parameters`[[20]](#ch03-ref-20) | [2.5.4 コストの高い検索とイベント 1644](#ch03-indexes-and-search-891e852) | [第69章 4.6節](69-performance-resource-consumption.md#ch69-observe-field-engineering-1644) |
 
 フォレストの作成時期や過去の構成変更によって `tombstoneLifetime` などの実効値は環境ごとに異なるため、バックアップや保守の計画を立てる前に対象環境の構成 NC を実際に照会して確かめます。
@@ -2651,7 +2651,7 @@ Set-ItemProperty -Path $diagPath -Name '6 Garbage Collection' -Value $origGcLog
 
 <a id="ch03-observe-recycle-bin-off-on" name="ch03-observe-recycle-bin-off-on"></a>
 
-#### 4.6.5 削除標識と削除済みオブジェクトの挙動を Recycle Bin の OFF / ON で確認する
+#### 4.6.5 tombstone と削除済みオブジェクトの挙動を Recycle Bin の OFF / ON で確認する
 
 [3.2.1節](#ch03-deletion-and-links-987d2c4)・[3.2.2節](#ch03-deletion-and-links-4cb634b)・[3.2.4節](#ch03-deletion-and-links-d7031b0)で説明した削除時の属性剥離とリンク保持の違いを、隔離された検証フォレスト（`bench.example.test`）で `Recycle Bin Feature` が無効（OFF）の状態と有効（ON）の状態で並べて確かめます。
 
@@ -2664,7 +2664,7 @@ Set-ItemProperty -Path $diagPath -Name '6 Garbage Collection' -Value $origGcLog
 # 隔離検証フォレスト（bench.example.test）のドメイン名前付けマスター上で実行する
 $ou = 'OU=RecTest,DC=bench,DC=example,DC=test'
 
-# [A] Recycle Bin 無効（OFF）の状態で u-recoff を削除し、削除標識と復元後の状態を確認する
+# [A] Recycle Bin 無効（OFF）の状態で u-recoff を削除し、tombstone と復元後の状態を確認する
 Get-ADUser u-recoff -Properties Description,MemberOf | Select-Object Name,Description,MemberOf | Format-List
 Remove-ADUser u-recoff -Confirm:$false
 $tomb = Get-ADObject -Filter 'isDeleted -eq $true -and Name -like "u-recoff*"' -IncludeDeletedObjects `
@@ -2789,7 +2789,7 @@ try {
 
 **画面3-27**　補助クラス dynamicObject を付与した動的オブジェクトの entryTTL=900 と削除復旧
 
-[画面3-27](#ch03-screen-verify-03-26)では、`container` と補助クラス `dynamicObject` を同時に指定して `entryTTL = 900`（`DynamicObjectMinTTL` の設定値で、許される最小の TTL）で作成した `DynObj1` を `Get-ADObject` で読み取っています（`Get-ADObject` の `objectClass` プロパティは最も派生した構造クラスである `container` を表示します）。出力の `entryTTL : 900` は残り寿命が秒単位で保持されていることを示し、refresh 拡張操作で延長せずに放置すれば TTL 満了時に削除標識を残さず自動消滅します。ここでは満了を待たずに `Remove-ADObject` と子 OU の削除で片付けています。
+[画面3-27](#ch03-screen-verify-03-26)では、`container` と補助クラス `dynamicObject` を同時に指定して `entryTTL = 900`（`DynamicObjectMinTTL` の設定値で、許される最小の TTL）で作成した `DynObj1` を `Get-ADObject` で読み取っています（`Get-ADObject` の `objectClass` プロパティは最も派生した構造クラスである `container` を表示します）。出力の `entryTTL : 900` は残り寿命が秒単位で保持されていることを示し、refresh 拡張操作で延長せずに放置すれば TTL 満了時に tombstone を残さず自動消滅します。ここでは満了を待たずに `Remove-ADObject` と子 OU の削除で片付けています。
 
 <a id="ch03-observe-backup-and-restore" name="ch03-observe-backup-and-restore"></a>
 

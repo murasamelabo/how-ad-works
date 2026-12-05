@@ -422,14 +422,14 @@ RDN（相対識別名）は、DN のうち、そのオブジェクト自身を�
 
 #### 2.3.2 searchFlags のビット
 
-`searchFlags` は複数の意味を重ねられるビットフィールドであり、1つの列挙値ではありません。たとえば `sAMAccountName` の `13` は、インデックス（`0x1`）、ANR（`0x4`）、削除標識への保持（`0x8`）を合わせた値です（[4.4.2節](#ch02-screen-verify-02-10-section)の[画面2-13](#ch02-screen-verify-02-10)）。削除標識（tombstone）は、削除されたオブジェクトが、削除を複製するために一定の期間残される状態です（[第27章 2.3節](27-recovery-recycle-bin.md#ch27-deleted-object-states)）。複数のビットを重ねた値なので、新しい目的のビットを立てるつもりで値全体を置き換えると、ほかのビットの意味が消えます。変更するときは、現在の属性リファレンスでビットの意味を確かめ、既存の値に目的のビットだけを加えます。また、`searchFlags` と `systemFlags` は別の属性で、同じ `0x10` でも意味が違います。`searchFlags` の `0x10` は管理ツールでオブジェクトをコピーするときに値を引き継ぐかを示すクライアント向けのヒントを、`systemFlags` の `0x10` は Windows に付属するベーススキーマの定義（Category 1。[2.4.2節](#ch02-class-definitions-164f4ed)）であることを表します（次の表と、[4.4.3節](#ch02-screen-verify-02-07-section)の[画面2-14](#ch02-screen-verify-02-07)）[[20]](#ch02-ref-20)[[38]](#ch02-ref-38)。
+`searchFlags` は複数の意味を重ねられるビットフィールドであり、1つの列挙値ではありません。たとえば `sAMAccountName` の `13` は、インデックス（`0x1`）、ANR（`0x4`）、tombstone への保持（`0x8`）を合わせた値です（[4.4.2節](#ch02-screen-verify-02-10-section)の[画面2-13](#ch02-screen-verify-02-10)）。tombstone は、削除されたオブジェクトが、削除を複製するために一定の期間残される状態です（[第27章 2.3節](27-recovery-recycle-bin.md#ch27-deleted-object-states)）。複数のビットを重ねた値なので、新しい目的のビットを立てるつもりで値全体を置き換えると、ほかのビットの意味が消えます。変更するときは、現在の属性リファレンスでビットの意味を確かめ、既存の値に目的のビットだけを加えます。また、`searchFlags` と `systemFlags` は別の属性で、同じ `0x10` でも意味が違います。`searchFlags` の `0x10` は管理ツールでオブジェクトをコピーするときに値を引き継ぐかを示すクライアント向けのヒントを、`systemFlags` の `0x10` は Windows に付属するベーススキーマの定義（Category 1。[2.4.2節](#ch02-class-definitions-164f4ed)）であることを表します（次の表と、[4.4.3節](#ch02-screen-verify-02-07-section)の[画面2-14](#ch02-screen-verify-02-07)）[[20]](#ch02-ref-20)[[38]](#ch02-ref-38)。
 
 | 値 | 意味 | 関連する機構 |
 |---:|---|---|
 | 0x00000001 | 属性インデックス（`fATTINDEX`） | 候補実体の検索、各 DC ローカルでの構築・保守 |
 | 0x00000002 | コンテナーと属性のインデックス（`fPDNTATTINDEX`） | 親コンテナーの範囲を考慮した検索 |
 | 0x00000004 | ANR への参加（`fANR`） | 複数の名前属性の解決。`0x1` のインデックスも必要 |
-| 0x00000008 | 削除標識に保持（`fPRESERVEONDELETE`） | 削除時の属性除去から除外して最小情報を残す |
+| 0x00000008 | tombstone に保持（`fPRESERVEONDELETE`） | 削除時の属性除去から除外して最小情報を残す |
 | 0x00000010 | コピー時のヒント（`fCOPY`） | Active Directory ユーザーとコンピューター（ADUC）などのコピー操作で値を複製するかのヒント（サーバーが自動で複製する機能ではない）。`systemFlags` の Category 1ビットとは別 |
 | 0x00000020 | タプルインデックス（`fTUPLEINDEX`） | 中間一致などの検索を改善し得るがデータベース容量が増加 |
 | 0x00000040 | 仮想リストビュー（VLV）向けインデックス（`fSUBTREEATTINDEX`） | Active Directory Application Mode（ADAM）および Windows Server 2008 以降の VLV 向けのインデックス |
@@ -453,7 +453,7 @@ RDN（相対識別名）は、DN のうち、そのオブジェクト自身を�
 
 - **`0x80`（機密）**：読み取り時のアクセスチェックを厳しくする。通信の TLS 保護やセキュリティ記述子の設計は機密ビットとは別に構成する（[2.6.2節](#ch02-access-control-5c48bf9)）
 - **`0x200`（RODC フィルター）**：RODC への複製対象から外す。書き込み可能 DC での読み取り権限は変わらない
-- **`0x08`（削除標識への保持）**：削除標識に残す属性を増やす。[Recycle Bin](../GLOSSARY.md#term-ad-recycle-bin) 有効時のように全属性は回復できない
+- **`0x08`（tombstone への保持）**：tombstone に残す属性を増やす。[Recycle Bin](../GLOSSARY.md#term-ad-recycle-bin) 有効時のように全属性は回復できない
 - **`0x20`（タプルインデックス）**：対象の部分一致フィルターの検索を助ける。すべてのフィルターが速くなるわけではない（[2.3.3節](#ch02-index-and-replication-ebbb9fb)）
 
 ビットごとに、保存・検索・認可・複製のどの段階を変えるのかを確かめてから設定します。
@@ -492,7 +492,7 @@ PAS への追加は、GC の格納量と複製の負荷を増やします。1つ
 | RODC フィルター | 読取専用拠点への配布を制限 | どのクライアントにも機密扱いされる |
 | system-only | クライアントの通常更新を制限 | 定義が公開されない、または値が常に読めない |
 | confidential | 読取りに追加の権限を要求 | DB や通信が自動暗号化される |
-| 削除標識（tombstone）保持 | 削除後の限定情報として残す | Recycle Bin の全復元情報と同じ |
+| tombstone 保持 | 削除後の限定情報として残す | Recycle Bin の全復元情報と同じ |
 
 たとえば、別の DC で読んだ `lastLogon`（非複製）、GC で読んだ他ドメインのオブジェクトの業務属性（PAS 外）、バックリンク（読む DC によって含まれる値が変わります。[2.2.4節](#ch02-attribute-definitions-9b0072c)）、RODC での秘密情報（フィルターされた属性）は、どれも「属性がない」ように見えますが、原因が保存・計算・認可のどこにあるかが違います。そのため、値が見えないときは、スキーマ定義のフラグに加えて、問い合わせたサーバーがどの種類のレプリカ（完全なレプリカ、GC の部分レプリカ、RODC）を持っているか、どの主体がどの操作で読んだかを合わせて考えます。
 
@@ -504,7 +504,7 @@ PAS への追加は、GC の格納量と複製の負荷を増やします。1つ
 
 **図2-8**　値が見えない・書けない・残る理由
 
-[図2-8](#figure-02-schema-10)のように、期待した値が見えない、書けない、あるいは削除後に残る原因は大きく2通りに分かれます。1つはその場所にそもそも値が存在しない場合で、非複製、計算属性、PAS に含まれない属性、RODC のフィルターが該当します。もう1つは値が存在しても操作や保持に条件が付く場合で、system-only、confidential、削除標識への保持が該当します。属性定義のフラグを確認しても原因が絞り込めないときは、アクセス制御や接続先 DC の違いを続けて確認します。
+[図2-8](#figure-02-schema-10)のように、期待した値が見えない、書けない、あるいは削除後に残る原因は大きく2通りに分かれます。1つはその場所にそもそも値が存在しない場合で、非複製、計算属性、PAS に含まれない属性、RODC のフィルターが該当します。もう1つは値が存在しても操作や保持に条件が付く場合で、system-only、confidential、tombstone への保持が該当します。属性定義のフラグを確認しても原因が絞り込めないときは、アクセス制御や接続先 DC の違いを続けて確認します。
 
 実機で確かめる：[4.4.3 属性定義の systemFlags と PAS・systemOnly の値](#ch02-screen-verify-02-07-section)
 
@@ -1342,7 +1342,7 @@ Get-ADObject (Get-ADRootDSE).schemaNamingContext -Properties objectVersion,whenC
 | `oMSyntax`（オブジェクト構文） | `127` | DN・DN とバイナリーなどで `oMObjectClass` と組み合わせて型を識別[[4]](#ch02-ref-4)[[14]](#ch02-ref-14)[[40]](#ch02-ref-40) | [2.2.2 構文と値の範囲](#ch02-attribute-definitions-c7e10c1) | [4.9.1 スキーマの定義を一覧にして読む](#ch02-diagnosis-0a0c4fc)、[4.3.2 DN 参照と文字列 DN の改名・移動追随を確認する](#ch02-observe-dn-tracking) |
 | `linkID` の偶奇規則 | 正の偶数（forward）／偶数＋`1`（back） | 例：`member`＝`2` と `memberOf`＝`3`、`manager`＝`42` と `directReports`＝`43`[[5]](#ch02-ref-5) | [2.2.4 リンク属性とバックリンク](#ch02-attribute-definitions-9b0072c) | [4.3.1 linkID の組とグループの member／ユーザーの memberOf・primaryGroupID の値](#ch02-screen-verify-02-02-section) |
 | `linkID` の自動割り当て | forward：`1.2.840.113556.1.2.50`／back：forward の `attributeID` か `lDAPDisplayName` | forward をすべて作成し、スキーマキャッシュを再読み込みしてから back を作成する[[49]](#ch02-ref-49) | [2.2.4 リンク属性とバックリンク](#ch02-attribute-definitions-9b0072c) | — |
-| `searchFlags` の主なビット | `0x1`・`0x2`・`0x4`・`0x8`・`0x10`・`0x20`・`0x40`・`0x80`・`0x100`・`0x200` | インデックス（`0x1`）、ANR（`0x4`）、削除標識保持（`0x8`）、機密（`0x80`：`CONTROL_ACCESS` 必須、2025 DC では暗号化 LDAP 接続も必須[[45]](#ch02-ref-45)）、監査抑止（`0x100`）、RODC フィルター（`0x200`）など[[20]](#ch02-ref-20)[[38]](#ch02-ref-38) | [2.3.2 searchFlags のビット](#ch02-index-and-replication-edfacee)、[2.6.2 機密属性と値を隠せる範囲](#ch02-access-control-5c48bf9) | [4.4.2 searchFlags をビット単位で読む](#ch02-screen-verify-02-10-section)、[4.4.4 RODC フィルターと機密属性のビットを確認する](#ch02-observe-rodc-filtered-schema) |
+| `searchFlags` の主なビット | `0x1`・`0x2`・`0x4`・`0x8`・`0x10`・`0x20`・`0x40`・`0x80`・`0x100`・`0x200` | インデックス（`0x1`）、ANR（`0x4`）、tombstone 保持（`0x8`）、機密（`0x80`：`CONTROL_ACCESS` 必須、2025 DC では暗号化 LDAP 接続も必須[[45]](#ch02-ref-45)）、監査抑止（`0x100`）、RODC フィルター（`0x200`）など[[20]](#ch02-ref-20)[[38]](#ch02-ref-38) | [2.3.2 searchFlags のビット](#ch02-index-and-replication-edfacee)、[2.6.2 機密属性と値を隠せる範囲](#ch02-access-control-5c48bf9) | [4.4.2 searchFlags をビット単位で読む](#ch02-screen-verify-02-10-section)、[4.4.4 RODC フィルターと機密属性のビットを確認する](#ch02-observe-rodc-filtered-schema) |
 | 属性定義の `systemFlags` の主なビット | `0x1`・`0x2`・`0x4`・`0x10` | 非複製（`0x1`）、GC 複製（`0x2`）、計算属性（`0x4`）、Category 1 ベーススキーマ（`0x10`）[[8]](#ch02-ref-8)[[29]](#ch02-ref-29) | [2.3.2 searchFlags のビット](#ch02-index-and-replication-edfacee)、[2.3.4 保存されない属性と複製されない属性](#ch02-index-and-replication-f6e4046) | [4.4.3 属性定義の systemFlags と PAS・systemOnly の値](#ch02-screen-verify-02-07-section) |
 
 これらの値はスキーマ NC 上の定義オブジェクトに収められており、管理ツールの画面に現れないフラグやビットの組み合わせも `Get-ADObject` で直接比較できます。
@@ -1706,7 +1706,7 @@ $q = '(&(objectClass=attributeSchema)(searchFlags:1.2.840.113556.1.4.803:={0}))'
 
 **画面2-13**　searchFlags をビット単位で読む
 
-[画面2-13](#ch02-screen-verify-02-10)では、`SAM-Account-Name` の `searchFlags` が 10進で `13`、16進で `0xD` であり、`0x1`（インデックス）、`0x4`（ANR）、`0x8`（削除標識に保持）の和になっています。[画面2-12a](#ch02-screen-verify-02-03-a)でインデックスと ANR にチェックが付いていたのは、この `0x1` と `0x4` に当たります。中段の `(searchFlags=13)` に完全一致する定義は `Legacy-Exchange-DN`、`ms-DS-Additional-Sam-Account-Name`、`RDN`、`SAM-Account-Name` の 4件だけです。一方、下段のビット AND 照合規則（`1.2.840.113556.1.4.803`）で数えると、`0x1` を持つ定義は `158` 件、`0x4` は `14` 件、`0x8` は `66` 件、`0x20`（`32`）は `0` 件、`0x80`（`128`）は `28` 件あります。1つの属性が複数のビットに数えられるため件数は重なります。値全体の一致では目的の属性の大半を見落とすため、`searchFlags` は、ビット AND の照合規則を使って、ビット単位で調べます。
+[画面2-13](#ch02-screen-verify-02-10)では、`SAM-Account-Name` の `searchFlags` が 10進で `13`、16進で `0xD` であり、`0x1`（インデックス）、`0x4`（ANR）、`0x8`（tombstone に保持）の和になっています。[画面2-12a](#ch02-screen-verify-02-03-a)でインデックスと ANR にチェックが付いていたのは、この `0x1` と `0x4` に当たります。中段の `(searchFlags=13)` に完全一致する定義は `Legacy-Exchange-DN`、`ms-DS-Additional-Sam-Account-Name`、`RDN`、`SAM-Account-Name` の 4件だけです。一方、下段のビット AND 照合規則（`1.2.840.113556.1.4.803`）で数えると、`0x1` を持つ定義は `158` 件、`0x4` は `14` 件、`0x8` は `66` 件、`0x20`（`32`）は `0` 件、`0x80`（`128`）は `28` 件あります。1つの属性が複数のビットに数えられるため件数は重なります。値全体の一致では目的の属性の大半を見落とすため、`searchFlags` は、ビット AND の照合規則を使って、ビット単位で調べます。
 
 インデックス、リンクの向き、GC に含めるかどうかを並べて比較するには、次のように複数の属性定義をまとめて照会します。
 
