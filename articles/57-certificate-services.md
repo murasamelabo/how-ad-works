@@ -591,9 +591,9 @@ Get-ChildItem Cert:\LocalMachine\My | Select-Object -First 6 Subject,NotAfter,Ha
 
 <a id="ch57-screen-verify-50-25" name="ch57-screen-verify-50-25"></a>
 
-![画面57-4 AutoEnrollment ポリシーキーと LocalMachine\My の証明書一覧](../images/captures/VERIFY-57-25.png)
+![画面57-4 AutoEnrollment ポリシー キーと LocalMachine\My の証明書一覧](../images/captures/VERIFY-57-25.png)
 
-**画面57-4**　AutoEnrollment ポリシーキーと LocalMachine\My の証明書一覧
+**画面57-4**　AutoEnrollment ポリシー キーと LocalMachine\My の証明書一覧
 
 [画面57-4](#ch57-screen-verify-50-25)では、1つ目の `Get-ItemProperty` が何も返しておらず、この CA サーバーにはコンピューター自動登録の GPO が適用されていない（`AEPolicy` が未構成の状態にある）ことが分かります（自動登録 GPO を有効化したクライアントでは、このキーに `AEPolicy` の値が作成されます。2.4.1節、[4.4.1節](#ch57-screen-verify-50-08-a-section)）。2つ目の `Cert:\LocalMachine\My` には、CA 自身の署名用証明書（`NotAfter: 2031/11/11`、`HasPrivateKey: True`）が 1件格納されており、CA サービスがこのコンピューターストアに関連付けられた秘密鍵を使って証明書や CRL に署名していることが確認できます。
 

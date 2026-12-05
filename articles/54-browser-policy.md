@@ -244,7 +244,7 @@ Test-Path 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
 
 **画面54-2**　Policies\Microsoft\Edge および Edge\Recommended キーの存在確認
 
-[画面54-2](#ch54-screen-verify-48-13)では、`Edge\Recommended` と `Edge` のどちらも `False` となり、強制・推奨のいずれのポリシーキーも存在しません。管理用テンプレートのポリシーが設定されると、[4.3.1節](#ch54-screen-verify-48-04-a-section)で確認したように強制設定は `Edge` 直下、推奨設定は `Edge\Recommended` サブキーに同名の値として別々に作られ、未構成へ戻すと値が削除されます。同じ名前の値が両方のキーに残っているかどうかが、`edge://policy` で `Warning, Conflict` が出る条件と対応します。
+[画面54-2](#ch54-screen-verify-48-13)では、`Edge\Recommended` と `Edge` のどちらも `False` となり、強制・推奨のいずれのポリシー キーも存在しません。管理用テンプレートのポリシーが設定されると、[4.3.1節](#ch54-screen-verify-48-04-a-section)で確認したように強制設定は `Edge` 直下、推奨設定は `Edge\Recommended` サブキーに同名の値として別々に作られ、未構成へ戻すと値が削除されます。同じ名前の値が両方のキーに残っているかどうかが、`edge://policy` で `Warning, Conflict` が出る条件と対応します。
 
 実機で確かめる：[4.3.1 推奨ポリシーと強制ポリシーの競合](#ch54-screen-verify-48-04-a-section)
 
@@ -1039,7 +1039,7 @@ reg query "HKLM\SOFTWARE\Policies\Microsoft\Internet Explorer\Main\EnterpriseMod
 
 リスト A だけの状態で `edge://compat/enterprise` を開くと、[画面54-13a](#ch54-screen-verify-48-08-a)のように「Internet Explorer mode site list」欄に `Version number: 11` と `Location: file://srv01/share/sitelist-a.xml`（UNC パスを file URL 形式に変換した表示）が出ます。サイト一覧には、リスト A のドメインが Engine `IE11`、Allow Redirects `False`、List Type `Enterprise` として 1行表示されます。`edge://policy` は[画面54-13b](#ch54-screen-verify-48-08-b)のとおり、`InternetExplorerIntegrationLevel`（値 `1`）と `InternetExplorerIntegrationSiteList`（値 `\\srv01\share\sitelist-a.xml`）の 2行で、どちらも Platform、Device、Mandatory、OK です。
 
-次に、IE 側のポリシー `Use the Enterprise Mode IE website list` に `\\srv01\share\sitelist-b.xml` を追加して `gpupdate /force` を実行します。`reg query` では Edge 側の `InternetExplorerIntegrationSiteList`（`sitelist-a.xml`）と IE 側の `EnterpriseMode\SiteList`（`sitelist-b.xml`）の両方がクライアントのレジストリに入ります。それでも[画面54-13c](#ch54-screen-verify-48-08-c)の `edge://compat/enterprise` は場所とバージョンがリスト A（`Version number: 11`）のままで、リスト B のサイトは表に現れません。[画面54-13d](#ch54-screen-verify-48-08-d)の `edge://policy` も Edge 側の2行だけです（IE 側の `SiteList` は IE のポリシーキーにあるため Edge のポリシー一覧には出ません）。IE モード統合が有効なときは Edge 側のサイトリストが IE 側に優先し、2つのリストのサイトが合算されることはありません。[[6]](#ch54-ref-6)[[7]](#ch54-ref-7)
+次に、IE 側のポリシー `Use the Enterprise Mode IE website list` に `\\srv01\share\sitelist-b.xml` を追加して `gpupdate /force` を実行します。`reg query` では Edge 側の `InternetExplorerIntegrationSiteList`（`sitelist-a.xml`）と IE 側の `EnterpriseMode\SiteList`（`sitelist-b.xml`）の両方がクライアントのレジストリに入ります。それでも[画面54-13c](#ch54-screen-verify-48-08-c)の `edge://compat/enterprise` は場所とバージョンがリスト A（`Version number: 11`）のままで、リスト B のサイトは表に現れません。[画面54-13d](#ch54-screen-verify-48-08-d)の `edge://policy` も Edge 側の2行だけです（IE 側の `SiteList` は IE のポリシー キーにあるため Edge のポリシー一覧には出ません）。IE モード統合が有効なときは Edge 側のサイトリストが IE 側に優先し、2つのリストのサイトが合算されることはありません。[[6]](#ch54-ref-6)[[7]](#ch54-ref-7)
 
 確認が終わったら、両ポリシーを `Not configured` に戻して `gpupdate /force` とブラウザーの再起動を実行し、検証用のサイトリスト XML を削除してください。
 

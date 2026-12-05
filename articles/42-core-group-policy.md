@@ -523,7 +523,7 @@ GPSvc によるグループポリシー処理全体の上限は 60分のタイ�
 
 #### 2.5.4 SyncForegroundPolicy 設定の表示
 
-起動・ログオン時のネットワーク待機と同期フォアグラウンド処理を制御する `SyncForegroundPolicy` は、クライアント端末の `Winlogon` ポリシーキーと既定キーに保持されます（既定値は[3.5節](#ch42-settings-limits)）。
+起動・ログオン時のネットワーク待機と同期フォアグラウンド処理を制御する `SyncForegroundPolicy` は、クライアント端末の `Winlogon` ポリシー キーと既定キーに保持されます（既定値は[3.5節](#ch42-settings-limits)）。
 
 ```powershell
 Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\Winlogon' -ErrorAction SilentlyContinue |
@@ -538,7 +538,7 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -
 
 **画面42-4**　Winlogon ポリシーおよび既定キーにおける SyncForegroundPolicy 設定確認
 
-[画面42-4](#ch42-screen-verify-36-20)では、1行目のポリシーキーは存在せず出力がなく、2行目の OS 既定キーでも `SyncForegroundPolicy` が空欄（未設定）になっています。Windows クライアント OS で「Always wait for the network at computer startup and logon」（高速ログオン最適化の無効化）を未構成（または無効）にした場合と有効にした場合の動作差は次のとおりです。有効にすると、高速ログオン最適化は働かなくなります。
+[画面42-4](#ch42-screen-verify-36-20)では、1行目のポリシー キーは存在せず出力がなく、2行目の OS 既定キーでも `SyncForegroundPolicy` が空欄（未設定）になっています。Windows クライアント OS で「Always wait for the network at computer startup and logon」（高速ログオン最適化の無効化）を未構成（または無効）にした場合と有効にした場合の動作差は次のとおりです。有効にすると、高速ログオン最適化は働かなくなります。
 
 | 設定の状態 | `SyncForegroundPolicy` の値 | 起動・ログオン時の動作（Windows クライアント） |
 | --- | --- | --- |

@@ -14,7 +14,7 @@
 - [管理用テンプレート](../GLOSSARY.md#term-admx-adml)では、言語中立の ADMX と言語別の ADML で編集画面を組み立て、管理者が選んだ値だけを[グループポリシーオブジェクト](../GLOSSARY.md#term-gpo)（GPO）の [Registry.pol](../GLOSSARY.md#term-registry-pol) に保存します。これにより、管理画面の多言語対応や定義更新と、端末への設定配布が切り離されます。
 - ドメインに [Central Store](../GLOSSARY.md#term-central-store) がある場合、エディターは既定で [SYSVOL](../GLOSSARY.md#term-sysvol) 上の定義を参照します。管理端末のローカルの定義を更新しても、Central Store の内容は自動で入れ替わりません。
 - エディターから設定の定義を外しても、保存済みの値は消えません。値が `Extra Registry Settings` に表示されるときは、編集側の定義と GPO に保存された内容を分けて調べます。
-- 「無効」は定義に応じた別の値または削除指示を保存して上位 GPO を上書きできますが、「未構成」はその GPO から項目を除くだけであり、ポリシー用領域外へ書かれた値は解除後も端末に残ります。
+- 「無効」は定義に応じた別の値または削除指示を保存して上位 GPO を上書きできますが、「未構成」はその GPO から項目を除くだけであり、ポリシー キーの外へ書かれた値は解除後も端末に残ります。
 
 **目次**
 
@@ -64,20 +64,20 @@
 | 定義とペイロードの分離 | エディターの表示に使う定義（ADMX／ADML）と、端末へ配る設定値（GPO の `Registry.pol`）を別々に保存する |
 | 言語中立の定義と言語別の表示リソース | ポリシーのキー・値名・型は ADMX に1つだけ持ち、表示名や説明は言語別の ADML に分ける |
 | Central Store による中央共有 | SYSVOL 上の `PolicyDefinitions` に定義一式を置き、複数管理端末から同じ定義で編集できる |
-| ポリシー用領域での解除追跡 | `Software\Policies` などのポリシー用領域に GPO が書いた値は、GPO の解除時に[クライアント側拡張](../GLOSSARY.md#term-cse)（CSE）が自動で削除する |
+| ポリシー キーでの解除追跡 | `Software\Policies` などのポリシー キーに GPO が書いた値は、GPO の解除時に[クライアント側拡張](../GLOSSARY.md#term-cse)（CSE）が自動で削除する |
 
 管理用テンプレートは、編集時の定義と端末への適用値を分離して扱います[[1]](#ch46-ref-1)[[2]](#ch46-ref-2)[[7]](#ch46-ref-7)[[11]](#ch46-ref-11)。
 
 | 保証すること | 保証しないこと |
 | --- | --- |
 | ADMX／ADML が対象端末になくても、GPO の `Registry.pol` に保存された設定値が Registry CSE によって端末へ適用されること | ADMX／ADML の更新や削除によって、既存 GPO の `Registry.pol` や端末上のレジストリ値が自動で書き換わること |
-| GPO がポリシー用領域に書いた値が、GPO の未構成化やリンク解除後の更新で端末から取り除かれること | ポリシー用領域外（通常設定の領域）へ書かれた値が解除時に自動で消えることや、対象 OS が未対応の機能が動作すること |
+| GPO がポリシー キーに書いた値が、GPO の未構成化やリンク解除後の更新で端末から取り除かれること | ポリシー キーの外（通常設定の領域）へ書かれた値が解除時に自動で消えることや、対象 OS が未対応の機能が動作すること |
 | Central Store があるドメインで、既定の参照設定の管理端末が同じ定義集合を使って GPO を編集できること | [ドメインコントローラー](../GLOSSARY.md#term-dc)（DC）の昇格や OS 更新によって、SYSVOL 上の Central Store が自動で作成・更新されること |
 
 管理用テンプレートの仕組みは、次の作業で必要になります。
 
 - 運用：エディターに目的の設定項目が表示されない原因と、端末に値が反映されない・解除しても残る原因を切り分ける
-- セキュリティ：Central Store の書き込み権限と GPO の編集権限を分け、ポリシー用領域のアクセス制御を確認する
+- セキュリティ：Central Store の書き込み権限と GPO の編集権限を分け、ポリシー キーのアクセス制御を確認する
 - 移行と保守：新しい Windows OS や製品の ADMX を導入する際、既存の GPO 設定や `Extra Registry Settings` の影響を評価する
 
 <a id="ch46-overview-c8ea98a" name="ch46-overview-c8ea98a"></a>
@@ -92,7 +92,7 @@ ADMX・ADML の中央共有と GPO への `Registry.pol` 保存という構造�
 
 ADM 形式は ADMX／ADML に置き換えられており、GPO ごとの `.adm` ファイルの写しは作られません[[1]](#ch46-ref-1)。
 
-Windows Vista 以降の管理用テンプレートでは、言語中立の ADMX と言語別の ADML に分割して SYSVOL の Central Store で1か所に共有し、各 GPO にはバイナリ形式の `Registry.pol` だけを保存することで、複製量の抑制と多言語管理を両立しています[[1]](#ch46-ref-1)[[7]](#ch46-ref-7)[[10]](#ch46-ref-10)。なお、管理端末で一時的にローカル定義を参照したい場合の `EnableLocalStoreOverride=1` や、管理用テンプレートのツリーに並びながら専用 CSE が処理する Disk Quotas、ポリシー用領域外へ書き込む設定は例外として扱われます[[1]](#ch46-ref-1)[[2]](#ch46-ref-2)[[8]](#ch46-ref-8)[[11]](#ch46-ref-11)[[14]](#ch46-ref-14)。
+Windows Vista 以降の管理用テンプレートでは、言語中立の ADMX と言語別の ADML に分割して SYSVOL の Central Store で1か所に共有し、各 GPO にはバイナリ形式の `Registry.pol` だけを保存することで、複製量の抑制と多言語管理を両立しています[[1]](#ch46-ref-1)[[7]](#ch46-ref-7)[[10]](#ch46-ref-10)。なお、管理端末で一時的にローカル定義を参照したい場合の `EnableLocalStoreOverride=1` や、管理用テンプレートのツリーに並びながら専用 CSE が処理する Disk Quotas、ポリシー キーの外へ書き込む設定は例外として扱われます[[1]](#ch46-ref-1)[[2]](#ch46-ref-2)[[8]](#ch46-ref-8)[[11]](#ch46-ref-11)[[14]](#ch46-ref-14)。
 
 この設計では、次の課題が生じます。
 
@@ -101,7 +101,7 @@ Windows Vista 以降の管理用テンプレートでは、言語中立の ADMX 
 | 定義・保存・適用・機能採用の分離 | 定義の表示、GPO への保存、CSE の適用、機能側の採用を独立した段階として成立させる | 4段階の処理経路（管理端末、GPO の `Registry.pol`、Registry CSE、機能） |
 | 複数管理端末での定義の統一と更新 | 管理端末ごとの定義差や上書きによる名前空間重複・ADML 不整合を防ぐ | Central Store、参照先の選択規則、新規フォルダー組み立てによる切り替え |
 | 複数 GPO の競合・ハイブ分離・変更検出 | 複数 GPO の優先順位、HKLM／HKCU の分離、未変更時の処理省略と再適用を制御する | LSDOU による競合解決、ハイブ分離、[グループポリシーコンテナー](../GLOSSARY.md#term-gpc)（GPC）／[グループポリシーテンプレート](../GLOSSARY.md#term-gpt)（GPT）バージョンによる変更検出 |
-| 状態の違いと解除後の残留防止 | 有効・無効・未構成の差を `Registry.pol` で表現し、解除時の残留（タトゥーイング）を防ぐ | `Set`／`Delete`（`**Del.`）と項目なし、ポリシー用領域の自動削除 |
+| 状態の違いと解除後の残留防止 | 有効・無効・未構成の差を `Registry.pol` で表現し、解除時の残留（タトゥーイング）を防ぐ | `Set`／`Delete`（`**Del.`）と項目なし、ポリシー キーの値の自動削除 |
 | 混在環境での定義の版差の保守 | 最新定義から消えた旧設定や独自設定を壊さずに確認・保守する | `Extra Registry Settings` の識別、`EnableLocalStoreOverride` による旧定義編集、カスタム ADMX |
 
 <a id="ch46-overview-c0f883b" name="ch46-overview-c0f883b"></a>
@@ -116,7 +116,7 @@ Windows Vista 以降の管理用テンプレートでは、言語中立の ADMX 
 
 **図46-1**　定義と設定ペイロードの分離
 
-[図46-1](#figure-46-administrative-templates-01)のとおり、管理端末は Central Store またはローカルの ADMX／ADML を読み込んで設定画面を組み立て、選択した値をドメインコントローラー上にある GPO の `Registry.pol` に保存します。対象端末では Registry CSE が `Registry.pol` を取得してポリシー用領域のレジストリ値を書き込み、OS やアプリケーションが必要な時点でその値を読み取ります。定義を読む経路と設定値を届ける経路は分離されており、GPO の配布で ADMX／ADML が対象端末へ渡されることはありません（OS 標準の定義は、各端末に最初から入っています）。
+[図46-1](#figure-46-administrative-templates-01)のとおり、管理端末は Central Store またはローカルの ADMX／ADML を読み込んで設定画面を組み立て、選択した値をドメインコントローラー上にある GPO の `Registry.pol` に保存します。対象端末では Registry CSE が `Registry.pol` を取得してポリシー キーのレジストリ値を書き込み、OS やアプリケーションが必要な時点でその値を読み取ります。定義を読む経路と設定値を届ける経路は分離されており、GPO の配布で ADMX／ADML が対象端末へ渡されることはありません（OS 標準の定義は、各端末に最初から入っています）。
 
 <a id="ch46-basics" name="ch46-basics"></a>
 
@@ -166,9 +166,9 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\EventLog\Security' -
 
 <a id="ch46-screen-verify-40-13" name="ch46-screen-verify-40-13"></a>
 
-![画面46-1 EventLog*.admx の配置と EventLog\Security ポリシーキー確認](../images/captures/VERIFY-46-13.png)
+![画面46-1 EventLog*.admx の配置と EventLog\Security ポリシー キー確認](../images/captures/VERIFY-46-13.png)
 
-**画面46-1**　EventLog*.admx の配置と EventLog\Security ポリシーキー確認
+**画面46-1**　EventLog*.admx の配置と EventLog\Security ポリシー キー確認
 
 [画面46-1](#ch46-screen-verify-40-13)の値は次のとおりです。
 
@@ -178,7 +178,7 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\EventLog\Security' -
 | `EventLogging.admx` | `1708` バイト、更新日時 `2024/04/01 16:00:24` | 同上 |
 | `HKLM:\SOFTWARE\Policies\Microsoft\Windows\EventLog\Security` の照会 | 出力なし | ポリシー用のキーは作られていない |
 
-定義ファイル（ADMX）が端末上に存在していても、適用される GPO の `Registry.pol` でその設定が有効化されていなければポリシー用領域のキーは作られず、定義の存在と設定の適用が独立していることを示しています。
+定義ファイル（ADMX）が端末上に存在していても、適用される GPO の `Registry.pol` でその設定が有効化されていなければポリシー キーは作られず、定義の存在と設定の適用が独立していることを示しています。
 
 さらに詳しく：[3.1 ADMX と ADML の論理構造](#ch46-admx-adml)、[3.2 Registry.pol の物理形式](#ch46-registry-pol)
 
@@ -494,7 +494,7 @@ Group Policy 基盤は、ローカル、サイト、ドメイン、[組織単位
 
 #### 2.4.2 HKCU\Software\Policies と HKLM\SOFTWARE\Policies の分離構造の表示
 
-クライアント端末では、ユーザー構成の適用先（`HKCU:\Software\Policies`）とコンピューター構成の適用先（`HKLM:\SOFTWARE\Policies`）が独立したサブキーとして構成されます（ポリシー用領域の構造は[2.5.4節](#ch46-policy-states-f9aac1b)）。次のコマンドで双方のサブキー一覧を表示できます。
+クライアント端末では、ユーザー構成の適用先（`HKCU:\Software\Policies`）とコンピューター構成の適用先（`HKLM:\SOFTWARE\Policies`）が独立したサブキーとして構成されます（ポリシー キーの構造は[2.5.4節](#ch46-policy-states-f9aac1b)）。次のコマンドで双方のサブキー一覧を表示できます。
 
 ```powershell
 Get-ChildItem 'HKCU:\Software\Policies\Microsoft\Windows' -ErrorAction SilentlyContinue |
@@ -547,7 +547,7 @@ gpupdate は処理の要求であり、ADMX ファイルを端末へインスト
 
 <a id="ch46-observe-registry-cse-reprocess-policy" name="ch46-observe-registry-cse-reprocess-policy"></a>
 
-#### 2.4.6 Registry CSE の NoGPOListChanges ポリシーキーの表示
+#### 2.4.6 Registry CSE の NoGPOListChanges ポリシー キーの表示
 
 GPO に変更がない更新時でも `Registry.pol` を再適用するか、定期バックグラウンド更新を抑止するかは、クライアント端末またはメンバーサーバーの `HKLM:\SOFTWARE\Policies\Microsoft\Windows\Group Policy\{35378EAC-683F-11D2-A89A-00C04FBBCFA2}` で制御されます（既定と値の定義は[2.2.4節](#ch46-definition-to-feature-b2f310a)と[3.6節](#ch46-settings-limits)）。現在の構成は次のコマンドで表示できます。
 
@@ -601,21 +601,21 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Group Policy\{35378E
 
 #### 2.5.3 未構成
 
-未構成はその GPO から当該設定を定義しない状態です。未構成にすると、その GPO の Registry.pol から項目がなくなります（[画面46-18c](#ch46-screen-verify-40-05-c)）。以前保存した値がペイロードから除去された後、対象端末で何が残るかは、ほかの GPO がその値を定義しているか、その値がポリシー用領域にあるか（[2.5.4節](#ch46-policy-states-f9aac1b)）、製品が通常の設定をどう持っているかで決まります。したがって、未構成にしても、利用者の元の設定が必ず完全に戻るとは限りません。
+未構成はその GPO から当該設定を定義しない状態です。未構成にすると、その GPO の Registry.pol から項目がなくなります（[画面46-18c](#ch46-screen-verify-40-05-c)）。以前保存した値がペイロードから除去された後、対象端末で何が残るかは、ほかの GPO がその値を定義しているか、その値がポリシー キーにあるか（[2.5.4節](#ch46-policy-states-f9aac1b)）、製品が通常の設定をどう持っているかで決まります。したがって、未構成にしても、利用者の元の設定が必ず完全に戻るとは限りません。
 
 <a id="ch46-policy-states-f9aac1b" name="ch46-policy-states-f9aac1b"></a>
 
-#### 2.5.4 ポリシー用領域と通常設定
+#### 2.5.4 ポリシー キーと通常設定
 
-典型的なポリシー用領域は `HKLM`／`HKCU` の `Software\Policies` や `Software\Microsoft\Windows\CurrentVersion\Policies` です。グループポリシーが完全にサポートする設定は、この 2つのレジストリのキーを使う必要があります。ほかのキー（通常設定の領域）を使うものは preferences と呼ばれ、完全にはサポートされません。[[11]](#ch46-ref-11) 対応機能はこのポリシーを通常の利用者設定より優先して読むことが多いです。Windows Server 2025 の端末では、GPO から値を取り除いて端末で処理すると、ポリシー用領域の値は端末からも消え、ほかに値のなかったキーも消えます（[画面46-21d](#ch46-screen-verify-40-06-d)）。ポリシーがなくなれば機能が通常設定を使う設計もありますが、その通常設定値を CSE が以前の完全なスナップショットとして復元するとは限りません。[[8]](#ch46-ref-8)
+典型的なポリシー キーは `HKLM`／`HKCU` の `Software\Policies` や `Software\Microsoft\Windows\CurrentVersion\Policies` です。グループポリシーが完全にサポートする設定は、この 2つのレジストリのキーを使う必要があります。ほかのキー（通常設定の領域）を使うものは preferences と呼ばれ、完全にはサポートされません。[[11]](#ch46-ref-11) 対応機能はこのポリシーを通常の利用者設定より優先して読むことが多いです。Windows Server 2025 の端末では、GPO から値を取り除いて端末で処理すると、ポリシー キーの値は端末からも消え、ほかに値のなかったキーも消えます（[画面46-21d](#ch46-screen-verify-40-06-d)）。ポリシーがなくなれば機能が通常設定を使う設計もありますが、その通常設定値を CSE が以前の完全なスナップショットとして復元するとは限りません。[[8]](#ch46-ref-8)
 
 端末には、コンピューター側で適用したポリシーの値の一覧が別のファイルに残っています。Windows 11（ビルド 26300）の `C:\ProgramData\ntuser.pol`（隠し・システム・読み取り専用の属性）は、先頭が `Registry.pol` と同じ `PReg` の形式です。中には、適用されている GPO ごとに、注釈の項目と値の項目が並びます。注釈の項目は、キーが `Software\Policies\Microsoft\Windows\Group Policy Objects\{GPO の GUID}` で、`**Comment:GPO Name: <GPO名>` の形で GPO の名前を持ちます。その後に、その GPO が書いた値の項目（例：`Software\Policies\Microsoft\Windows NT\Terminal Services` の `fDenyTSConnections`）が続きます。ローカル GPO の項目も含まれ、その注釈の項目のキーは `...\Group Policy Objects\Local Group Policy` です。`gpupdate /target:computer /force` を実行すると、更新時刻が最後に実行した処理の時刻に変わります。利用者のプロファイルのフォルダーには `ntuser.pol` がなく、`C:\ProgramData\Microsoft\Group Policy\History` のフォルダーもありません。
 
-書き込み先がポリシー用領域か、通常設定の領域かによって、GPO を未構成に戻したときやリンクを外したときの端末の状態は大きく変わります。
+書き込み先がポリシー キーか、通常設定の領域かによって、GPO を未構成に戻したときやリンクを外したときの端末の状態は大きく変わります。
 
 | 書き込み先のレジストリ領域 | 例 | GPO 解除・未構成後の端末の状態 | 確認と元に戻す手順 |
 | --- | --- | --- | --- |
-| ポリシー用領域 | `HKLM\SOFTWARE\Policies\...`、`HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\...` | GPO 解除後の `gpupdate` で、GPO が書いた**値が削除される**（Windows Server 2025 の端末での結果。[画面46-21d](#ch46-screen-verify-40-06-d)） | `reg query` でキー／値が消えたことを確かめる |
+| ポリシー キー | `HKLM\SOFTWARE\Policies\...`、`HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\...` | GPO 解除後の `gpupdate` で、GPO が書いた**値が削除される**（Windows Server 2025 の端末での結果。[画面46-21d](#ch46-screen-verify-40-06-d)） | `reg query` でキー／値が消えたことを確かめる |
 | 通常設定の領域（タトゥーイング） | 上記以外の独自キーやアプリ既定キー（例：`HKLM\SOFTWARE\Contoso\...`） | GPO を未構成に戻したりリンクを外したりしても**値が端末に残り続ける**（[画面46-20](#ch46-screen-verify-46-21)） | 値を消すには GPO で明示的に無効化・削除指定を行うか、端末側で手動またはスクリプトで削除する |
 
 削除されるのは、GPO が書いた値です。Windows Server 2025 では、どの GPO も書いていない値を `HKLM\SOFTWARE\Policies` の下に手で作ると、その値は `gpupdate /target:computer /force` の後も残ります。
@@ -626,7 +626,7 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Group Policy\{35378E
 
 #### 2.5.5 HKCU および HKLM の Policies レジストリキーの ACL の表示
 
-ポリシー用領域である `HKCU:\Software\Policies` と `HKLM:\SOFTWARE\Policies`（[3.6節](#ch46-settings-limits)）は、一般利用者や `Authenticated Users` による書き換えを防ぐ ACL で保護されています。クライアント端末では次のコマンドで ACL を表示できます。
+ポリシー キーである `HKCU:\Software\Policies` と `HKLM:\SOFTWARE\Policies`（[3.6節](#ch46-settings-limits)）は、一般利用者や `Authenticated Users` による書き換えを防ぐ ACL で保護されています。クライアント端末では次のコマンドで ACL を表示できます。
 
 ```powershell
 "=== HKCU:\Software\Policies ==="
@@ -650,11 +650,11 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Group Policy\{35378E
 
 **画面46-9b**　HKLM:\SOFTWARE\Policies の ACL（後半）
 
-[画面46-9a](#ch46-screen-verify-40-08-a)では、ユーザー自身のハイブにある `HKCU:\Software\Policies` であってもサインイン中の一般利用者アカウントには `ReadKey` のみが許可され、`FullControl` を持つのは `NT AUTHORITY\SYSTEM` と `BUILTIN\Administrators` に限られています。[画面46-9a](#ch46-screen-verify-40-08-a)の `HKLM:\SOFTWARE\Policies` の部分でも同様に `Authenticated Users` は `ReadKey`（読み取り専用）であり、一般利用者がポリシー用領域の値を手元で書き換えて制限を回避できない構造になっていることが確認できます。[画面46-9b](#ch46-screen-verify-40-08-b)は `HKLM:\SOFTWARE\Policies` の続きで、`NT AUTHORITY\SYSTEM`、`BUILTIN\Administrators`、`ALL APPLICATION PACKAGES` の行が並びます。
+[画面46-9a](#ch46-screen-verify-40-08-a)では、ユーザー自身のハイブにある `HKCU:\Software\Policies` であってもサインイン中の一般利用者アカウントには `ReadKey` のみが許可され、`FullControl` を持つのは `NT AUTHORITY\SYSTEM` と `BUILTIN\Administrators` に限られています。[画面46-9a](#ch46-screen-verify-40-08-a)の `HKLM:\SOFTWARE\Policies` の部分でも同様に `Authenticated Users` は `ReadKey`（読み取り専用）であり、一般利用者がポリシー キーの値を手元で書き換えて制限を回避できない構造になっていることが確認できます。[画面46-9b](#ch46-screen-verify-40-08-b)は `HKLM:\SOFTWARE\Policies` の続きで、`NT AUTHORITY\SYSTEM`、`BUILTIN\Administrators`、`ALL APPLICATION PACKAGES` の行が並びます。
 
 <a id="ch46-observe-hklm-policies-windows-keys" name="ch46-observe-hklm-policies-windows-keys"></a>
 
-#### 2.5.6 HKLM\SOFTWARE\Policies\Microsoft\Windows 配下の適用済みポリシーキーの表示
+#### 2.5.6 HKLM\SOFTWARE\Policies\Microsoft\Windows 配下の適用済みポリシー キーの表示
 
 管理用テンプレートなどによってクライアント端末に作成された `HKLM:\SOFTWARE\Policies\Microsoft\Windows` 配下のサブキーは、エディター上のカテゴリ階層ではなく各 ADMX 定義の `key` 属性に従って並びます（カテゴリの仕組みは[3.1.1節](#ch46-admx-adml-b2bcd12)）。次のコマンドでサブキー一覧を表示できます。
 
@@ -676,7 +676,7 @@ Get-ChildItem 'HKLM:\SOFTWARE\Policies\Microsoft\Windows' -ErrorAction SilentlyC
 
 #### 2.5.7 永続設定と Preferences の違い
 
-旧 ADM では、ポリシー用領域の外へ書かれた値がポリシー除去後も残る挙動を preference や tattooing と説明しました。この歴史的用語は、現在の[グループポリシー基本設定](../GLOSSARY.md#term-gpp)（GPP）とは別のものです。GPP は項目の Action、Apply once、範囲外の削除などを持つ別の処理モデルです（[第44章 3.1.4節](44-gpo-editor.md#ch44-extension-payloads-66962f7)、[第56章 2.1節](56-group-policy-preferences.md#ch56-policy-vs-preferences)・[2.2節](56-group-policy-preferences.md#ch56-preference-actions-targeting)）。[[3]](#ch46-ref-3)[[8]](#ch46-ref-8)
+旧 ADM では、ポリシー キーの外へ書かれた値がポリシー除去後も残る挙動を preference や tattooing と説明しました。この歴史的用語は、現在の[グループポリシー基本設定](../GLOSSARY.md#term-gpp)（GPP）とは別のものです。GPP は項目の Action、Apply once、範囲外の削除などを持つ別の処理モデルです（[第44章 3.1.4節](44-gpo-editor.md#ch44-extension-payloads-66962f7)、[第56章 2.1節](56-group-policy-preferences.md#ch56-policy-vs-preferences)・[2.2節](56-group-policy-preferences.md#ch56-preference-actions-targeting)）。[[3]](#ch46-ref-3)[[8]](#ch46-ref-8)
 
 管理用テンプレート（Registry CSE）、GPP（Group Policy Registry CSE）、スクリプトは別々の仕組みであり、同じレジストリ値を書くと、後から書いたものが残ります。GPO のリンク順序は GPO どうしの優先を決めますが、別の仕組みが同じ値を書いたときにどれが残るかまでは決めません。したがって、値ごとにどの仕組みで管理するかを決めておきます。
 
@@ -900,7 +900,7 @@ GPMC でどこにもリンクしていない例の GPO を `Edit`（編集）で
 
 #### 3.1.10 OS ビルド情報と Policies\Microsoft\Windows\System の適用値の表示
 
-ADMX の `Supported on` は対象端末の対応を保証しないため、機能が動作しない場合は対象端末の OS エディション・ビルド番号とポリシーキーの適用値を並べて照合します（切り分け手順は[4.6.3節](#ch46-template-diagnosis-3502601)）。メンバーサーバーでは次のコマンドで両方を表示できます。
+ADMX の `Supported on` は対象端末の対応を保証しないため、機能が動作しない場合は対象端末の OS エディション・ビルド番号とポリシー キーの適用値を並べて照合します（切り分け手順は[4.6.3節](#ch46-template-diagnosis-3502601)）。メンバーサーバーでは次のコマンドで両方を表示できます。
 
 ```powershell
 Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -ErrorAction SilentlyContinue |
@@ -916,7 +916,7 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -ErrorAction
 
 **画面46-14**　メンバーサーバーの Win32_OperatingSystem 版数と Policies\Windows\System 設定値
 
-[画面46-14](#ch46-screen-verify-40-18)では、1つ目の `Policies\Microsoft\Windows\System` の照会が空（このキー配下のシステムポリシーは未適用）で返り、2つ目の `Win32_OperatingSystem` で `Caption : Microsoft Windows Server 2025 Datacenter`、`Version : 10.0.26100`、`BuildNumber : 26100` が表示されています。ADMX の `Supported on` は編集画面の説明にすぎず、古い OS にもレジストリ値自体は書き込めるため、機能が動かないときはこのように対象端末の実ビルド番号・エディション（Server か Client か）とポリシーキーの値を組で確認します。
+[画面46-14](#ch46-screen-verify-40-18)では、1つ目の `Policies\Microsoft\Windows\System` の照会が空（このキー配下のシステムポリシーは未適用）で返り、2つ目の `Win32_OperatingSystem` で `Caption : Microsoft Windows Server 2025 Datacenter`、`Version : 10.0.26100`、`BuildNumber : 26100` が表示されています。ADMX の `Supported on` は編集画面の説明にすぎず、古い OS にもレジストリ値自体は書き込めるため、機能が動かないときはこのように対象端末の実ビルド番号・エディション（Server か Client か）とポリシー キーの値を組で確認します。
 
 <a id="ch46-registry-pol" name="ch46-registry-pol"></a>
 
@@ -1041,7 +1041,7 @@ Windows Server 2025 でも、管理用テンプレートは ADMX／ADML と Cent
 
 前提：[2.3 Central Store とローカル定義](#ch46-central-store)、[3.1 ADMX と ADML の論理構造](#ch46-admx-adml)、[3.2 Registry.pol の物理形式](#ch46-registry-pol)
 
-管理用テンプレートの定義パス、Central Store、Registry.pol の物理形式、ポリシー用領域、CSE の制御値を次の表にまとめます[[1]](#ch46-ref-1)[[2]](#ch46-ref-2)[[7]](#ch46-ref-7)[[8]](#ch46-ref-8)[[10]](#ch46-ref-10)[[11]](#ch46-ref-11)[[14]](#ch46-ref-14)[[16]](#ch46-ref-16)[[17]](#ch46-ref-17)[[18]](#ch46-ref-18)[[20]](#ch46-ref-20)。
+管理用テンプレートの定義パス、Central Store、Registry.pol の物理形式、ポリシー キー、CSE の制御値を次の表にまとめます[[1]](#ch46-ref-1)[[2]](#ch46-ref-2)[[7]](#ch46-ref-7)[[8]](#ch46-ref-8)[[10]](#ch46-ref-10)[[11]](#ch46-ref-11)[[14]](#ch46-ref-14)[[16]](#ch46-ref-16)[[17]](#ch46-ref-17)[[18]](#ch46-ref-18)[[20]](#ch46-ref-20)。
 
 | 項目・設定 | 値・設定先と適用条件 | 詳しい節 | 実機で確かめる節 |
 | --- | --- | --- | --- |
@@ -1052,8 +1052,8 @@ Windows Server 2025 でも、管理用テンプレートは ADMX／ADML と Cent
 | `Registry.pol` のヘッダー定数 | 先頭 4バイト署名 `0x67655250`（ASCII `PReg`、リトルエンディアンで `50 52 65 67`）、続く 4バイト形式バージョン `0x00000001`[[7]](#ch46-ref-7)[[10]](#ch46-ref-10) | [3.2.1 テキストとして編集できない理由](#ch46-registry-pol-8430ca5) | [4.5.1 Registry.pol の先頭のバイト（Format-Hex）](#ch46-screen-verify-40-04-a-section) |
 | `Registry.pol` レコードの上限 | `[MS-GPREG]` 2.2.1：値名（`Value`）は NUL 終端を除き `1`〜`259` 文字（NUL 終端 UTF-16LE）。1命令あたりのデータ長（`Size`）は `0`〜`65,535` バイト（32ビットリトルエンディアン格納）[[10]](#ch46-ref-10) | [3.2.2 レコードの内容](#ch46-registry-pol-c765e70) | [4.5.1 Registry.pol の先頭のバイト（Format-Hex）](#ch46-screen-verify-40-04-a-section) |
 | `Registry.pol` の特殊値名（削除・保護・条件付き作成） | `**Del.<値名>`（単一値の削除）、`**DeleteValues`（複数値削除）、`**DelVals.`（キー内の全値削除。旧資料[[7]](#ch46-ref-7)の表記は `**DelVals`）、`**DeleteKeys`（サブキー削除）、`**SecureKey`（`1`＝キー ACL 保護、`0` など他の値＝`HKLM`／`HKCU` ルートの設定に戻す）、`**soft.<値名>`（未存在時のみ作成）[[7]](#ch46-ref-7)[[17]](#ch46-ref-17) | [2.5.2 無効](#ch46-policy-states-383bbb5)、[3.2.2 レコードの内容](#ch46-registry-pol-c765e70) | [4.4.1 Enabled のとき（PolicyState は Set）](#ch46-screen-verify-40-05-a-section) |
-| ポリシー用領域 | `HKLM`／`HKCU` の `Software\Policies`（推奨）および `Software\Microsoft\Windows\CurrentVersion\Policies`。一般利用者は読み取り専用（[画面46-9a](#ch46-screen-verify-40-08-a)・[画面46-9b](#ch46-screen-verify-40-08-b)。`HKLM` の `CurrentVersion\Policies` も同じ）。GPO 解除時に、GPO が書いた値を自動削除。領域外（通常設定の領域）への書き込みは解除後も残る（タトゥーイング）[[8]](#ch46-ref-8)[[11]](#ch46-ref-11) | [2.5.4 ポリシー用領域と通常設定](#ch46-policy-states-f9aac1b)、[2.5.7 永続設定と Preferences の違い](#ch46-policy-states-ec3f119) | [2.4.2 HKCU\Software\Policies と HKLM\SOFTWARE\Policies の分離構造の表示](#ch46-observe-hkcu-vs-hklm-policies)、[2.5.5 HKCU および HKLM の Policies レジストリキーの ACL の表示](#ch46-observe-policies-acl)、[2.5.6 HKLM\SOFTWARE\Policies\Microsoft\Windows 配下の適用済みポリシーキーの表示](#ch46-observe-hklm-policies-windows-keys) |
-| Registry CSE のグローバル一意識別子（GUID）と再処理制御 | CSE GUID `{35378EAC-683F-11D2-A89A-00C04FBBCFA2}`（エンジン内蔵、低速リンク時も常時適用）。制御キー `HKLM\SOFTWARE\Policies\Microsoft\Windows\Group Policy\{35378EAC-683F-11D2-A89A-00C04FBBCFA2}` の `NoGPOListChanges`（`0`＝変更なしでも再処理、`1`＝変更時のみ）、`NoBackgroundPolicy`（`1`＝定期バックグラウンド更新を抑止、`0`＝抑止しない）[[11]](#ch46-ref-11)[[18]](#ch46-ref-18) | [2.2.4 ペイロードを処理する CSE](#ch46-definition-to-feature-b2f310a)、[2.4.5 変更検出](#ch46-registry-processing-44cfd04) | [2.2.5 Registry CSE（{35378EAC-...}）の登録の表示](#ch46-observe-registry-cse-registration)、[2.4.6 Registry CSE の NoGPOListChanges ポリシーキーの表示](#ch46-observe-registry-cse-reprocess-policy) |
+| ポリシー キー | `HKLM`／`HKCU` の `Software\Policies`（推奨）および `Software\Microsoft\Windows\CurrentVersion\Policies`。一般利用者は読み取り専用（[画面46-9a](#ch46-screen-verify-40-08-a)・[画面46-9b](#ch46-screen-verify-40-08-b)。`HKLM` の `CurrentVersion\Policies` も同じ）。GPO 解除時に、GPO が書いた値を自動削除。ポリシー キーの外（通常設定の領域）への書き込みは解除後も残る（タトゥーイング）[[8]](#ch46-ref-8)[[11]](#ch46-ref-11) | [2.5.4 ポリシー キーと通常設定](#ch46-policy-states-f9aac1b)、[2.5.7 永続設定と Preferences の違い](#ch46-policy-states-ec3f119) | [2.4.2 HKCU\Software\Policies と HKLM\SOFTWARE\Policies の分離構造の表示](#ch46-observe-hkcu-vs-hklm-policies)、[2.5.5 HKCU および HKLM の Policies レジストリキーの ACL の表示](#ch46-observe-policies-acl)、[2.5.6 HKLM\SOFTWARE\Policies\Microsoft\Windows 配下の適用済みポリシー キーの表示](#ch46-observe-hklm-policies-windows-keys) |
+| Registry CSE のグローバル一意識別子（GUID）と再処理制御 | CSE GUID `{35378EAC-683F-11D2-A89A-00C04FBBCFA2}`（エンジン内蔵、低速リンク時も常時適用）。制御キー `HKLM\SOFTWARE\Policies\Microsoft\Windows\Group Policy\{35378EAC-683F-11D2-A89A-00C04FBBCFA2}` の `NoGPOListChanges`（`0`＝変更なしでも再処理、`1`＝変更時のみ）、`NoBackgroundPolicy`（`1`＝定期バックグラウンド更新を抑止、`0`＝抑止しない）[[11]](#ch46-ref-11)[[18]](#ch46-ref-18) | [2.2.4 ペイロードを処理する CSE](#ch46-definition-to-feature-b2f310a)、[2.4.5 変更検出](#ch46-registry-processing-44cfd04) | [2.2.5 Registry CSE（{35378EAC-...}）の登録の表示](#ch46-observe-registry-cse-registration)、[2.4.6 Registry CSE の NoGPOListChanges ポリシー キーの表示](#ch46-observe-registry-cse-reprocess-policy) |
 | 専用 CSE が処理する管理用テンプレートの例 | Disk Quotas：CSE GUID `{3610eda5-77ef-11d2-8dc5-00c04fa31a66}`（`dskquota.dll`）[[8]](#ch46-ref-8)[[14]](#ch46-ref-14) | [3.3 専用の拡張が処理する設定](#ch46-dedicated-extensions) | [3.3.1 Disk Quotas 専用 CSE（{3610eda5-...}）の Winlogon\GPExtensions 登録の表示](#ch46-observe-disk-quota-cse-registration) |
 
 <a id="ch46-hands-on" name="ch46-hands-on"></a>
@@ -1075,12 +1075,12 @@ Windows Server 2025 でも、管理用テンプレートは ADMX／ADML と Cent
 | `TestGpo-Parent`／`TestGpo-Child` | 試験用 GPO | [4.3節](#ch46-observe-parent-child-gpo-override)（`try` ブロック内で作成・設定・リンク） | [4.3節](#ch46-observe-parent-child-gpo-override)（`finally` ブロックで `Remove-GPO` により削除） |
 | `Admx-State-Test` | 未リンクの一時 GPO | [4.4.1節](#ch46-screen-verify-40-05-a-section)（`try` ブロック内で作成・確認） | [4.4.1節](#ch46-screen-verify-40-05-a-section)（`finally` ブロックで `Remove-GPO` により削除） |
 | `Admx-Pol-Test`・`$env:TEMP\Registry.pol` | 未リンクの一時 GPO・一時ファイル | [4.5.1節](#ch46-screen-verify-40-04-a-section)（`try` ブロック内で作成・確認） | [4.5.1節](#ch46-screen-verify-40-04-a-section)（`finally` ブロックで削除） |
-| `OU=Tattoo`・`GPO-Tattoo`・`HKLM:\SOFTWARE\ContosoTattoo` | 試験用 OU・検証用 GPO・領域外レジストリキー | [4.6.4節](#ch46-template-diagnosis-5e10a84)（リンク適用・標準ユーザー書き換え拒否・リンク解除後の残留比較） | [4.6.4節](#ch46-template-diagnosis-5e10a84)（リンク解除・`Remove-GPO`・クライアント端末で `HKLM:\SOFTWARE\ContosoTattoo` を `Remove-Item` 削除し、端末を元の OU へ戻す） |
+| `OU=Tattoo`・`GPO-Tattoo`・`HKLM:\SOFTWARE\ContosoTattoo` | 試験用 OU・検証用 GPO・ポリシー キーの外のレジストリ キー | [4.6.4節](#ch46-template-diagnosis-5e10a84)（リンク適用・標準ユーザー書き換え拒否・リンク解除後の残留比較） | [4.6.4節](#ch46-template-diagnosis-5e10a84)（リンク解除・`Remove-GPO`・クライアント端末で `HKLM:\SOFTWARE\ContosoTattoo` を `Remove-Item` 削除し、端末を元の OU へ戻す） |
 | `Client Baseline` | 試験用 OU にリンクする検証用 GPO | [4.6.5節](#ch46-template-diagnosis-7e27ce4)（設定追加・端末確認・設定削除） | [4.6.5節](#ch46-template-diagnosis-7e27ce4)（確認後にリンク解除・`Remove-GPO` で削除） |
 
 | 操作 | 変わること | 戻し方と確認 |
 |---|---|---|
-| 管理用テンプレートと配布する値の変更（[4.2節](#ch46-observe-central-store)・[4.4節](#ch46-observe-policy-states)・[4.5節](#ch46-observe-registry-pol)・[4.6.4節](#ch46-template-diagnosis-5e10a84)・[4.6.5節](#ch46-template-diagnosis-7e27ce4)） | テンプレートの変更は管理画面に影響し、GPO の値を変更するとクライアントの構成が変わります。ポリシー用領域外へ書き込んだ値は GPO のリンク解除だけでは消えません。| テンプレートの版と設定値を別々に記録します。定義を前の版に戻すだけでは、配布済みの設定は戻りません。変更前の設定値も復元してクライアントで確認し、領域外に残留したキーは明示的に削除します。|
+| 管理用テンプレートと配布する値の変更（[4.2節](#ch46-observe-central-store)・[4.4節](#ch46-observe-policy-states)・[4.5節](#ch46-observe-registry-pol)・[4.6.4節](#ch46-template-diagnosis-5e10a84)・[4.6.5節](#ch46-template-diagnosis-7e27ce4)） | テンプレートの変更は管理画面に影響し、GPO の値を変更するとクライアントの構成が変わります。ポリシー キーの外へ書き込んだ値は GPO のリンク解除だけでは消えません。| テンプレートの版と設定値を別々に記録します。定義を前の版に戻すだけでは、配布済みの設定は戻りません。変更前の設定値も復元してクライアントで確認し、ポリシー キーの外に残留したキーは明示的に削除します。|
 | 試験用 OU と GPO の作成・リンク（[4.3節](#ch46-observe-parent-child-gpo-override)） | 試験用ベース OU 配下に一時 OU 2つと GPO 2つが作成されます（本番端末を含まない範囲に限定）。| 同じ節の `finally` ブロックで試験用 GPO と `ChildOU`・`ParentOU` を削除します。|
 
 <a id="ch46-observe-central-store" name="ch46-observe-central-store"></a>
@@ -1349,12 +1349,12 @@ Central Store を以前の版に戻しても、すでに保存した GPO のレ�
 
 #### 4.6.4 解除したが値が残る
 
-解除したのに値が残るのは、別のところで同じ値が書かれているか、解除しても消えない領域に値があるためであることが多いです（[2.5.3節](#ch46-policy-states-e9b4d2d)〜[2.5.7節](#ch46-policy-states-ec3f119)）。まず、上位 GPO、ローカル GPO、GPP、スクリプト、モバイルデバイス管理（MDM）、OSConfig（Windows Server 2025 のセキュリティ構成ツール）[[15]](#ch46-ref-15)などが同じ値を書いていないかを確認してください。次に、ポリシー用領域の外（通常設定の領域）にある永続値、未構成時の定義、CSE の履歴と範囲外処理、機能の通常設定を調べます。履歴やキャッシュを無差別に削除すると解除に必要な証拠も失うため、先に保存します。
+解除したのに値が残るのは、別のところで同じ値が書かれているか、解除しても消えない領域に値があるためであることが多いです（[2.5.3節](#ch46-policy-states-e9b4d2d)〜[2.5.7節](#ch46-policy-states-ec3f119)）。まず、上位 GPO、ローカル GPO、GPP、スクリプト、モバイルデバイス管理（MDM）、OSConfig（Windows Server 2025 のセキュリティ構成ツール）[[15]](#ch46-ref-15)などが同じ値を書いていないかを確認してください。次に、ポリシー キーの外（通常設定の領域）にある永続値、未構成時の定義、CSE の履歴と範囲外処理、機能の通常設定を調べます。履歴やキャッシュを無差別に削除すると解除に必要な証拠も失うため、先に保存します。
 
-ポリシー用領域（`HKLM:\SOFTWARE\Policies\ContosoTattoo` の `ManagedVal`）と通常設定の領域（`HKLM:\SOFTWARE\ContosoTattoo` の `TattooVal`）を同じ GPO（`GPO-Tattoo`）で同時に設定し、非昇格の標準ユーザーに対する ACL 保護（[2.5.5節](#ch46-observe-policies-acl)）と `Remove-GPLink` によるリンク解除後の残留差（[2.5.4節](#ch46-policy-states-f9aac1b)）を比較します。
+ポリシー キー（`HKLM:\SOFTWARE\Policies\ContosoTattoo` の `ManagedVal`）と通常設定の領域（`HKLM:\SOFTWARE\ContosoTattoo` の `TattooVal`）を同じ GPO（`GPO-Tattoo`）で同時に設定し、非昇格の標準ユーザーに対する ACL 保護（[2.5.5節](#ch46-observe-policies-acl)）と `Remove-GPLink` によるリンク解除後の残留差（[2.5.4節](#ch46-policy-states-f9aac1b)）を比較します。
 
 > [!WARNING]
-> この手順では試験用 OU（`OU=Tattoo`）と検証用 GPO（`GPO-Tattoo`）を作成し、検証用クライアント端末のレジストリへポリシー用領域内・領域外の双方に値を書き込みます。GPO 作成・リンク権限およびクライアント端末の管理者権限を使い、検証用 OU に限定して実行してください。確認後は GPO のリンク解除と `Remove-GPO` に加え、クライアント端末に残留した `HKLM:\SOFTWARE\ContosoTattoo` を管理者権限の PowerShell で `Remove-Item` により削除し、端末を元の OU へ戻してください。
+> この手順では試験用 OU（`OU=Tattoo`）と検証用 GPO（`GPO-Tattoo`）を作成し、検証用クライアント端末のレジストリへポリシー キーの内と外の双方に値を書き込みます。GPO 作成・リンク権限およびクライアント端末の管理者権限を使い、検証用 OU に限定して実行してください。確認後は GPO のリンク解除と `Remove-GPO` に加え、クライアント端末に残留した `HKLM:\SOFTWARE\ContosoTattoo` を管理者権限の PowerShell で `Remove-Item` により削除し、端末を元の OU へ戻してください。
 
 ```powershell
 # 管理端末または DC：試験用 OU に GPO-Tattoo をリンクし、Policies 内外の 2 キーを設定
@@ -1381,7 +1381,7 @@ Remove-Item HKLM:\SOFTWARE\Policies\ContosoTattoo
 # 管理端末または DC：GPO のリンクを解除
 Remove-GPLink -Name 'GPO-Tattoo' -Target $ou -Domain 'ad.example.com'
 
-# クライアント端末：再更新後に Policies 配下だけ消え、領域外の値が残ることを確認
+# クライアント端末：再更新後に Policies 配下だけ消え、ポリシー キーの外の値が残ることを確認
 gpupdate /target:computer /force
 gpresult /scope computer /r
 Get-ItemProperty HKLM:\SOFTWARE\Policies\ContosoTattoo | Format-List
@@ -1394,19 +1394,19 @@ Remove-Item -LiteralPath 'HKLM:\SOFTWARE\ContosoTattoo' -Recurse -Force
 
 <a id="ch46-screen-verify-46-21" name="ch46-screen-verify-46-21"></a>
 
-![画面46-20 ポリシー用領域の自動削除・標準ユーザー保護と領域外キーの残留（タトゥーイング）](../images/captures/VERIFY-46-21.png)
+![画面46-20 ポリシー キーの値の自動削除・標準ユーザー保護とポリシー キーの外のキーの残留（タトゥーイング）](../images/captures/VERIFY-46-21.png)
 
-**画面46-20**　ポリシー用領域の自動削除・標準ユーザー保護と領域外キーの残留（タトゥーイング）
+**画面46-20**　ポリシー キーの値の自動削除・標準ユーザー保護とポリシー キーの外のキーの残留（タトゥーイング）
 
 [画面46-20](#ch46-screen-verify-46-21)では、同じ GPO から書き込んだ 2つの値が、標準ユーザーによる変更とリンク解除の双方でどう振る舞うかを 3段階で追っています。
 
-| 確認段階 | ポリシー用領域（`HKLM:\SOFTWARE\Policies\ContosoTattoo`） | 通常設定の領域（`HKLM:\SOFTWARE\ContosoTattoo`） | 読み取れる仕組み |
+| 確認段階 | ポリシー キー（`HKLM:\SOFTWARE\Policies\ContosoTattoo`） | 通常設定の領域（`HKLM:\SOFTWARE\ContosoTattoo`） | 読み取れる仕組み |
 |---|---|---|---|
 | 1. `GPO-Tattoo` 適用直後 | `ManagedVal : 1` が作成される | `TattooVal : 1` が作成される | `gpresult /scope computer /r` の `Applied Group Policy Objects` に `GPO-Tattoo` が入り、両方のキーへ値が届く |
-| 2. 非昇格の標準ユーザーによる変更試行 | `Set-ItemProperty`・`Remove-Item` とも `Requested registry access is not allowed.` で拒否され、`ManagedVal` は `1` のまま | — | `Mandatory Label\Medium Mandatory Level`（`S-1-16-8192`）の標準トークンではポリシー用領域を書き換え・削除できない |
-| 3. `Remove-GPLink` と再更新の後 | `Cannot find path 'HKLM:\SOFTWARE\Policies\ContosoTattoo' because it does not exist.` となり、キーごと自動削除される | `TattooVal : 1` がそのまま残る | `Applied Group Policy Objects` から `GPO-Tattoo` が外れると、GPO がポリシー用領域に書いた値だけが Registry CSE により回収され、領域外はタトゥーイングとして残留する |
+| 2. 非昇格の標準ユーザーによる変更試行 | `Set-ItemProperty`・`Remove-Item` とも `Requested registry access is not allowed.` で拒否され、`ManagedVal` は `1` のまま | — | `Mandatory Label\Medium Mandatory Level`（`S-1-16-8192`）の標準トークンではポリシー キーを書き換え・削除できない |
+| 3. `Remove-GPLink` と再更新の後 | `Cannot find path 'HKLM:\SOFTWARE\Policies\ContosoTattoo' because it does not exist.` となり、キーごと自動削除される | `TattooVal : 1` がそのまま残る | `Applied Group Policy Objects` から `GPO-Tattoo` が外れると、GPO がポリシー キーに書いた値だけが Registry CSE により回収され、ポリシー キーの外の値はタトゥーイングとして残留する |
 
-リンクを外した直後の `gpresult /scope computer /r` で対象 GPO が一覧から消えているのに値が残っている場合は、このように書き込み先がポリシー用領域の外にあるか、別の管理手段が値を維持しています。領域外に残留した値は GPO の削除だけでは戻らないため、明示的な削除または上書きで回復します。
+リンクを外した直後の `gpresult /scope computer /r` で対象 GPO が一覧から消えているのに値が残っている場合は、このように書き込み先がポリシー キーの外にあるか、別の管理手段が値を維持しています。ポリシー キーの外に残留した値は GPO の削除だけでは戻らないため、明示的な削除または上書きで回復します。
 
 <a id="ch46-template-diagnosis-7e27ce4" name="ch46-template-diagnosis-7e27ce4"></a>
 
@@ -1510,7 +1510,7 @@ GPO 側の出力は保存された設定、端末の `reg query` は実際の状
 | ADMX／ADML の定義と `Registry.pol` のペイロードはどう分かれて機能まで届くか | 管理端末のエディターが ADMX／ADML を読んで設定画面を表示し、選んだ値を GPO の `Registry.pol` に保存します。対象端末では Registry CSE が `Registry.pol` をレジストリへ書き込み、OS やアプリケーションがその値を採用します。| [2.2 定義から機能までの4つの段階](#ch46-definition-to-feature)、[3.2 Registry.pol の物理形式](#ch46-registry-pol) |
 | Central Store があるドメインでローカルの ADMX を更新しても編集画面が変わらないのはなぜか | ドメインに Central Store がある場合、エディターは既定で SYSVOL 側の定義を参照し、管理端末ローカルの `PolicyDefinitions` を使わないためです。更新時は新フォルダーで一式を組み立てて切り替えます。| [2.3 Central Store とローカル定義](#ch46-central-store)、[4.2 エディターが参照する定義の場所を確認する](#ch46-observe-central-store) |
 | 複数 GPO の同じ値や Computer／User の同名設定、変更なしの更新はどう処理されるか | 同じハイブ・キー・値名は優先度の高い GPO が残り、Computer は HKLM、User は HKCU へ独立して書かれます。既定では GPC／GPT のバージョン変化時のみ再処理され、未変更時の再適用はポリシーで制御します。| [2.4 適用と競合の処理](#ch46-registry-processing)、[4.3 親子 OU の GPO リンクにおける継承の優先順位を確認する](#ch46-observe-parent-child-gpo-override) |
-| 「有効」「無効」「未構成」の違いと、解除後に値が残る条件は何か | 「有効」は定義の値を保存し、「無効」は別の値または削除指示を保存して上位を上書きできます。「未構成」は項目を除きますが、ポリシー用領域外へ書かれた値や別手段で書かれた値は自動削除されず残ります。| [2.5 有効・無効・未構成と解除](#ch46-policy-states)、[4.4 有効・無効・未構成で保存される内容を確認する](#ch46-observe-policy-states) |
+| 「有効」「無効」「未構成」の違いと、解除後に値が残る条件は何か | 「有効」は定義の値を保存し、「無効」は別の値または削除指示を保存して上位を上書きできます。「未構成」は項目を除きますが、ポリシー キーの外へ書かれた値や別手段で書かれた値は自動削除されず残ります。| [2.5 有効・無効・未構成と解除](#ch46-policy-states)、[4.4 有効・無効・未構成で保存される内容を確認する](#ch46-observe-policy-states) |
 | 新しい定義に含まれない旧設定が `Extra Registry Settings` に出たらどう扱うか | GPO 内の設定値が消えたわけではなく、現在の定義集合に対応項目がない状態です。キー・値名・型・データを確認し、必要に応じて旧定義と `EnableLocalStoreOverride` またはコマンドレットで保守します。| [2.6 混在環境と定義の保守](#ch46-template-maintenance)、[4.6 管理用テンプレートの表示と適用が失敗する箇所を確認する](#ch46-template-diagnosis) |
 
 <a id="ch46-related" name="ch46-related"></a>

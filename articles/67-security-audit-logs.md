@@ -382,9 +382,9 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\EventLog\EventForwar
 
 <a id="ch67-screen-verify-58-17" name="ch67-screen-verify-58-17"></a>
 
-![画面67-3 Wecsvc・WinRM サービス状態と EventForwarding\SubscriptionManager ポリシーキー](../images/captures/VERIFY-64-17.png)
+![画面67-3 Wecsvc・WinRM サービス状態と EventForwarding\SubscriptionManager ポリシー キー](../images/captures/VERIFY-64-17.png)
 
-**画面67-3**　Wecsvc・WinRM サービス状態と EventForwarding\SubscriptionManager ポリシーキー
+**画面67-3**　Wecsvc・WinRM サービス状態と EventForwarding\SubscriptionManager ポリシー キー
 
 [画面67-3](#ch67-screen-verify-58-17)では、転送路となる `WinRM` が `Running`（`Automatic`）である一方、コレクター側で使う `Wecsvc` は `Stopped`（`Manual`）であり、`SubscriptionManager` ポリシー キーも未設定です。WEF の構成前後で変わる動作は次の表のとおりです。
 

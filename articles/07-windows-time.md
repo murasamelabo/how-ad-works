@@ -661,7 +661,7 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\W32time\Parameters' -ErrorAc
 | Windows Server 2025 のメンバーサーバー | `time.windows.com,0x8`（`0x8` Client） |
 | Windows Server 2025 の DC | `time.windows.com,0x8`（`0x8` Client） |
 
-**ポリシーキーの有無で変わる優先順と実効動作**
+**ポリシー キーの有無で変わる優先順と実効動作**
 
 | レジストリ状態 | `w32tm /query /configuration` の由来 | 同期先の選ばれ方 |
 |---|---|---|
@@ -1308,7 +1308,7 @@ w32tm /query /configuration |
 |---|---|---|---|
 | オフ（GPO 未適用：[画面7-14a](#ch07-screen-verify-07-05-a)） | すべて `(Local)` | `1 (Local)` | `w32tm /config` などで変更した値がそのまま残る |
 | オン（GPO 適用後：[画面7-14b](#ch07-screen-verify-07-05-b)） | 値が同じでも `(Policy)` に切り替わる | `0 (Policy)` に上書きされる | ローカルで書き換えても次回のポリシー適用で上書きされる |
-| オフへ戻す（リンク解除後：[画面7-14c](#ch07-screen-verify-07-05-c)） | ポリシーキーが消え `(Local)` に戻る | `1 (Local)` に戻る | 再びローカルのレジストリ値が有効になる |
+| オフへ戻す（リンク解除後：[画面7-14c](#ch07-screen-verify-07-05-c)） | ポリシー キーが消え `(Local)` に戻る | `1 (Local)` に戻る | 再びローカルのレジストリ値が有効になる |
 
 **調査例：設定値は同じなのにポリシーが上書きしているか確かめる**
 

@@ -665,7 +665,7 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Safer\CodeIdentifier
 
 **画面50-9**　Policies\Microsoft\Windows\Safer\CodeIdentifiers の照会結果
 
-[画面50-9](#ch50-screen-verify-44-12)では何も出力されず、この端末には旧 SRP のポリシーキーが存在しないことが分かります（SRP が配布されている場合は[画面50-15a](#ch50-screen-verify-44-01-a)のように `DefaultLevel` などが表示されます）。既存環境から App Control や AppLocker へ移行する際は、このキー（HKLM および HKCU）に残存する旧設定がないかを事前に棚卸しします。
+[画面50-9](#ch50-screen-verify-44-12)では何も出力されず、この端末には旧 SRP のポリシー キーが存在しないことが分かります（SRP が配布されている場合は[画面50-15a](#ch50-screen-verify-44-01-a)のように `DefaultLevel` などが表示されます）。既存環境から App Control や AppLocker へ移行する際は、このキー（HKLM および HKCU）に残存する旧設定がないかを事前に棚卸しします。
 
 <a id="ch50-srp-architecture-20c7d19" name="ch50-srp-architecture-20c7d19"></a>
 

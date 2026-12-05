@@ -921,7 +921,7 @@ nltest /dsgetdc:ad.example.com /try_next_closest_site
 
 **画面5-11**　TryNextClosestSite ポリシー設定と nltest /dsgetdc /try_next_closest_site 出力
 
-[画面5-11](#ch05-screen-verify-05-20)では、ポリシーキーに `TryNextClosestSite` は設定されておらず既定の無効状態です。続けて `/try_next_closest_site` フラグを明示して `nltest /dsgetdc` を呼び出すと、この端末の所属サイト `Default-First-Site-Name` には稼働中の `DC01` が存在するため、まず自サイトの `DC01`（`CLOSE_SITE` および Windows Server 2025 を示す `DS_13` 付き）がそのまま選ばれています。自サイトに DC がない拠点端末でこのフラグやポリシーを試すと、サイトリンクのコストが次に小さいサイトの DC が優先して選ばれます。
+[画面5-11](#ch05-screen-verify-05-20)では、ポリシー キーに `TryNextClosestSite` は設定されておらず既定の無効状態です。続けて `/try_next_closest_site` フラグを明示して `nltest /dsgetdc` を呼び出すと、この端末の所属サイト `Default-First-Site-Name` には稼働中の `DC01` が存在するため、まず自サイトの `DC01`（`CLOSE_SITE` および Windows Server 2025 を示す `DS_13` 付き）がそのまま選ばれています。自サイトに DC がない拠点端末でこのフラグやポリシーを試すと、サイトリンクのコストが次に小さいサイトの DC が優先して選ばれます。
 
 `TryNextClosestSite` のオン／オフによる探索順序の違いは次のとおりです。
 
