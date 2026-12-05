@@ -243,8 +243,8 @@ export const figures = [
   { id: '66-post-compromise-forest-recovery-16', title: 'krbtgt のほかに更新する5つの秘密', message: 'krbtgt を 2回リセットしても残る5つの秘密も、更新して設定し直す',
     blocks: [{ type: 'topology', gap: 120, groups: [
       { id: 'gp', title: 'krbtgt のリセット後', icon: 'key-round', weight: 1.1, nodes: [
-        { id: 'par', title: 'krbtgt を2回リセット\nしても残るもの', detail: '古い鍵で作ったTGTと\nGolden Ticketは使えなくなるが\n次の5つの認証材料は、\n有効なまま残る', icon: 'triangle-alert', tone: 'warn' }] },
-      { id: 'gk', title: '残る5つの認証材料', icon: 'list-checks', weight: 0.8, nodes: [
+        { id: 'par', title: 'krbtgt を2回リセット\nしても残るもの', detail: '古い鍵で作ったTGTと\nGolden Ticketは使えなくなるが\n次の5つの資格情報は、\n有効なまま残る', icon: 'triangle-alert', tone: 'warn' }] },
+      { id: 'gk', title: '残る5つの資格情報', icon: 'list-checks', weight: 0.8, nodes: [
         { id: 'k1', title: '管理者の鍵', detail: '', icon: 'user-cog' },
         { id: 'k2', title: 'gMSA と KDS', detail: '', icon: 'key-round' },
         { id: 'k3', title: 'DC と DSRM', detail: '', icon: S },

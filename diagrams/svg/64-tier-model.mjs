@@ -1,7 +1,7 @@
 // 第64章 Tier モデルの設計と導入の図（svgfig の型による定義）。中身は diagrams/src/64-tier-model.mjs と同じ。
 const S = 'server';
 export const figures = [
-  { id: '64-tier-model-03', title: '上位の管理者のログオンと下位の変更権限がコントロール プレーンへ届く経路', message: '残った認証材料と、下位に付与した変更権限が、DC へ届く',
+  { id: '64-tier-model-03', title: '上位の管理者のログオンと下位の変更権限がコントロール プレーンへ届く経路', message: '残った資格情報と、下位に付与した変更権限が、DC へ届く',
     blocks: [{ type: 'topology', gap: 190, groups: [
       { id: 't1', title: 'Tier 1', icon: S, nodes: [
         { id: 'rights', title: '下位に付与した\n変更権限', detail: 'GPO編集・OUのACL変更\nバックアップの復元など', icon: 'key-round', tone: 'warn' },
@@ -11,7 +11,7 @@ export const figures = [
         { id: 'dc', title: 'DC', detail: 'ディレクトリ全体を制御される', icon: S, tone: 'ng' }] },
       { id: 't2', title: 'Tier 2', icon: 'monitor', nodes: [
         { id: 'pc', title: '侵害された端末', detail: 'Tier 0の管理者が\nログオンした下位の端末\n攻撃者に侵害されている', icon: 'monitor', tone: 'ng' },
-        { id: 'cred', title: '端末に残る認証材料', detail: 'TGTや資格情報', icon: 'key-round' },
+        { id: 'cred', title: '端末に残る資格情報', detail: 'TGTやパスワードのハッシュ', icon: 'key-round' },
         { id: 'atk', title: '攻撃者', detail: '', icon: 'skull', tone: 'ng' }] }
     ], links: [{ from: 'adm', to: 'pc', label: 'ログオン', n: '1' }, { from: 'atk', to: 'cred', n: '2', tone: 'ng' }, { from: 'atk', to: 'dc', n: '3', tone: 'ng' }, { from: 'ops', to: 'dc', n: '4', tone: 'ng' }, { from: 'pc', to: 'cred', dash: true }, { from: 'rights', to: 'ops', dash: true }] }] },
 
@@ -161,7 +161,7 @@ export const figures = [
         { id: 'k1', title: '認証ポリシーとサイロ', detail: '発行時に条件を判定する', icon: 'shield-check' },
         { id: 'k2', title: '判定の外の経路', detail: 'キャッシュされたログオン\nRID 500・別の認証経路', icon: 'shield-off', tone: 'warn' }] },
       { id: 'cl', title: 'クライアント', icon: 'monitor', nodes: [
-        { id: 'c0', title: '認証材料を使う', detail: '資格情報のキャッシュ\nNTLMなどの利用', icon: 'key-round' },
+        { id: 'c0', title: '資格情報を使う', detail: '資格情報のキャッシュ\nNTLMなどの利用', icon: 'key-round' },
         { id: 'c1', title: 'Protected Users', detail: 'キャッシュとNTLMなどの\n利用を抑える', icon: 'users', tone: 'ok' }] },
       { id: 'sv', title: '接続先の端末', icon: 'hard-drive', nodes: [
         { id: 's0', title: 'ログオンを受ける', detail: 'LSAがログオン\nセッションを作る', icon: 'log-in' },

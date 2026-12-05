@@ -56,9 +56,9 @@ export const figures = [
     ], links: [{ from: 'out', to: 'dc', tone: 'ng' }] }],
     footer: '赤い矢印は、その対象を制御できる主体が DC に及ぼす影響の向き。同じ種類の機器でも、制御できる範囲が違えば必要な管理境界も違う' },
 
-  { id: '62-security-attacks-defense-tier-model-01', title: '資格情報と変更権限からコントロール プレーンへ到達する経路', message: '端末の侵害から、認証材料の悪用、権限の連鎖、コントロール プレーンへの到達、永続化・業務影響へ進む説明用の経路',
+  { id: '62-security-attacks-defense-tier-model-01', title: '資格情報と変更権限からコントロール プレーンへ到達する経路', message: '端末の侵害から、資格情報の悪用、権限の連鎖、コントロール プレーンへの到達、永続化・業務影響へ進む説明用の経路',
     blocks: [{     type: 'chains', rowHeight: 150, gap: 50, rows: [
-      { items: [{ title: '端末の侵害', detail: '初期侵入・秘密の露出', icon: 'monitor' }, { title: '認証材料の悪用', detail: 'ハッシュ・チケット・\n証明書', icon: 'key-round' }, { title: '権限の連鎖', detail: 'ACL・GPO・委任・複製', icon: 'link' }, { title: 'コントロール プレーンへの到達', detail: 'DC・認証用CA・管理基盤', icon: S }, { title: '永続化・業務影響', detail: '偽装・破壊・再侵入', icon: 'skull' }], links: ['露出', '利用', '変更・支配', '影響'] }] }],
+      { items: [{ title: '端末の侵害', detail: '初期侵入・秘密の露出', icon: 'monitor' }, { title: '資格情報の悪用', detail: 'ハッシュ・チケット・\n証明書', icon: 'key-round' }, { title: '権限の連鎖', detail: 'ACL・GPO・委任・複製', icon: 'link' }, { title: 'コントロール プレーンへの到達', detail: 'DC・認証用CA・管理基盤', icon: S }, { title: '永続化・業務影響', detail: '偽装・破壊・再侵入', icon: 'skull' }], links: ['露出', '利用', '変更・支配', '影響'] }] }],
     footer: 'すべての攻撃がこの順に進むのではない。途中から始まる場合もある：\n公開サービスの脆弱性から上位サーバーへ入る場合や、広い権限のサービスアカウントが起点になる場合' },
 
   { id: '62-security-attacks-defense-tier-model-31', title: '攻撃の流れと本章が扱う範囲', message: 'Cyber Kill Chain の「目的の実行」の中を ATT&CK の戦術で分け、本章の技法の群を戦術ごとに置く',
@@ -83,7 +83,7 @@ export const figures = [
       responses: [
         { title: '列挙', detail: 'LDAP・SAMR・ADWS\n（3.1.1）' },
         { title: 'スプレー・roasting\nDCSync・強制認証', detail: 'NTLM リレー・AD CS\nチケットの偽造\n（3.1.1・3.2・3.3・3.5）' },
-        { title: 'Pass-the-Hash\nPass-the-Ticket', detail: '盗んだ認証材料の再利用\n（3.1.2）' },
+        { title: 'Pass-the-Hash\nPass-the-Ticket', detail: '盗んだ資格情報の再利用\n（3.1.2）' },
         { title: 'ACL・GPO・グループ\n委任の濫用', detail: 'RBCD を含む\n（3.4）' },
         { title: 'Shadow Credentials\nハイブリッドへの越境', detail: '代替の鍵・同期の権限（3.6）\nDCShadow（TA0112、3.5.2）' }
       ] }
@@ -258,7 +258,7 @@ export const figures = [
 
   { id: '62-security-attacks-defense-tier-model-22', title: '強いマッピングが保護する処理と保護の外', message: '強いマッピングは DC が証明書をアカウントへ対応付ける処理を守り、CA の制御と秘密鍵の窃取はその外にある',
     blocks: [{ type: 'topology', groups: [
-      { id: 'out', title: '対応付けの外にある2つの場合', icon: 'triangle-alert', nodes: [{ id: 'w1', title: 'CA の制御', detail: '有効な認証材料を\n発行される', icon: 'badge-alert', tone: 'ng' }, { id: 'w2', title: '秘密鍵の窃取', detail: '正しく対応付く\n証明書が使われる', icon: 'key-round', tone: 'ng' }] },
+      { id: 'out', title: '対応付けの外にある2つの場合', icon: 'triangle-alert', nodes: [{ id: 'w1', title: 'CA の制御', detail: '有効な資格情報を\n発行される', icon: 'badge-alert', tone: 'ng' }, { id: 'w2', title: '秘密鍵の窃取', detail: '正しく対応付く\n証明書が使われる', icon: 'key-round', tone: 'ng' }] },
       { id: 'iss', title: '証明書の発行と保持', icon: 'badge-check', nodes: [{ id: 'ca', title: '認証用 CA', detail: '証明書を発行する', icon: 'badge-check' }, { id: 'ep', title: '証明書と秘密鍵', detail: '利用者の端末が持つ', icon: 'monitor' }] },
       { id: 'prot', title: '強いマッピングが保護する処理', icon: 'shield-check', nodes: [{ id: 'dc', title: 'DC が対応付ける', detail: '提示された証明書を\nアカウントへ結び付ける', icon: S }, { id: 'res', title: 'Full Enforcement で拒否', detail: 'SID拡張などの強い方法で\n対応付けられない証明書', icon: 'ban', tone: 'ok' }, { id: 'cond', title: '使えるかを決める組合せ', detail: 'DCの更新・証明書の情報・\nマッピング', icon: 'layers' }] }
     ], links: [{ from: 'ca', to: 'ep', label: '発行' }, { from: 'ep', to: 'dc', label: '提示' }, { from: 'dc', to: 'res' }, { from: 'res', to: 'cond', dash: true }, { from: 'ca', to: 'w1', dash: true }, { from: 'ep', to: 'w2', dash: true }] }],
@@ -274,7 +274,7 @@ export const figures = [
     blocks: [{ type: 'topology', groups: [
       { id: 'onp', title: 'オンプレミス', icon: 'building-2', nodes: [{ id: 'da', title: 'Domain Admin', detail: 'ADのコントロール プレーン', icon: 'crown' }, { id: 'rl', title: 'オンプレミスの\nパスワード変更', detail: '', icon: 'key-round' }] },
       { id: 'mid', title: 'つなぐ経路', icon: 'link', nodes: [{ id: 'link', title: 'つなぐ経路', detail: '同期・フェデレーション\n管理製品\n共用された資格情報\n広いクラウドロール', icon: 'link' }] },
-      { id: 'cld', title: 'クラウド', icon: 'cloud', nodes: [{ id: 'ga', title: 'Global Administrator', detail: 'クラウドのコントロール プレーン', icon: 'crown' }, { id: 'rr', title: '撤回の対象', detail: 'クラウドのセッション\n追加された認証材料\nアプリケーションの権利\n変更されたフェデレーション', icon: 'undo-2' }] }
+      { id: 'cld', title: 'クラウド', icon: 'cloud', nodes: [{ id: 'ga', title: 'Global Administrator', detail: 'クラウドのコントロール プレーン', icon: 'crown' }, { id: 'rr', title: '撤回の対象', detail: 'クラウドのセッション\n追加された資格情報\nアプリケーションの権利\n変更されたフェデレーション', icon: 'undo-2' }] }
     ], links: [{ from: 'da', to: 'link' }, { from: 'link', to: 'ga' }, { from: 'rl', to: 'rr', label: '撤回できるとは限らない', dash: true }] }],
     footer: 'Domain Admin であることは Global Administrator であることを意味しない', footerStrong: true },
 
