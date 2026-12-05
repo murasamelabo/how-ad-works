@@ -263,7 +263,7 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
 3. **PAW の準備（2台以上）**：Secure Boot、TPM、BitLocker、VBS／Credential Guard を備え、日常の Web 閲覧やメールを遮断した専用端末を Tier 0 管理の起点として **2台以上**用意します（1台が DC へ届かなくなっても別の PAW から Windows LAPS のパスワードを復号できるようにするためです）。GPO で構成する PAW（オンプレミス Tier 0 用）の構成例は[第65章 2.1節](65-paw-build-example.md#ch65-ex1-overview)、Intune で構成する PAW の構成例は[第65章 2.10節](65-paw-build-example.md#ch65-ex2-overview)（基本要件は[第60章 2.2節](60-privileged-access.md#ch60-trusted-admin-workstations)）にあります。
 4. **Windows LAPS の段階的な導入**（[第61章 2.1節](61-windows-laps.md#ch61-laps-platform)〜[2.4節](61-windows-laps.md#ch61-dsrm-recovery)）：
    - デバイスを Tier 0（DC の[ディレクトリサービス復元モード](../GLOSSARY.md#term-dsrm)（DSRM）を含む）、Tier 1、Tier 2 に分類し、パスワードの読取者と復号主体（`ADPasswordEncryptionPrincipal`）の境界を Tier ごとに分けます。
-   - OS・累積更新・参加状態・DFL・スキーマ拡張を記録し、AD 保存ではスキーマ、コンピューターの `SELF` 権、機密属性の読取権、有効期限権限、復号主体グループを準備します（Entra のみへ保存する端末では不要な AD 変更を行いません）。
+   - OS・累積更新・参加状態・DFL・スキーマ拡張を記録し、AD 保存ではスキーマ、コンピューターの `SELF` 権、機密属性の読み取り権限、有効期限権限、復号主体グループを準備します（Entra のみへ保存する端末では不要な AD 変更を行いません）。
    - 既存の OU の拡張権限・Owner・`WRITE_DAC`・GPO 編集権を棚卸ししたうえで、小さな試験用 OU でポリシー処理、AD 書き込み、ローカル更新、取得と復号、および取得できないはずの主体での否定試験を確かめます。
    - レガシ LAPS から移行する場合は、レガシの[クライアント側拡張機能](../GLOSSARY.md#term-cse)（CSE）の有無とネイティブ ポリシー優先条件を確認し、2つの実装が同じアカウントを同時に制御しないように切り替えます。
 5. **サービス アカウントの権限削減**：Domain Admins などで動いているバックアップ・監視・業務サービスを、必要な対象サーバーだけの権限を持つ gMSA／dMSA または Tier 別アカウントへ移します。

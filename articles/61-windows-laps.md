@@ -59,7 +59,7 @@ Windows LAPS が保証することと、単体では保証しないことを整�
 
 | 保証すること | 単体では保証しないこと |
 |---|---|
-| デバイスごとに異なるパスワードを維持し、AD に暗号化して保存するときは読取権と復号権を分けること | 権限回収やパスワード更新の直後に既存のログオン セッションやトークンをすべて即座に無効化すること |
+| デバイスごとに異なるパスワードを維持し、AD に暗号化して保存するときは読み取り権限と復号権限を分けること | 権限回収やパスワード更新の直後に既存のログオン セッションやトークンをすべて即座に無効化すること |
 | DSRM パスワードを AD に暗号化保存して手動変更をブロックすること | 全 DC が停止した状態で通常の AD 照会だけで DSRM パスワードを取り出せること |
 
 Windows LAPS は、次の作業で必要になります。
@@ -83,7 +83,7 @@ Windows LAPS は、次の作業で必要になります。
 | 課題 | 求められること | 主な仕組み |
 |---|---|---|
 | パスワードの使い回し | デバイスごとに異なるパスワードを自動で生成して更新する | 毎時のポリシー処理と有効期限（[2.3節](#ch61-laps-rotation)） |
-| 読み取りと復号の権限の分離 | パスワードを払い出す担当を限り、属性を読めるだけでは平文を得られないようにする | 機密属性の読取権と暗号化の復号主体（[2.2節](#ch61-laps-storage-rights)） |
+| 読み取りと復号の権限の分離 | パスワードを払い出す担当を限り、属性を読めるだけでは平文を得られないようにする | 機密属性の読み取り権限と暗号化の復号主体（[2.2節](#ch61-laps-storage-rights)） |
 | 利用後や巻き戻し後の古いパスワード | 使われたパスワードや、古い状態へ戻ったデバイスのパスワードを放置しない | 事後認証のリセットと OS の巻き戻しの検出（[2.3節](#ch61-laps-rotation)、[3.1節](#ch61-laps-rotation-safeguards)） |
 | DC の DSRM のパスワード | 全 DC 停止やフォレスト回復に備えて、DSRM のパスワードを安全に保管して取り出せるようにする | DSRM のバックアップ（[2.4節](#ch61-dsrm-recovery)） |
 
@@ -205,7 +205,7 @@ Windows LAPS がコンピューター オブジェクトに使う主な属性と
 
 機密属性（confidential 属性）を読むには、通常の Read Property に加えて、その属性かプロパティ セットへの CONTROL_ACCESS が要ります。すべての拡張権限（All Extended Rights）やフル コントロールを持つ主体は、この条件を満たします[[8]](#ch61-ref-8)（機密属性の検索条件は[第17章 2.8.2節](17-directory-search.md#ch17-search-visibility-5317d18)）。Windows LAPS のパスワード属性はすべて機密属性なので、OU にすべての拡張権限を持つ主体がいると、意図した読取者でなくてもパスワードの属性を読めます。[[3]](#ch61-ref-3) `Find-LapsADExtendedRights` は、その棚卸しを助けるコマンドです。[[3]](#ch61-ref-3) スキーマを拡張して属性を追加しても、OU にすでにある広い委任（[アクセス制御エントリ](../GLOSSARY.md#term-ace)（ACE））は自動的には最小化されません。
 
-暗号化を使う場合、**ペイロードを読み出せることと、復号できることは別**です。[[3]](#ch61-ref-3) 読取の ACL だけを追加しても、ADPasswordEncryptionPrincipal に対応する復号の能力がなければ、平文は得られません。反対に、復号主体だけを定めても、対象属性の読取権とディレクトリへの到達がなければ、暗号文を読み出せません。そのため、2つの層を分けて試します。読取権だけの主体で `Unauthorized` になり、復号主体で `Success` になることを確かめます（[4.2.2節](#ch61-screen-verify-52-07-a-section)の[画面61-7a](#ch61-screen-verify-52-07-a)〜[画面61-7d](#ch61-screen-verify-52-07-d)）。
+暗号化を使う場合、**ペイロードを読み出せることと、復号できることは別**です。[[3]](#ch61-ref-3) 読取の ACL だけを追加しても、ADPasswordEncryptionPrincipal に対応する復号の能力がなければ、平文は得られません。反対に、復号主体だけを定めても、対象属性の読み取り権限とディレクトリへの到達がなければ、暗号文を読み出せません。そのため、2つの層を分けて試します。読み取り権限だけの主体で `Unauthorized` になり、復号主体で `Success` になることを確かめます（[4.2.2節](#ch61-screen-verify-52-07-a-section)の[画面61-7a](#ch61-screen-verify-52-07-a)〜[画面61-7d](#ch61-screen-verify-52-07-d)）。
 
 実機で確かめる：[4.2.1 拡張権限を持つ主体：既定の状態、ヘルプデスク用のグループに与えた後、取り除いた後](#ch61-screen-verify-52-06-a-section)
 
@@ -225,9 +225,9 @@ ADPasswordEncryptionPrincipal が未設定なら、管理対象デバイスの�
 
 **図61-5**　復号主体は暗号化した時点で決まる
 
-[図61-5](#figure-61-windows-laps-05)から読み取れるように、各暗号文の復号主体は暗号化された時点で固定されます。ポリシー変更前に作られた暗号文を復号できるのは、元の復号主体である Domain Admins のメンバーだけです。反対に変更後の更新で作られた暗号文は、読取権を既定で持つ Domain Admins のメンバーであっても、新しい復号主体である LAPS-Decryptors に入っていなければ復号できません。[画面61-7a](#ch61-screen-verify-52-07-a)〜[画面61-7d](#ch61-screen-verify-52-07-d)は復号主体を変える前の状態、[画面61-7e](#ch61-screen-verify-52-07-e)〜[画面61-7h](#ch61-screen-verify-52-07-h)は変えた後の状態です。
+[図61-5](#figure-61-windows-laps-05)から読み取れるように、各暗号文の復号主体は暗号化された時点で固定されます。ポリシー変更前に作られた暗号文を復号できるのは、元の復号主体である Domain Admins のメンバーだけです。反対に変更後の更新で作られた暗号文は、読み取り権限を既定で持つ Domain Admins のメンバーであっても、新しい復号主体である LAPS-Decryptors に入っていなければ復号できません。[画面61-7a](#ch61-screen-verify-52-07-a)〜[画面61-7d](#ch61-screen-verify-52-07-d)は復号主体を変える前の状態、[画面61-7e](#ch61-screen-verify-52-07-e)〜[画面61-7h](#ch61-screen-verify-52-07-h)は変えた後の状態です。
 
-読取権（暗号文を取得できる）と復号（平文を得られる）が別の層であることは、[画面61-7d](#ch61-screen-verify-52-07-d)と[画面61-7g](#ch61-screen-verify-52-07-g)のように、読取権があっても復号主体でなければ `Unauthorized` になることから確認できます。
+読み取り権限（暗号文を取得できる）と復号（平文を得られる）が別の層であることは、[画面61-7d](#ch61-screen-verify-52-07-d)と[画面61-7g](#ch61-screen-verify-52-07-g)のように、読み取り権限があっても復号主体でなければ `Unauthorized` になることから確認できます。
 
 暗号化は、AD を制御できる最上位の管理者に対して秘密を完全に隔離する仕組みではありません。復号主体はグループで指定するので、そのグループの所属を変えられる者や、ADPasswordEncryptionPrincipal のポリシーを変えられる者は、次の更新からの復号主体を左右できます。DC を制御できる者は、ディレクトリ全体を制御できます。したがって、暗号化とは別に、DC、グループのメンバーシップ、デバイス、ポリシー、属性のクエリ範囲、復号主体、GPO の管理、バックアップの閲覧・復元を、同じコントロール プレーンとして守ります。
 
@@ -235,7 +235,7 @@ ADPasswordEncryptionPrincipal が未設定なら、管理対象デバイスの�
 
 さらに詳しく：[3.1 更新を補う仕組み](#ch61-laps-rotation-safeguards)、[3.2 OS の対応とドメインの機能レベル](#ch61-laps-platform-b28ab24)、[3.3 設定値・既定値・上限の一覧](#ch61-settings-limits)
 
-実機で確かめる：[4.2.2 LAPS の読取権を与えた後の拡張権限の保持者](#ch61-screen-verify-52-07-a-section)、[4.2.3 復号主体と履歴の設定がパスワード更新後に現れる結果](#ch61-screen-verify-52-07-e-section)
+実機で確かめる：[4.2.2 LAPS の読み取り権限を与えた後の拡張権限の保持者](#ch61-screen-verify-52-07-a-section)、[4.2.3 復号主体と履歴の設定がパスワード更新後に現れる結果](#ch61-screen-verify-52-07-e-section)
 
 <a id="ch61-screen-verify-52-05-section" name="ch61-screen-verify-52-05-section"></a>
 
@@ -532,7 +532,7 @@ Windows LAPS を持つ OS の条件と、機能ごとの DFL・OS の前提条�
 | Windows Server 2016 | Windows LAPS の対応 OS に含まれない（対応は2019以降）。DFL の2016とは別 | — |
 | Windows 11 | 23H2 以降は OS に含まれる。21H2・22H2 は2023-04-11の更新以降。24H2 以降の追加機能は別に確認 | [2.2.5 LAPS 属性の schemaIDGUID とコンピューター ACL の対応の表示](#ch61-observe-laps-ace) |
 | Windows 10 | 2023-04-11の更新以降。2025-10-14にサポートが終了し、Extended Security Updates（ESU）などで更新を受け続ける端末でだけ使える | — |
-| AD のパスワード暗号化 | DFL 2016 以上が必要 | [4.2.2 LAPS の読取権を与えた後の拡張権限の保持者](#ch61-screen-verify-52-07-a-section)、[4.2.3 復号主体と履歴の設定がパスワード更新後に現れる結果](#ch61-screen-verify-52-07-e-section) |
+| AD のパスワード暗号化 | DFL 2016 以上が必要 | [4.2.2 LAPS の読み取り権限を与えた後の拡張権限の保持者](#ch61-screen-verify-52-07-a-section)、[4.2.3 復号主体と履歴の設定がパスワード更新後に現れる結果](#ch61-screen-verify-52-07-e-section) |
 | DC の DSRM 管理 | 暗号化が有効で、対応する Windows LAPS の DC OS が必要 | [4.4 DC の DSRM バックアップ属性と LAPS/Operational ログを確認する](#ch61-observe-laps-10031-and-expiration)、[2.4.1 スキーマ NC の msLAPS-EncryptedDSRMPassword 属性定義の表示](#ch61-observe-laps-dsrm-schema-attr) |
 | Automatic Account Management・パスフレーズ（`PasswordComplexity` 5〜8）・事後認証動作 11 | Windows 11 24H2／Windows Server 2025 以降（未対応 OS では既定値で動作）[[6]](#ch61-ref-6) | [2.3.2 メンバー サーバーのローカル ユーザー一覧と PasswordLastSet の表示](#ch61-observe-local-users-for-laps-aam) |
 | OS ロールバックの検出 | 同じ新しい OS 群と、Server 2025のフォレスト スキーマの追加属性 | [4.5 LAPS\State レジストリキーと Get-LapsDiagnostics の動作を確認する](#ch61-observe-laps-state-and-diagnostics) |
@@ -590,7 +590,7 @@ LAPS の権限委任と LAPS の GPO の変更には、Domain Admins 相当の�
 | オブジェクト・設定名 | 種類 | 作成・使用する節 | 片付ける節・戻し方 |
 | --- | --- | --- | --- |
 | `OU=Pilot Servers,DC=ad,DC=example,DC=com` | OU（`srv01` を配置） | 4.2.1・4.2.2・4.2.3・4.3.1 で拡張権限・GPO を確認 | 追加した ACE と GPO の変更を、下の行と各節の末尾で元に戻す |
-| `Helpdesk Operators`・`LAPS-Readers`・`LAPS-Decryptors`・`helpdesk01`・`helpdesk02` | グループ・一般ユーザー | 4.2.1〜4.2.3 で LAPS 拡張権限・読取権・復号主体を確認 | 4.2.1 末尾で `Helpdesk Operators` の ACE を `dsacls ... /R` で削除する。4.2.3 末尾で `LAPS-Readers` の ACE を削除し、GPO の `ADPasswordEncryptionPrincipal` と `ADEncryptedPasswordHistorySize` を未構成に戻す |
+| `Helpdesk Operators`・`LAPS-Readers`・`LAPS-Decryptors`・`helpdesk01`・`helpdesk02` | グループ・一般ユーザー | 4.2.1〜4.2.3 で LAPS 拡張権限・読み取り権限・復号主体を確認 | 4.2.1 末尾で `Helpdesk Operators` の ACE を `dsacls ... /R` で削除する。4.2.3 末尾で `LAPS-Readers` の ACE を削除し、GPO の `ADPasswordEncryptionPrincipal` と `ADEncryptedPasswordHistorySize` を未構成に戻す |
 
 変更の影響と戻し方は、操作によって異なります。次の表に、本章の第4部で扱う操作をまとめます。
 
@@ -634,12 +634,12 @@ Find-LapsADExtendedRights -Identity $ou
 
 <a id="ch61-screen-verify-52-07-a-section" name="ch61-screen-verify-52-07-a-section"></a>
 
-#### 4.2.2 LAPS の読取権を与えた後の拡張権限の保持者
+#### 4.2.2 LAPS の読み取り権限を与えた後の拡張権限の保持者
 
-DC（`dc01`）の管理者 PowerShell で `LAPS-Readers` に読取権を与え、権限の違うアカウントで `Get-LapsADPassword` の出力を比較します。
+DC（`dc01`）の管理者 PowerShell で `LAPS-Readers` に読み取り権限を与え、権限の違うアカウントで `Get-LapsADPassword` の出力を比較します。
 
 ```powershell
-# dc01（管理者 PowerShell）で LAPS の読取権を付与し、拡張権限の保持者を確認する
+# dc01（管理者 PowerShell）で LAPS の読み取り権限を付与し、拡張権限の保持者を確認する
 $ou = 'OU=Pilot Servers,DC=ad,DC=example,DC=com'
 Set-LapsADReadPasswordPermission -Identity $ou -AllowedPrincipals 'AD\LAPS-Readers'
 Find-LapsADExtendedRights -Identity $ou
@@ -647,11 +647,11 @@ Find-LapsADExtendedRights -Identity $ou
 
 <a id="ch61-screen-verify-52-07-a" name="ch61-screen-verify-52-07-a"></a>
 
-![画面61-7a LAPS の読取権を与えた後の拡張権限の保持者](../images/captures/VERIFY-60-07-a.png)
+![画面61-7a LAPS の読み取り権限を与えた後の拡張権限の保持者](../images/captures/VERIFY-60-07-a.png)
 
-**画面61-7a**　LAPS の読取権を与えた後の拡張権限の保持者
+**画面61-7a**　LAPS の読み取り権限を与えた後の拡張権限の保持者
 
-続けて、Domain Admins のメンバー、読取権のないアカウント、`LAPS-Readers` のメンバー（`helpdesk01`）のそれぞれで次のコマンドを実行します。
+続けて、Domain Admins のメンバー、読み取り権限のないアカウント、`LAPS-Readers` のメンバー（`helpdesk01`）のそれぞれで次のコマンドを実行します。
 
 ```powershell
 whoami
@@ -666,24 +666,24 @@ Get-LapsADPassword -Identity srv01
 
 <a id="ch61-screen-verify-52-07-c" name="ch61-screen-verify-52-07-c"></a>
 
-![画面61-7c 読取権のないアカウントでの取得（出力なし）](../images/captures/VERIFY-60-07-c.png)
+![画面61-7c 読み取り権限のないアカウントでの取得（出力なし）](../images/captures/VERIFY-60-07-c.png)
 
-**画面61-7c**　読取権のないアカウントでの取得（出力なし）
+**画面61-7c**　読み取り権限のないアカウントでの取得（出力なし）
 
 <a id="ch61-screen-verify-52-07-d" name="ch61-screen-verify-52-07-d"></a>
 
-![画面61-7d 読取権はあるが復号主体ではないアカウントでの取得](../images/captures/VERIFY-60-07-d.png)
+![画面61-7d 読み取り権限はあるが復号主体ではないアカウントでの取得](../images/captures/VERIFY-60-07-d.png)
 
-**画面61-7d**　読取権はあるが復号主体ではないアカウントでの取得
+**画面61-7d**　読み取り権限はあるが復号主体ではないアカウントでの取得
 
-`Set-LapsADReadPasswordPermission` で読取権を与えたうえで、`Get-LapsADPassword -Identity srv01` を `-AsPlainText` なしで権限の異なるアカウントから実行した結果は次のとおりです。
+`Set-LapsADReadPasswordPermission` で読み取り権限を与えたうえで、`Get-LapsADPassword -Identity srv01` を `-AsPlainText` なしで権限の異なるアカウントから実行した結果は次のとおりです。
 
-- [画面61-7a](#ch61-screen-verify-52-07-a)：`LAPS-Readers` に読取権を与えた後の `Find-LapsADExtendedRights` の結果で、`ExtendedRightHolders` は `NT AUTHORITY\SYSTEM`、`AD\Domain Admins`、`AD\LAPS-Readers`、`AD\Enterprise Admins`、`BUILTIN\Administrators` の5件です。
+- [画面61-7a](#ch61-screen-verify-52-07-a)：`LAPS-Readers` に読み取り権限を与えた後の `Find-LapsADExtendedRights` の結果で、`ExtendedRightHolders` は `NT AUTHORITY\SYSTEM`、`AD\Domain Admins`、`AD\LAPS-Readers`、`AD\Enterprise Admins`、`BUILTIN\Administrators` の5件です。
 - [画面61-7b](#ch61-screen-verify-52-07-b)：Domain Admins のメンバーでの出力で、`Account` が `Administrator`、`Password` が `System.Security.SecureString`、`Source` が `EncryptedPassword`、`DecryptionStatus` が `Success`、`AuthorizedDecryptor` が `AD\Domain Admins` です。
-- [画面61-7c](#ch61-screen-verify-52-07-c)：読取権のないアカウント（メンバー サーバーのローカル管理者であるものの、Domain Admins のメンバーではない）で実行した結果で、何も出力されずエラーも出ません。
+- [画面61-7c](#ch61-screen-verify-52-07-c)：読み取り権限のないアカウント（メンバー サーバーのローカル管理者であるものの、Domain Admins のメンバーではない）で実行した結果で、何も出力されずエラーも出ません。
 - [画面61-7d](#ch61-screen-verify-52-07-d)：`LAPS-Readers` のメンバーで Domain Admins ではないアカウント（`helpdesk01`）の結果で、`Account` と `Password` が空、`DecryptionStatus` が `Unauthorized`、`AuthorizedDecryptor` は `AD\Domain Admins` です。
 
-`Find-LapsADExtendedRights` の一覧には、LAPS の読取権として与えた主体も並びます（[画面61-7a](#ch61-screen-verify-52-07-a)）。[画面61-6](#ch61-screen-verify-52-06-a)の広い拡張権限と見た目では区別できないため、名前を確かめます。`Password` が `SecureString` なのは、`-AsPlainText` を付けていないためです。`Source` の `EncryptedPassword` は、暗号化が有効であることを示します。[[3]](#ch61-ref-3) [画面61-7c](#ch61-screen-verify-52-07-c)のように、読取権がなければ機密属性が返らず、エラーなしに出力が空になります（[2.2.2節](#ch61-laps-storage-rights-9f93ed5)）。[画面61-7d](#ch61-screen-verify-52-07-d)のように、読取権があっても復号主体でなければ、暗号文は取得できても `Unauthorized` になります。出力の形が違うので、どちらの層で止まったかを切り分けられます。
+`Find-LapsADExtendedRights` の一覧には、LAPS の読み取り権限として与えた主体も並びます（[画面61-7a](#ch61-screen-verify-52-07-a)）。[画面61-6](#ch61-screen-verify-52-06-a)の広い拡張権限と見た目では区別できないため、名前を確かめます。`Password` が `SecureString` なのは、`-AsPlainText` を付けていないためです。`Source` の `EncryptedPassword` は、暗号化が有効であることを示します。[[3]](#ch61-ref-3) [画面61-7c](#ch61-screen-verify-52-07-c)のように、読み取り権限がなければ機密属性が返らず、エラーなしに出力が空になります（[2.2.2節](#ch61-laps-storage-rights-9f93ed5)）。[画面61-7d](#ch61-screen-verify-52-07-d)のように、読み取り権限があっても復号主体でなければ、暗号文は取得できても `Unauthorized` になります。出力の形が違うので、どちらの層で止まったかを切り分けられます。
 
 <a id="ch61-screen-verify-52-07-e-section" name="ch61-screen-verify-52-07-e-section"></a>
 
@@ -717,15 +717,15 @@ Get-LapsADPassword -Identity srv01 -IncludeHistory
 
 <a id="ch61-screen-verify-52-07-f" name="ch61-screen-verify-52-07-f"></a>
 
-![画面61-7f 読取権と復号主体の両方を持つアカウントでの取得（履歴を含む）](../images/captures/VERIFY-60-07-f.png)
+![画面61-7f 読み取り権限と復号主体の両方を持つアカウントでの取得（履歴を含む）](../images/captures/VERIFY-60-07-f.png)
 
-**画面61-7f**　読取権と復号主体の両方を持つアカウントでの取得（履歴を含む）
+**画面61-7f**　読み取り権限と復号主体の両方を持つアカウントでの取得（履歴を含む）
 
 <a id="ch61-screen-verify-52-07-g" name="ch61-screen-verify-52-07-g"></a>
 
-![画面61-7g 読取権だけを持つアカウントでの取得（復号主体を変えた後）](../images/captures/VERIFY-60-07-g.png)
+![画面61-7g 読み取り権限だけを持つアカウントでの取得（復号主体を変えた後）](../images/captures/VERIFY-60-07-g.png)
 
-**画面61-7g**　読取権だけを持つアカウントでの取得（復号主体を変えた後）
+**画面61-7g**　読み取り権限だけを持つアカウントでの取得（復号主体を変えた後）
 
 <a id="ch61-screen-verify-52-07-h" name="ch61-screen-verify-52-07-h"></a>
 
@@ -737,7 +737,7 @@ Get-LapsADPassword -Identity srv01 -IncludeHistory
 
 - [画面61-7e](#ch61-screen-verify-52-07-e)：ポリシーのレジストリ値に復号主体の `AD\LAPS-Decryptors` と履歴の数 2 が現れ、更新のイベント 10018 が 20:01:07 に記録されています。
 - [画面61-7f](#ch61-screen-verify-52-07-f)：`LAPS-Readers` と `LAPS-Decryptors` の両方のメンバー（`helpdesk02`）が `Get-LapsADPassword -Identity srv01 -IncludeHistory` を実行した結果で、3件が返ります。現在のパスワード（20:01:07）と 1つ前の履歴（20:00:50）は `DecryptionStatus` が `Success`、`AuthorizedDecryptor` が `AD\LAPS-Decryptors` で、`Source` は現在のものが `EncryptedPassword`、履歴が `EncryptedPasswordHistory` です。残る 1件の履歴（19:58:48）はポリシーを変える前に作られたもので、`AuthorizedDecryptor` が `AD\Domain Admins` のため、このアカウントでは `Unauthorized` になり `Account` と `Password` が空になります。
-- [画面61-7g](#ch61-screen-verify-52-07-g)：読取権だけを持つ `helpdesk01` が現在のパスワードを取得した結果で、`Unauthorized` のまま、`AuthorizedDecryptor` が `AD\LAPS-Decryptors` に変わっています。
+- [画面61-7g](#ch61-screen-verify-52-07-g)：読み取り権限だけを持つ `helpdesk01` が現在のパスワードを取得した結果で、`Unauthorized` のまま、`AuthorizedDecryptor` が `AD\LAPS-Decryptors` に変わっています。
 - [画面61-7h](#ch61-screen-verify-52-07-h)：Domain Admins のメンバーの結果で、現在のパスワードと 20:00:50 の履歴は `Unauthorized`（`AuthorizedDecryptor` は `AD\LAPS-Decryptors`）、19:58:48 の履歴だけが `Success`（`AD\Domain Admins`）になります。
 
 [画面61-7f](#ch61-screen-verify-52-07-f)〜[画面61-7h](#ch61-screen-verify-52-07-h)の比較で分かるのは、復号できる主体が保存した世代ごとに異なることです。
@@ -746,17 +746,17 @@ Get-LapsADPassword -Identity srv01 -IncludeHistory
 
 | 設定・権限の状態 | AD に保存される属性 | `Get-LapsADPassword` の結果 | 確認できる違い |
 | --- | --- | --- | --- |
-| **暗号化オフ（`ADPasswordEncryptionEnabled = 0`）** | 平文の `msLAPS-Password`（履歴は保存不可） | 読取権があれば復号主体に関係なく取得できる | `Source` が `CleartextPassword`。復号主体の分離が働かない |
-| **暗号化オン（`1`）・読取権なし** | 暗号文の `msLAPS-EncryptedPassword` | 出力なし（エラーも出ない） | 機密属性が返らない（[画面61-7c](#ch61-screen-verify-52-07-c)） |
-| **暗号化オン（`1`）・読取権のみ（復号主体外）** | 暗号文の `msLAPS-EncryptedPassword` | `DecryptionStatus : Unauthorized`（`Password` は空） | `AuthorizedDecryptor` に復号可能な主体名が表示される（[画面61-7d](#ch61-screen-verify-52-07-d)・[画面61-7g](#ch61-screen-verify-52-07-g)） |
-| **暗号化オン（`1`）・読取権＋復号主体一致** | 暗号文の `msLAPS-EncryptedPassword`（履歴設定時は `History` も） | `DecryptionStatus : Success`（`SecureString` を取得） | 新設定前に作られた旧世代の履歴は旧復号主体だけが復号可能（[画面61-7f](#ch61-screen-verify-52-07-f)・[画面61-7h](#ch61-screen-verify-52-07-h)） |
+| **暗号化オフ（`ADPasswordEncryptionEnabled = 0`）** | 平文の `msLAPS-Password`（履歴は保存不可） | 読み取り権限があれば復号主体に関係なく取得できる | `Source` が `CleartextPassword`。復号主体の分離が働かない |
+| **暗号化オン（`1`）・読み取り権限なし** | 暗号文の `msLAPS-EncryptedPassword` | 出力なし（エラーも出ない） | 機密属性が返らない（[画面61-7c](#ch61-screen-verify-52-07-c)） |
+| **暗号化オン（`1`）・読み取り権限のみ（復号主体外）** | 暗号文の `msLAPS-EncryptedPassword` | `DecryptionStatus : Unauthorized`（`Password` は空） | `AuthorizedDecryptor` に復号可能な主体名が表示される（[画面61-7d](#ch61-screen-verify-52-07-d)・[画面61-7g](#ch61-screen-verify-52-07-g)） |
+| **暗号化オン（`1`）・読み取り権限＋復号主体一致** | 暗号文の `msLAPS-EncryptedPassword`（履歴設定時は `History` も） | `DecryptionStatus : Success`（`SecureString` を取得） | 新設定前に作られた旧世代の履歴は旧復号主体だけが復号可能（[画面61-7f](#ch61-screen-verify-52-07-f)・[画面61-7h](#ch61-screen-verify-52-07-h)） |
 
 いまのポリシーの値だけでは、すでに保存された履歴の復号主体は分かりません。日常の点検では、まず OU の読み取り権、適用中のポリシー、更新のイベントと期限を照合します。復号そのものを確かめる必要がある場合も、試験用の端末で結果の成否だけを記録し、パスワードの値はログや作業記録に残さないでください。
 
-試験が終わったら、付与した読取権の ACE を削除し、GPO の復号主体と履歴の設定を未構成に戻します。
+試験が終わったら、付与した読み取り権限の ACE を削除し、GPO の復号主体と履歴の設定を未構成に戻します。
 
 ```powershell
-# 確認後、試験用に付与した読取権 ACE を削除し、GPO の復号主体・履歴設定を未構成に戻す
+# 確認後、試験用に付与した読み取り権限 ACE を削除し、GPO の復号主体・履歴設定を未構成に戻す
 $ou = 'OU=Pilot Servers,DC=ad,DC=example,DC=com'
 dsacls $ou /R 'AD\LAPS-Readers'
 $gpo = '<OU にリンクした GPO の名前>'

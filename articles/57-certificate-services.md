@@ -266,7 +266,7 @@ MS-WCCE の CA Policy Algorithm は、申請にテンプレート識別子があ
 | 条件 | 評価する主体と ACL | 必要な権利と役割 |
 |---|---|---|
 | 申請者のテンプレート権 | 申請ユーザーまたはコンピューター→テンプレートの ACL | Read と Enroll。自動登録では Autoenroll も確認する |
-| CA のテンプレート読取権 | 発行 CA のコンピューターアカウント→同じテンプレートの ACL | Read。CA が AD DS から発行ポリシーを読み込むために必要 |
+| CA のテンプレートの読み取り権限 | 発行 CA のコンピューターアカウント→同じテンプレートの ACL | Read。CA が AD DS から発行ポリシーを読み込むために必要 |
 | 呼び出し元の CA 登録権 | 実際に CA へ到達した呼び出し元→CA 自身のセキュリティ ACL | CA-level Enroll、管理画面の「Request Certificates（証明書の要求）」に相当 |
 
 発行に必要な3つの条件を、評価する主体と対象 ACL の組み合わせとして[図57-3](#figure-57-certificate-services-11)に示します。
@@ -283,7 +283,7 @@ MS-WCCE の CA Policy Algorithm は、申請にテンプレート識別子があ
 
 テンプレートの Read はポリシーを取得するための可視性、Enroll はその証明書種類の申請権、Autoenroll は自動登録で扱うための権利です。Autoenroll を与えても、Read/Enroll がなければ発行に必要な権利はそろいません。逆に、Autoenroll を外しても Read/Enroll が残れば、手動要求できる場合があります。自動登録の停止と発行権の撤回で効果が異なるのは、このためです。
 
-発行 CA もテンプレートの読者です。Authenticated Users の Read をテンプレート ACL から除いた場合、申請者への Read/Enroll だけを残しても、CA が定義を読み込めないことがあります。発行に使う各 CA のコンピューターアカウントにも Read が必要になります。KB283218 が示す `0x80094800 (CERTSRV_E_UNSUPPORTED_CERT_TYPE)` は、この読取権の欠落でも生じ得るため、要求アルゴリズムの非対応だけを表すエラーではありません。[[28]](#ch57-ref-28)
+発行 CA もテンプレートの読者です。Authenticated Users の Read をテンプレート ACL から除いた場合、申請者への Read/Enroll だけを残しても、CA が定義を読み込めないことがあります。発行に使う各 CA のコンピューターアカウントにも Read が必要になります。KB283218 が示す `0x80094800 (CERTSRV_E_UNSUPPORTED_CERT_TYPE)` は、この読み取り権限の欠落でも生じ得るため、要求アルゴリズムの非対応だけを表すエラーではありません。[[28]](#ch57-ref-28)
 
 CA-level Enroll はテンプレート Enroll とは別の許可です。MS-CSRA の権限表は CA セキュリティの Enroll をアクセスマスク `0x00000200` とし、`ICertRequestD::Request` と `ICertRequestD2::Request2` に要求します。テンプレートの Enroll から CA の Request Certificates 権が自動的に与えられることはなく、その逆も成立しません。直接申請では本人が、CES、NDES、登録エージェントを通す経路では中継・代理主体が呼び出し元になる場合があります。どの資格情報と委任を使うかによって、CA が評価する主体も変わります。これらの ACL を満たしても、テンプレート公開、名前・用途、必要な署名や承認などの発行条件は残ります。[[14]](#ch57-ref-14)[[29]](#ch57-ref-29)
 
@@ -363,7 +363,7 @@ certsrv.msc
 
 `certtmpl.msc` で自動登録用テンプレート（Workstation Authentication の複製）のプロパティの `Security` タブを開くと、[画面57-2a](#ch57-screen-verify-50-05-a)と[画面57-2b](#ch57-screen-verify-50-05-b)のようになります。主体は `Authenticated Users`、`Domain Admins`、`Domain Computers`、`Enterprise Admins` の 4つで、権限項目は `Full Control`、`Read`、`Write`、`Enroll`、`Autoenroll` の 5つです。`Authenticated Users` には `Read` だけが許可され（[画面57-2a](#ch57-screen-verify-50-05-a)）、`Domain Computers` には `Enroll` と `Autoenroll` が許可されています（[画面57-2b](#ch57-screen-verify-50-05-b)）。
 
-`certsrv.msc` で CA のプロパティの `Security` タブを開くと、[画面57-2c](#ch57-screen-verify-50-05-c)のように、権限項目は `Read`、`Issue and Manage Certificates`、`Manage CA`、`Request Certificates` の 4つとなり、`Authenticated Users` には `Request Certificates` だけが許可されています（レジストリ上の対応は[3.3.3節](#ch57-observe-ca-security-descriptor)に表れます）。2.2.1節の3つの独立した ACL 条件のうち、①申請者のテンプレート権は `Domain Computers` の `Enroll`・`Autoenroll` と `Authenticated Users` の `Read`、②発行 CA のコンピューターアカウントによるテンプレート読取権は `Authenticated Users` の `Read` で満たされています。③呼び出し元の CA 登録権は、CA の `Security` タブにある `Authenticated Users` の `Request Certificates` で満たされています。テンプレートから `Authenticated Users` の `Read` を外す場合は、②を満たすために発行 CA のコンピューターアカウントへ明示して `Read` を付与する必要があります。
+`certsrv.msc` で CA のプロパティの `Security` タブを開くと、[画面57-2c](#ch57-screen-verify-50-05-c)のように、権限項目は `Read`、`Issue and Manage Certificates`、`Manage CA`、`Request Certificates` の 4つとなり、`Authenticated Users` には `Request Certificates` だけが許可されています（レジストリ上の対応は[3.3.3節](#ch57-observe-ca-security-descriptor)に表れます）。2.2.1節の3つの独立した ACL 条件のうち、①申請者のテンプレート権は `Domain Computers` の `Enroll`・`Autoenroll` と `Authenticated Users` の `Read`、②発行 CA のコンピューターアカウントによるテンプレートの読み取り権限は `Authenticated Users` の `Read` で満たされています。③呼び出し元の CA 登録権は、CA の `Security` タブにある `Authenticated Users` の `Request Certificates` で満たされています。テンプレートから `Authenticated Users` の `Read` を外す場合は、②を満たすために発行 CA のコンピューターアカウントへ明示して `Read` を付与する必要があります。
 
 <a id="ch57-observe-template-attrs" name="ch57-observe-template-attrs"></a>
 

@@ -62,11 +62,11 @@ export const figures = [
         { id: 'c1', title: '古い暗号文', detail: '変更前に作成\n復号主体：Domain Admins', icon: 'lock' },
         { id: 'c2', title: '新しい暗号文', detail: '変更後に作成\n復号主体：LAPS-Decryptors', icon: 'lock' },
         { id: 'c3', title: '現在の暗号文', detail: '最新のパスワード\n復号主体：LAPS-Decryptors', icon: 'lock' }] },
-      { id: 'gda', title: 'Domain Admins のメンバー\n読取権を既定で持つ', icon: 'users', nodes: [
+      { id: 'gda', title: 'Domain Admins のメンバー\n読み取り権限を既定で持つ', icon: 'users', nodes: [
         { id: 'x11', title: '復号できる', detail: 'Success', icon: 'circle-check', tone: 'ok' },
         { id: 'x12', title: '復号できない', detail: 'Unauthorized', icon: 'circle-x', tone: 'ng' },
         { id: 'x13', title: '復号できない', detail: 'Unauthorized', icon: 'circle-x', tone: 'ng' }] },
-      { id: 'gld', title: 'LAPS-Decryptors のメンバー\n読取権も持つ', icon: 'users', nodes: [
+      { id: 'gld', title: 'LAPS-Decryptors のメンバー\n読み取り権限も持つ', icon: 'users', nodes: [
         { id: 'x21', title: '復号できない', detail: 'Unauthorized', icon: 'circle-x', tone: 'ng' },
         { id: 'x22', title: '復号できる', detail: 'Success', icon: 'circle-check', tone: 'ok' },
         { id: 'x23', title: '復号できる', detail: 'Success', icon: 'circle-check', tone: 'ok' }] }
