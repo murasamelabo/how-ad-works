@@ -119,7 +119,7 @@ export const figures = [
         { id: 'a_dn', title: 'DNS のレコード', detail: 'このDCのものだけ', icon: 'globe', tone: 'ok' },
         { id: 'a_ri', title: 'RID の範囲', detail: '100,000引き上げ', icon: 'hash', tone: 'ok' },
         { id: 'a_sv', title: 'SYSVOL 共有', detail: 'SYSVOLとNETLOGON', icon: 'folder-tree', tone: 'ok' }] }
-    ], links: [{ from: 'b_ro', to: 'a_ro', label: '強制移行', n: '1' }, { from: 'b_dc', to: 'a_dc', label: 'メタデータの削除', n: '2' }, { from: 'b_dn', to: 'a_dn', label: 'DNSの整理', n: '3' }, { from: 'b_ri', to: 'a_ri', label: '引き上げと無効化', n: '4' }, { from: 'b_sv', to: 'a_sv', label: '共有の確認', n: '5' }] }] },
+    ], links: [{ from: 'b_ro', to: 'a_ro', label: '強制転送', n: '1' }, { from: 'b_dc', to: 'a_dc', label: 'メタデータの削除', n: '2' }, { from: 'b_dn', to: 'a_dn', label: 'DNSの整理', n: '3' }, { from: 'b_ri', to: 'a_ri', label: '引き上げと無効化', n: '4' }, { from: 'b_sv', to: 'a_sv', label: '共有の確認', n: '5' }] }] },
   { id: '27-recovery-recycle-bin-14', title: 'SYSVOL の権限のある同期', message: '1台を権限のある同期の基準に定める。すべての DC が権限のない同期だと、互いを待って進まない',
     blocks: [{ type: 'topology', groups: [
       { id: 'ok', title: '1台を出発点にする', icon: 'circle-check', nodes: [

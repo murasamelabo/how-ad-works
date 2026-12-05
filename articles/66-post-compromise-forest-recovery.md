@@ -220,7 +220,7 @@ DC のデータやバックアップが外部へ漏えいしても、漏えい�
 | 役割（班） | 主な責務 |
 |---|---|
 | **スポンサー・意思決定（CIO・CISO・経営層・インシデント指揮）** | 業務停止と切断日程の最終承認、方式 A・B・C の選択、再接続や切替中止の最終判断、外部関係先との調整[[9]](#ch66-ref-9)[[13]](#ch66-ref-13)。加えて、部門・拠点からの陳情と例外要望の裁定（筆者の経験） |
-| **AD 回復・追い出し班** | クリーン OS での新規 DC 入れ替え、管理の足場づくりと最小の Tier 0 制限・PAW の展開、永続化の10領域の検査と除去、`krbtgt` と全秘密の更新（方法 A では1台復元・[操作マスター](../GLOSSARY.md#term-fsmo)（Flexible Single Master Operations：FSMO）強制移行・メタデータ削除）[[1]](#ch66-ref-1)[[14]](#ch66-ref-14) |
+| **AD 回復・追い出し班** | クリーン OS での新規 DC 入れ替え、管理の足場づくりと最小の Tier 0 制限・PAW の展開、永続化の10領域の検査と除去、`krbtgt` と全秘密の更新（方法 A では1台復元・[操作マスター](../GLOSSARY.md#term-fsmo)（Flexible Single Master Operations：FSMO）強制転送・メタデータ削除）[[1]](#ch66-ref-1)[[14]](#ch66-ref-14) |
 | **ネットワーク隔離班** | インターネット・拠点間・外部 C2 通信の遮断、隔離回復用 VLAN・ファイアウォール構成、ITDR・EDR 用プロキシ通信の最小許可、段階的な再接続[[1]](#ch66-ref-1)[[13]](#ch66-ref-13)[[15]](#ch66-ref-15) |
 | **アプリ・ハイブリッド班** | 業務システムの ID 依存関係と停止・復帰順序の整理、AD CS と [Entra Connect](../GLOSSARY.md#term-entra-connect-sync)・クラウド特権の隔離と再構築、再接続時の業務疎通確認[[3]](#ch66-ref-3)[[13]](#ch66-ref-13) |
 | **調査・監視班（SOC・インシデント対応）** | 証拠保全、静かな調査による侵入時点と永続化範囲の特定、ITDR・EDR 展開支援、再接続後の重点監視と再び奪おうとする兆候の切り分け[[6]](#ch66-ref-6)[[9]](#ch66-ref-9)[[13]](#ch66-ref-13) |
@@ -906,7 +906,7 @@ Seamless SSO を使う環境では、Microsoft Entra Connect サーバー（`%Pr
 | **段階1 調査と方式決定** | 静かに調べ、範囲をつかみ、退路を計画する | 証拠保全と外部・クラウド・管理面の即時遮断を行い、改ざん前バックアップを選定する（[3.2節](#ch66-isolated-restore)） |
 | **段階2 準備** | 公式クリーン メディアによる新しい DC ホスト、ドメイン参加直前までの PAW、クラウド作業用 PAW・独立回線、事前の `4624` 調査とサービス アカウントの特権仕分け、スクリプト、監視資材を準備 | **隔離した回復環境**（本番から物理的・論理的に遮断）と公式クリーン メディア・PAW を用意し、フル サーバー バックアップを検証する（[3.2節](#ch66-isolated-restore)） |
 | **段階3 切断** | インターネット・拠点間・クラウド同期を一斉遮断 | 隔離した回復環境が本番から遮断された状態で作業する（本番側は初動で遮断済み） |
-| **段階4 DC の入れ替え** | その日だけ使う一時的な特権アカウントでクリーンな OS・ホストへ新しい DC・RODC を昇格し、FSMO 移行後に旧 DC・RODC を全廃棄して1回目の `krbtgt` リセットを実行 | **各ドメイン1台の書き込み可能 DC だけを復元**し、FSMO 強制移行・他 DC メタデータ削除・相対識別子（RID）引き上げ・SYSVOL 初期化を済ませる（[第27章 2.7.3節](27-recovery-recycle-bin.md#ch27-forest-recovery-first-dc)・[第27章 2.7.4節](27-recovery-recycle-bin.md#ch27-forest-recovery-seize-cleanup)）。残りの DC は段階6〜8の完了後にクリーン OS で再展開する（[第27章 2.7.5節](27-recovery-recycle-bin.md#ch27-forest-recovery-redeploy)） |
+| **段階4 DC の入れ替え** | その日だけ使う一時的な特権アカウントでクリーンな OS・ホストへ新しい DC・RODC を昇格し、FSMO 移行後に旧 DC・RODC を全廃棄して1回目の `krbtgt` リセットを実行 | **各ドメイン1台の書き込み可能 DC だけを復元**し、FSMO 強制転送・他 DC メタデータ削除・相対識別子（RID）引き上げ・SYSVOL 初期化を済ませる（[第27章 2.7.3節](27-recovery-recycle-bin.md#ch27-forest-recovery-first-dc)・[第27章 2.7.4節](27-recovery-recycle-bin.md#ch27-forest-recovery-seize-cleanup)）。残りの DC は段階6〜8の完了後にクリーン OS で再展開する（[第27章 2.7.5節](27-recovery-recycle-bin.md#ch27-forest-recovery-redeploy)） |
 | **段階5 管理の足場** | PAW を新しい DC へドメイン参加させ、依存サービス・スケジュール タスクの切替とサービス アカウントの特権除外または再作成・切替、新しい人間の Tier 0 アカウント作成と `Protected Users` への追加を行ったうえで、ログオン拒否 GPO の強制、古い人間の特権アカウントの無効化、第1波と印刷に使っていない DC の Print Spooler 無効化を適用（ここまでは一時的な特権アカウント）し、最後に新しい Tier 0 管理アカウントで PAW から新しい DC を管理できることを確認（段階6〜段階8はこのアカウントを主に使って実施） | 1台目 DC 上に PAW・新しい Tier 0 アカウント・最小の Tier 0 制限と監視を適用する |
 | **段階6 永続化の除去** | 新しい DC 上で10領域を検査・除去し、完了直後に新しい KDS ルート キーを作成して有効化待機を開始 | **隔離した回復環境内の1台目 DC 上で**10領域を検査・除去する |
 | **段階7 鍵と秘密の更新** | 古い人間の管理者アカウントを削除し（新しい管理者は段階5で作成済み）、緊急用アカウントを再作成、特権を外したサービス アカウントのパスワード更新・稼働先反映と旧特権サービス アカウントの削除、組み込みの `Administrator`・DSRM・信頼・LAPS を更新して、最長有効期間を超える時間の経過後に2回目の `krbtgt` リセットを完了 | **隔離した回復環境内の1台目 DC 上で**`krbtgt` 2回リセット、全秘密更新、および1台だけになった DC のコンピューター パスワード2回リセットを実施する[[1]](#ch66-ref-1) |
@@ -920,7 +920,7 @@ Seamless SSO を使う環境では、Microsoft Entra Connect サーバー（`%Pr
 
 前提：[1.2 稼働中の追い出しとバックアップ復元の選択](#ch66-containment-recovery-choice-43b45c4)、[3.1 バックアップからの回復を選ぶ場合：追い出しとの違い](#ch66-backup-recovery-diff)
 
-方法 A は、隔離した回復環境（本番から遮断した環境）で各ドメイン1台の DC をバックアップから復元し、永続化の除去と鍵の更新を終えてから、残りの DC をクリーンな OS で再展開する流れです。復元の操作そのもの（隔離ネットワーク、復元する DC の選び方、役割の強制移行、メタデータの削除、RID の引き上げ、SYSVOL の初期化、DC の再展開）は、侵害と障害のどちらにも共通する手順です（[第27章 2.7節](27-recovery-recycle-bin.md#ch27-forest-recovery)）。本節は、侵害からの回復に固有の注意と、本章の段階との対応に絞ります。バックアップ、隔離した回復環境、本番ネットワークの位置関係を[図66-21](#figure-66-post-compromise-forest-recovery-03)に示します。
+方法 A は、隔離した回復環境（本番から遮断した環境）で各ドメイン1台の DC をバックアップから復元し、永続化の除去と鍵の更新を終えてから、残りの DC をクリーンな OS で再展開する流れです。復元の操作そのもの（隔離ネットワーク、復元する DC の選び方、役割の強制転送、メタデータの削除、RID の引き上げ、SYSVOL の初期化、DC の再展開）は、侵害と障害のどちらにも共通する手順です（[第27章 2.7節](27-recovery-recycle-bin.md#ch27-forest-recovery)）。本節は、侵害からの回復に固有の注意と、本章の段階との対応に絞ります。バックアップ、隔離した回復環境、本番ネットワークの位置関係を[図66-21](#figure-66-post-compromise-forest-recovery-03)に示します。
 
 <a id="figure-66-post-compromise-forest-recovery-03" name="figure-66-post-compromise-forest-recovery-03"></a>
 
@@ -957,7 +957,7 @@ Seamless SSO を使う環境では、Microsoft Entra Connect サーバー（`%Pr
 
 **図66-23**　隔離環境での1台復元から信頼再確立までの順序
 
-[図66-23](#figure-66-post-compromise-forest-recovery-02)のとおり、作業は3つのまとまりで進みます。1つ目は段階4と段階5です。段階4（1台復元と整理）で、各ドメインで書き込み可能な DC を1台だけ復元し、操作マスターの強制移行、メタデータと DNS の整理、RID 範囲の引き上げ、SYSVOL の[権限のある同期](../GLOSSARY.md#term-sysvol-authoritative-sync)を済ませて、DC を1台だけの状態にします。続けて、その1台の上で段階5（管理の足場：Tier 0 の分離とログオン拒否 GPO、クリーンな PAW、DC への ITDR・EDR センサー）を進めます。2つ目は段階6と段階7です。段階6（永続化の検査と除去）、段階7（`krbtgt` の2回リセットを含む鍵と秘密の更新）を順に進めます。`krbtgt` の1回目と2回目の間は、チケットの最長有効期間（ユーザー チケットとサービス チケットのうち長いほう）を超える時間をあけます。3つ目は段階8から段階10です。段階8で、侵害 CA の失効と信頼の除去、クラウドの点検とトークンの失効、Entra Connect の段階導入を行い、信頼を再建します。段階9〜10 で、クリーンな OS の DC を増設し、試験端末から段階的に復帰して、再接続後60日以上監視します。すべての DC をバックアップから戻さない理由（異なる時点のバックアップを複数台戻すと、どの時点のバックアップを正とするかが定まらないこと、1台で整理を終えてから複製すれば全 DC の OS が新しくなること）は[第27章 2.7.3節](27-recovery-recycle-bin.md#ch27-forest-recovery-first-dc)にあります[[1]](#ch66-ref-1)。
+[図66-23](#figure-66-post-compromise-forest-recovery-02)のとおり、作業は3つのまとまりで進みます。1つ目は段階4と段階5です。段階4（1台復元と整理）で、各ドメインで書き込み可能な DC を1台だけ復元し、操作マスターの強制転送、メタデータと DNS の整理、RID 範囲の引き上げ、SYSVOL の[権限のある同期](../GLOSSARY.md#term-sysvol-authoritative-sync)を済ませて、DC を1台だけの状態にします。続けて、その1台の上で段階5（管理の足場：Tier 0 の分離とログオン拒否 GPO、クリーンな PAW、DC への ITDR・EDR センサー）を進めます。2つ目は段階6と段階7です。段階6（永続化の検査と除去）、段階7（`krbtgt` の2回リセットを含む鍵と秘密の更新）を順に進めます。`krbtgt` の1回目と2回目の間は、チケットの最長有効期間（ユーザー チケットとサービス チケットのうち長いほう）を超える時間をあけます。3つ目は段階8から段階10です。段階8で、侵害 CA の失効と信頼の除去、クラウドの点検とトークンの失効、Entra Connect の段階導入を行い、信頼を再建します。段階9〜10 で、クリーンな OS の DC を増設し、試験端末から段階的に復帰して、再接続後60日以上監視します。すべての DC をバックアップから戻さない理由（異なる時点のバックアップを複数台戻すと、どの時点のバックアップを正とするかが定まらないこと、1台で整理を終えてから複製すれば全 DC の OS が新しくなること）は[第27章 2.7.3節](27-recovery-recycle-bin.md#ch27-forest-recovery-first-dc)にあります[[1]](#ch66-ref-1)。
 
 <a id="ch66-first-dc-restore-57a60ca" name="ch66-first-dc-restore-57a60ca"></a>
 
@@ -973,7 +973,7 @@ Seamless SSO を使う環境では、Microsoft Entra Connect サーバー（`%Pr
 
 <a id="ch66-first-dc-restore-c5eb134" name="ch66-first-dc-restore-c5eb134"></a>
 
-復元直後の DC には他の DC の `NTDS Settings` や DNS レコードが残り、バックアップ後に発行された RID を持つアカウントの権限も ACL に残り得ます。これを整えるため、操作マスターの強制移行、他の書き込み可能 DC のメタデータと DNS レコードの削除、RID 範囲の引き上げと現在の RID プールの無効化、`SYSVOL` と `NETLOGON` の公開の確認を順に行います（手順は[第27章 2.7.4節](27-recovery-recycle-bin.md#ch27-forest-recovery-seize-cleanup)、実機での確認は[第27章 4.12節](27-recovery-recycle-bin.md#ch27-observe-first-dc-restore)〜[第27章 4.14節](27-recovery-recycle-bin.md#ch27-observe-rid-set-pools-and-16654)）。
+復元直後の DC には他の DC の `NTDS Settings` や DNS レコードが残り、バックアップ後に発行された RID を持つアカウントの権限も ACL に残り得ます。これを整えるため、操作マスターの強制転送、他の書き込み可能 DC のメタデータと DNS レコードの削除、RID 範囲の引き上げと現在の RID プールの無効化、`SYSVOL` と `NETLOGON` の公開の確認を順に行います（手順は[第27章 2.7.4節](27-recovery-recycle-bin.md#ch27-forest-recovery-seize-cleanup)、実機での確認は[第27章 4.12節](27-recovery-recycle-bin.md#ch27-observe-first-dc-restore)〜[第27章 4.14節](27-recovery-recycle-bin.md#ch27-observe-rid-set-pools-and-16654)）。
 
 侵害からの回復では、この1台目 DC の上で[段階5](#ch66-post-recovery-hardening)（管理の足場・最小の Tier 0 制限・PAW・ITDR／EDR）、[段階6](#ch66-directory-integrity-review)（永続化の除去）、[段階7](#ch66-credential-rotation)（`krbtgt` 2回リセット、全秘密更新、および1台だけになった DC の `Reset-ComputerMachinePassword` 2回実行[[1]](#ch66-ref-1)）を完了させます。続いて[段階8](#ch66-pki-hybrid-recovery)（AD CS とクラウド信頼の再構築）まで終え、隔離した回復環境で安定したフォレストの新しいフル サーバー バックアップを取得してから、次の再展開へ進みます[[14]](#ch66-ref-14)。
 
@@ -1039,7 +1039,7 @@ Seamless SSO を使う環境では、Microsoft Entra Connect サーバー（`%Pr
 
 #### 3.4.1 実機での復元演習
 
-Active Directory Forest Recovery Guide は、回復計画を少なくとも年1回演習することを推奨しています。Enterprise Admins や Domain Admins のメンバーが変わったときにも、演習を行ってください[[18]](#ch66-ref-18)[[34]](#ch66-ref-34)。実機での復元演習には、本番と同じ OS・機能レベルの検証フォレストを、本番から隔離した環境に用意します。この環境で、1台復元、操作マスターの強制移行、メタデータの削除、RID の引き上げ、SYSVOL の初期化、2台目の昇格までを通し、コマンド手順と所要時間を検証します。侵害からの回復を想定する場合は、これに `krbtgt` の2回リセットを加えます。役割の強制移行とメタデータ削除（[第27章 4.12節](27-recovery-recycle-bin.md#ch27-observe-first-dc-restore)）、SYSVOL の初期同期（[第27章 4.13節](27-recovery-recycle-bin.md#ch27-observe-sysvol-auth-sync-and-events)）、RID プール（[第27章 4.14節](27-recovery-recycle-bin.md#ch27-observe-rid-set-pools-and-16654)）は、それぞれ結果を確かめます。
+Active Directory Forest Recovery Guide は、回復計画を少なくとも年1回演習することを推奨しています。Enterprise Admins や Domain Admins のメンバーが変わったときにも、演習を行ってください[[18]](#ch66-ref-18)[[34]](#ch66-ref-34)。実機での復元演習には、本番と同じ OS・機能レベルの検証フォレストを、本番から隔離した環境に用意します。この環境で、1台復元、操作マスターの強制転送、メタデータの削除、RID の引き上げ、SYSVOL の初期化、2台目の昇格までを通し、コマンド手順と所要時間を検証します。侵害からの回復を想定する場合は、これに `krbtgt` の2回リセットを加えます。役割の強制転送とメタデータ削除（[第27章 4.12節](27-recovery-recycle-bin.md#ch27-observe-first-dc-restore)）、SYSVOL の初期同期（[第27章 4.13節](27-recovery-recycle-bin.md#ch27-observe-sysvol-auth-sync-and-events)）、RID プール（[第27章 4.14節](27-recovery-recycle-bin.md#ch27-observe-rid-set-pools-and-16654)）は、それぞれ結果を確かめます。
 
 <a id="ch66-tabletop-scenarios" name="ch66-tabletop-scenarios"></a>
 
@@ -1177,7 +1177,7 @@ Active Directory Forest Recovery Guide は、回復計画を少なくとも年1�
 
 | 状態を変える操作（該当節） | 影響すること | 戻し方と確認 |
 |---|---|---|
-| FSMO 役割の転送、既存 DC・RODC の降格とメタデータ・DNS の整理（[4.4.4節](#ch66-step-4-4)・[4.4.5節](#ch66-step-4-5)） | 降格や強制移行・メタデータ削除は広い範囲に影響し、旧 DC を再接続するだけでは元に戻りません。 | 事前に全ホストの参照先 DNS と複製収束を確認します。撤去した DC を再び使う場合は OS 再構築と新規昇格の手順に従います。強制移行とメタデータ削除の結果を確かめます（[第27章 4.12節](27-recovery-recycle-bin.md#ch27-observe-first-dc-restore)）。 |
+| FSMO 役割の転送、既存 DC・RODC の降格とメタデータ・DNS の整理（[4.4.4節](#ch66-step-4-4)・[4.4.5節](#ch66-step-4-5)） | 降格や強制転送・メタデータ削除は広い範囲に影響し、旧 DC を再接続するだけでは元に戻りません。 | 事前に全ホストの参照先 DNS と複製収束を確認します。撤去した DC を再び使う場合は OS 再構築と新規昇格の手順に従います。強制転送とメタデータ削除の結果を確かめます（[第27章 4.12節](27-recovery-recycle-bin.md#ch27-observe-first-dc-restore)）。 |
 | `krbtgt` と RODC 用 `krbtgt_<番号>` のリセット（[4.4.7節](#ch66-step-4-7)・[4.7.4節](#ch66-step-7-4)） | 古い鍵で発行されたチケットの検証に影響し、以前のパスワードへ戻す操作は前提にできません。 | 対象ドメイン（新しい RODC の `krbtgt_<番号>` を含む）と1回目の全 DC 複製を確認し、2回目まではチケットの最長有効期間（ユーザー チケットとサービス チケットのうち長いほう）を超える時間をあけます。 |
 | OU 作成・ホスト移動、依存サービスの切替、ログオン拒否 GPO の適用、旧特権アカウントの無効化（[4.5.1節](#ch66-step-5-1)〜[4.5.5節](#ch66-step-5-5)） | Tier 0 のコンピューターを誤って拒否対象 OU へ入れたりサービス切替前に GPO を強制したりすると、CA やサービスが停止します。 | `CA01` と `PAW01` の配置 OU とサービスの `RUNNING` 状態を確認してから GPO をリンクします。旧特権アカウントは段階5では無効化にとどめ、動作確認後に段階7で削除します。 |
 | 一時アカウント・旧管理者・旧サービス アカウントの削除とパスワード／DSRM 更新（[4.7.1節](#ch66-step-7-1)・[4.9.1節](#ch66-step-9-1)） | 削除したアカウントの SID は元に戻らず、サービス側の資格情報未更新はサービス停止につながります。 | 削除前に新アカウントでの管理とサービス起動（`RUNNING`）を確かめ、緊急用・`Administrator`・DSRM のパスワードは AD 外へ保管します。 |
@@ -1536,7 +1536,7 @@ Resolve-DnsName dc02.ad.example.com -Type A | Select-Object Name,IPAddress | For
 | `Schema Admins` のメンバー一覧 | 組み込みの `Administrator` だけになり、`adm-ir-day01` が含まれないこと（[画面66-14](#ch66-screen-verify-63-33-b)の `Schema Admins` も同じ） |
 | `Get-DnsClientServerAddress`・`Resolve-DnsName`（[画面66-6b](#ch66-screen-verify-63-26-b)） | 全ホストで `ServerAddresses` が新しい DC の IP（`{10.10.88.12}`）になり、`dc02.ad.example.com` が `10.10.88.12` へ解決されること |
 
-- **失敗したとき**：既存 DC が応答せず通常転送できない場合は、旧 DC の電源を切ったうえで強制移行（`-Force`）を行います（操作例は[第27章 4.12.3節](27-recovery-recycle-bin.md#ch27-screen-verify-55-02-c-section)）。
+- **失敗したとき**：既存 DC が応答せず通常転送できない場合は、旧 DC の電源を切ったうえで強制転送（`-Force`）を行います（操作例は[第27章 4.12.3節](27-recovery-recycle-bin.md#ch27-screen-verify-55-02-c-section)）。
 - **仕組み**：[2.4節](#ch66-stage5-replace-dcs)、[第14章 2.8節](14-operations-masters.md#ch14-transfer-seizure)
 
 <a id="ch66-step-4-5" name="ch66-step-4-5"></a>
@@ -3170,8 +3170,8 @@ $tempHits = @($rows | Where-Object { $_.User -eq 'adm-ir-day01' -and $_.Id -in 4
 
 関係する章は次のとおりです。
 
-- 削除オブジェクトと DC の復元、Non-Authoritative Restore／Authoritative Restore、SYSVOL の DFSR 回復：[第27章 2.7節](27-recovery-recycle-bin.md#ch27-forest-recovery)（バックアップからの DC の復元、強制移行、メタデータの削除、RID の引き上げ、DC の再展開）、[第27章 4.12節](27-recovery-recycle-bin.md#ch27-observe-first-dc-restore)〜[第27章 4.14節](27-recovery-recycle-bin.md#ch27-observe-rid-set-pools-and-16654)（実機での確認）
-- 操作マスターの強制移行と RID プールの引き上げ・無効化、DC 昇格と降格：[第14章 2.8節](14-operations-masters.md#ch14-transfer-seizure)、[第14章 3.1.3節](14-operations-masters.md#ch14-functional-level-recovery-5674560)、[第24章 2.5節](24-installation-promotion.md#ch24-directory-and-replicas)、[第24章 2.9節](24-installation-promotion.md#ch24-dc-demotion)
+- 削除オブジェクトと DC の復元、Non-Authoritative Restore／Authoritative Restore、SYSVOL の DFSR 回復：[第27章 2.7節](27-recovery-recycle-bin.md#ch27-forest-recovery)（バックアップからの DC の復元、強制転送、メタデータの削除、RID の引き上げ、DC の再展開）、[第27章 4.12節](27-recovery-recycle-bin.md#ch27-observe-first-dc-restore)〜[第27章 4.14節](27-recovery-recycle-bin.md#ch27-observe-rid-set-pools-and-16654)（実機での確認）
+- 操作マスターの強制転送と RID プールの引き上げ・無効化、DC 昇格と降格：[第14章 2.8節](14-operations-masters.md#ch14-transfer-seizure)、[第14章 3.1.3節](14-operations-masters.md#ch14-functional-level-recovery-5674560)、[第24章 2.5節](24-installation-promotion.md#ch24-directory-and-replicas)、[第24章 2.9節](24-installation-promotion.md#ch24-dc-demotion)
 - 仮想化 DC のスナップショットの限界と USN ロールバック防止：[第26章 3.1節](26-virtualized-domain-controllers.md#ch26-usn-rollback-example)
 - 信頼のパスワード、`krbtgt` 鍵の世代管理、KDS ルート キーと gMSA・dMSA：[第29章 2.3節](29-trusts.md#ch29-tdo-and-trust-keys)、[第31章 3.1節](31-kerberos.md#ch31-keys-and-kvno)、[第35章 2.3節](35-managed-service-accounts.md#ch35-gmsa-password-and-hosts)
 - CA の侵害と `NTAuthCertificates`、Windows LAPS と DSRM パスワード回復：[第57章 2.8節](57-certificate-services.md#ch57-key-and-ca-recovery)、[第61章 2.4節](61-windows-laps.md#ch61-dsrm-recovery)

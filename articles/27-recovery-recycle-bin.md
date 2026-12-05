@@ -495,7 +495,7 @@ System State 以外の手段で戻した DC では、回復前の相対識別子
 
 <a id="ch27-forest-recovery-seize-cleanup" name="ch27-forest-recovery-seize-cleanup"></a>
 
-#### 2.7.4 役割の強制移行、メタデータの削除、RID の引き上げ
+#### 2.7.4 役割の強制転送、メタデータの削除、RID の引き上げ
 
 復元直後の DC には、ほかの DC の `NTDS Settings` や DNS レコードが残ります。バックアップ後に発行された RID を持つアカウントの権限も、ACL に残っていることがあります。復元した直後と整えた後の違いを[図27-11](#figure-27-recovery-recycle-bin-16)に示します。
 
@@ -507,7 +507,7 @@ System State 以外の手段で戻した DC では、回復前の相対識別子
 
 [図27-11](#figure-27-recovery-recycle-bin-16)の整えた後の状態へ移るため、次の順序で整理します[[32]](#ch27-ref-32)（内部機構は[第14章 3.1.3節](14-operations-masters.md#ch14-functional-level-recovery-5674560)）。
 
-1. **操作マスターの強制移行（seize）**：ルートドメインの最初の DC へ全5役割、子ドメインの最初の DC へドメインの3役割を強制移行します。フォレスト役割の強制移行には Enterprise Admins と Schema Admins の資格情報が要ります[[32]](#ch27-ref-32)。
+1. **操作マスターの強制転送（seize）**：ルートドメインの最初の DC へ全5役割、子ドメインの最初の DC へドメインの3役割を強制転送します。フォレスト役割の強制転送には Enterprise Admins と Schema Admins の資格情報が要ります[[32]](#ch27-ref-32)。
 2. **ほかの書き込み可能 DC のメタデータ削除**：復元しなかった書き込み可能 DC のメタデータをすべて削除します。Active Directory ユーザーとコンピューター（`dsa.msc`）や管理センター（`dsac.exe`）で DC のコンピューター オブジェクトを削除すると、メタデータ削除が自動実行されます（「誤って削除されないようにオブジェクトを保護する」を解除しないと `Access is denied` になります）[[32]](#ch27-ref-32)[[34]](#ch27-ref-34)[[35]](#ch27-ref-35)。Active Directory サイトとサービス（`dssite.msc`）では、先に `NTDS Settings` を削除してからサーバー コンテナーを削除します[[34]](#ch27-ref-34)[[35]](#ch27-ref-35)。`ntdsutil` の `metadata cleanup` を使った場合は、サイトのサーバー オブジェクトや NS・一部の [SRV レコード](../GLOSSARY.md#term-srv)が残ることがあるため、手動で検索して削除します。ほかの DC のメタデータが残る間は、[RID マスター](../GLOSSARY.md#term-rid-master)が新しい RID を発行できません（System ログのイベント 16650、削除後にイベント 16648）[[32]](#ch27-ref-32)。RODC のメタデータはここでは削除せず、[2.7.5節](#ch27-forest-recovery-redeploy)で作り直します[[33]](#ch27-ref-33)。
 3. **DNS の整理**：DNS Server サービスが稼働していることを確認し、ルートドメイン DC の優先 DNS を自身の IP アドレス、子ドメイン DC の優先 DNS をルートドメインの最初の DNS サーバーへ向けます。`_msdcs` とドメイン ゾーンから旧 DC の NS レコードを削除し、SRV レコードが消えていることを確かめます（セキュリティで保護された動的更新は GC が使えるときに機能します[[36]](#ch27-ref-36)）。削除を早めるには `nltest.exe /dsderegdns:<サーバーのFQDN>` を使います[[32]](#ch27-ref-32)。
 4. **RID 範囲の引き上げと現在の RID プールの無効化**：未割り当ての `rIDAvailablePool`（[2.7.7節](#ch27-observe-rid-manager-available-pool)）を 100,000 引き上げ、現在の RID プールを無効化します。バックアップ後に作成されたアカウントの SID が ACL に残っていた場合、同じ RID を再発行すると、その権限が新しいアカウントへ渡るためです。System State を復元したときは現在の RID プールが自動で無効化されますが、それ以外の手段で戻した場合は `invalidateRidPool` を手動で実行します[[32]](#ch27-ref-32)。無効化の後、SID を持つオブジェクトの初回作成はエラーになりますが、これが新しいプールを要求する契機となり、再試行で成功します[[32]](#ch27-ref-32)（[第36章 2.2節](36-security-identifiers.md#ch36-rid-allocation)）。
@@ -577,7 +577,7 @@ Get-ADObject 'CN=RID Manager$,CN=System,DC=ad,DC=example,DC=com' -Properties rID
 
 [画面27-5](#ch27-screen-verify-22-20)の `rIDAvailablePool`（`4611686014132425708`）は64ビット整数で、下位32ビットが次に DC へ配る開始 RID（ここでは `5100`）、上位32ビットが上限 RID（`1073741823`＝`0x3FFFFFFF`）を表しています。フォレスト回復では、復元した DC の手元プールを `invalidateRidPool` で無効化するのに加え[[19]](#ch27-ref-19)、バックアップ後に割り当て済みだった RID との衝突を防ぐため、この `rIDAvailablePool` の下位32ビットに `100,000` を加算して引き上げます[[22]](#ch27-ref-22)。
 
-さらに詳しく：[2.7.4 役割の強制移行、メタデータの削除、RID の引き上げ](#ch27-forest-recovery-seize-cleanup)、[第14章の RID の説明](14-operations-masters.md#ch14-functional-level-recovery-5674560)、[第66章 3.2節](66-post-compromise-forest-recovery.md#ch66-isolated-restore)
+さらに詳しく：[2.7.4 役割の強制転送、メタデータの削除、RID の引き上げ](#ch27-forest-recovery-seize-cleanup)、[第14章の RID の説明](14-operations-masters.md#ch14-functional-level-recovery-5674560)、[第66章 3.2節](66-post-compromise-forest-recovery.md#ch66-isolated-restore)
 
 <a id="ch27-dfsr-recovery" name="ch27-dfsr-recovery"></a>
 
@@ -642,7 +642,7 @@ Get-ADObject -SearchBase 'CN=DC01,OU=Domain Controllers,DC=ad,DC=example,DC=com'
 | `tombstoneLifetime` と `msDS-DeletedObjectLifetime` | 削除済み・tombstone の有効期間と、安全に復元できるバックアップの上限 | `Get-ADObject "CN=Directory Service,..." -Properties tombstoneLifetime,msDS-DeletedObjectLifetime` | [3.1節](#ch27-deletion-retention)、[3.1.1節](#ch27-observe-tombstone-deleted-lifetime) |
 | `msDFSR-Enabled` と `msDFSR-Options` | SYSVOL の通常複製・権限のある同期・権限のない同期の状態 | `Get-ADObject -LDAPFilter '(objectClass=msDFSR-Subscription)'` | [2.8節](#ch27-dfsr-recovery)、[2.8.1節](#ch27-observe-dfsr-options-authoritative)、[4.13節](#ch27-observe-sysvol-auth-sync-and-events) |
 | `rIDAvailablePool` と動的ポート範囲 | フォレスト回復時の RID 引き上げ対象と隔離ネットワークで開ける動的 RPC ポート | `Get-ADObject 'CN=RID Manager$,CN=System,...'`、`netsh int ipv4 show dynamicport tcp` | [2.7節](#ch27-forest-recovery)、[2.7.6節](#ch27-observe-recovery-ports)、[2.7.7節](#ch27-observe-rid-manager-available-pool) |
-| 操作マスターの保持先と DC の一覧 | 失われた DC が役割を持ったまま残っていないか、強制移行とメタデータ削除の後に整理できたか | `netdom query fsmo`、`Get-ADDomainController -Filter *`、`repadmin /replsummary` | [2.7.4節](#ch27-forest-recovery-seize-cleanup)、[4.12節](#ch27-observe-first-dc-restore) |
+| 操作マスターの保持先と DC の一覧 | 失われた DC が役割を持ったまま残っていないか、強制転送とメタデータ削除の後に整理できたか | `netdom query fsmo`、`Get-ADDomainController -Filter *`、`repadmin /replsummary` | [2.7.4節](#ch27-forest-recovery-seize-cleanup)、[4.12節](#ch27-observe-first-dc-restore) |
 | `rIDAllocationPool` と RID 関連の `System` ログ | DC の RID プールの範囲と、無効化・新プール要求・枯渇のイベント（`16654`・`16643`・`16647`・`16648`・`16645`・`16646`） | `Get-ADObject 'CN=RID Set,CN=<DC>,...'`、`Get-WinEvent`（`Microsoft-Windows-Directory-Services-SAM`） | [2.7.4節](#ch27-forest-recovery-seize-cleanup)、[4.14節](#ch27-observe-rid-set-pools-and-16654) |
 
 <a id="ch27-details" name="ch27-details"></a>
@@ -741,7 +741,7 @@ Recycle Bin 有効化前後の比較や DSRM での Authoritative Restore は、
 
 | ホスト | 役割 | 扱う節 |
 | --- | --- | --- |
-| `FDC01`・`FDC02`・`FDC05`（`contoso.net`） | 役割の強制移行とメタデータ削除を確かめる DC。`FDC05` は失われた旧 DC で、RID マスターと[インフラストラクチャ マスター](../GLOSSARY.md#term-infrastructure-master)を持っている | [4.12節](#ch27-observe-first-dc-restore) |
+| `FDC01`・`FDC02`・`FDC05`（`contoso.net`） | 役割の強制転送とメタデータ削除を確かめる DC。`FDC05` は失われた旧 DC で、RID マスターと[インフラストラクチャ マスター](../GLOSSARY.md#term-infrastructure-master)を持っている | [4.12節](#ch27-observe-first-dc-restore) |
 | `dc-restore01.ad.example.com` | SYSVOL の初期同期のイベントと、DC の RID プールの状態を読み取りで確かめる DC | [4.13節](#ch27-observe-sysvol-auth-sync-and-events)・[4.14節](#ch27-observe-rid-set-pools-and-16654) |
 | `BENCHDC01.bench.example.test` | `rIDAvailablePool` の引き上げと `invalidateRidPool` を実行する、本番から隔離した別フォレストの RID マスター | [4.14節](#ch27-observe-rid-set-pools-and-16654) |
 
@@ -752,7 +752,7 @@ Recycle Bin 有効化前後の比較や DSRM での Authoritative Restore は、
 | AD Recycle Bin 任意機能の有効化 | フォレスト全体で削除後オブジェクトの全属性・リンク保持が有効になります。 | **一度有効にすると無効へは戻せません**（機能レベルの Windows Server 2008 以前への引き下げも不可になり、下限は 2008 R2 になります）。 |
 | オブジェクトの削除と Recycle Bin からの復元 | 削除も復元も複製されます。同じ名前の再作成では元の SID は戻りません。 | 削除前に Recycle Bin の有効状態、有効期間、親、SID、所属を確認してください。復元できる状態なら元の親を先に用意し、同じ SID と所属が戻ったことを確認してください。可能な条件を満たさない場合はバックアップからの回復を計画してください。 |
 | System State の復元と Authoritative Restore | System State を戻すとその DC の状態が過去に戻ります。Authoritative Restore では対象に対する古い値がほかの DC にも伝わります。 | 元に戻す単独のコマンドはありません。隔離した復元先でバックアップと対象の範囲を確認し、誤った場合は作業を停止して回復計画からやり直してください。 |
-| 操作マスターの強制移行、`ntdsutil` のメタデータ削除、サーバー オブジェクトと DNS レコードの削除（[4.12節](#ch27-observe-first-dc-restore)） | 強制移行とメタデータ削除は、フォレスト全体の DC 一覧と複製に影響します。削除したメタデータとレコードは、旧 DC を再接続するだけでは元に戻りません。 | 稼働中の本番では実行せず、隔離した検証環境で行います。撤去した DC を再び使う場合は、OS を入れ直して新規に昇格します。作業前に、`netdom query fsmo` と `repadmin /replsummary` で役割の保持先と複製の状態を確かめます。 |
+| 操作マスターの強制転送、`ntdsutil` のメタデータ削除、サーバー オブジェクトと DNS レコードの削除（[4.12節](#ch27-observe-first-dc-restore)） | 強制転送とメタデータ削除は、フォレスト全体の DC 一覧と複製に影響します。削除したメタデータとレコードは、旧 DC を再接続するだけでは元に戻りません。 | 稼働中の本番では実行せず、隔離した検証環境で行います。撤去した DC を再び使う場合は、OS を入れ直して新規に昇格します。作業前に、`netdom query fsmo` と `repadmin /replsummary` で役割の保持先と複製の状態を確かめます。 |
 | `rIDAvailablePool` の引き上げと `invalidateRidPool` の実行（[4.14節](#ch27-observe-rid-set-pools-and-16654)） | 未割り当ての RID の開始位置を引き上げると元へ戻せません。無効化したローカルの RID プールは再利用されません。 | 稼働中の本番フォレストでは試さず、隔離した使い捨てのフォレストで手順を確かめます。 |
 
 ```powershell
@@ -791,7 +791,7 @@ Remove-ADOrganizationalUnit -Identity 'OU=Tests,DC=ad,DC=example,DC=com' -Confir
 | [2.3 削除されたオブジェクトの状態遷移](#ch27-deleted-object-states) | [4.5節](#ch27-observe-deleted-object-states)（Deleted と Recycled の属性）、[4.7節](#ch27-object-restore-checks)（復元対象と親の状態・誤削除防止） |
 | [2.4 リンク属性の保持とグループメンバーシップ](#ch27-link-recovery) | [4.6節](#ch27-observe-link-recovery)（復元前後の SID とグループ所属）、[4.9節](#ch27-observe-restore-group-and-member)（グループとメンバーの同時削除・復元） |
 | [2.6 Non-Authoritative Restore と Authoritative Restore](#ch27-restore-authority) | [4.11節](#ch27-observe-restore-authority)（Authoritative Restore の前後の複製メタデータと `ldifde`） |
-| [2.7 フォレストの回復](#ch27-forest-recovery)（[2.7.3節](#ch27-forest-recovery-first-dc)〜[2.7.5節](#ch27-forest-recovery-redeploy)） | [4.12節](#ch27-observe-first-dc-restore)（強制移行、メタデータと DNS の整理後の役割と複製）、[4.14節](#ch27-observe-rid-set-pools-and-16654)（RID プールの無効化と引き上げ） |
+| [2.7 フォレストの回復](#ch27-forest-recovery)（[2.7.3節](#ch27-forest-recovery-first-dc)〜[2.7.5節](#ch27-forest-recovery-redeploy)） | [4.12節](#ch27-observe-first-dc-restore)（強制転送、メタデータと DNS の整理後の役割と複製）、[4.14節](#ch27-observe-rid-set-pools-and-16654)（RID プールの無効化と引き上げ） |
 | [2.8 SYSVOL の DFSR の回復](#ch27-dfsr-recovery) | [4.13節](#ch27-observe-sysvol-auth-sync-and-events)（`msDFSR-Options` と DFSR の初期同期イベント） |
 
 <a id="ch27-observe-recycle-bin-enablement" name="ch27-observe-recycle-bin-enablement"></a>
@@ -1614,13 +1614,13 @@ Remove-ADOrganizationalUnit -Identity 'OU=Sales,DC=contoso,DC=net' -Server 'fdc0
 
 - **どこで、だれが**：隔離した回復先ドメインの稼働中 DC（`FDC01.contoso.net`）の管理者 PowerShell／Enterprise Admins・Schema Admins・Domain Admins 権限を持つ管理者アカウント
 
-最初の DC の復元後には、停止した DC がディレクトリ上に残っていないか、操作マスターの役割がどこにあるかを確認し、役割の強制移行とメタデータ・DNS の整理を進めます。
+最初の DC の復元後には、停止した DC がディレクトリ上に残っていないか、操作マスターの役割がどこにあるかを確認し、役割の強制転送とメタデータ・DNS の整理を進めます。
 
 <a id="ch27-screen-verify-55-02-a-section" name="ch27-screen-verify-55-02-a-section"></a>
 
 #### 4.12.1 失われた DC が保持していた FSMO 役割と DC 一覧を確認する
 
-ここからの[画面27-20a](#ch27-screen-verify-55-02-a)〜[画面27-20i](#ch27-screen-verify-55-02-i)は、`FDC01` と `FDC02` の2台に加えて、RID マスターとインフラストラクチャ マスターの2つの役割を持つ DC（`FDC05`）が失われた状態から始め、役割の強制移行とメタデータの削除（[2.7.4節](#ch27-forest-recovery-seize-cleanup)）でフォレストを整理する手順です。まず、隔離した回復先のドメインで、操作マスターの役割の保持先とディレクトリに登録された DC 一覧を確かめます。
+ここからの[画面27-20a](#ch27-screen-verify-55-02-a)〜[画面27-20i](#ch27-screen-verify-55-02-i)は、`FDC01` と `FDC02` の2台に加えて、RID マスターとインフラストラクチャ マスターの2つの役割を持つ DC（`FDC05`）が失われた状態から始め、役割の強制転送とメタデータの削除（[2.7.4節](#ch27-forest-recovery-seize-cleanup)）でフォレストを整理する手順です。まず、隔離した回復先のドメインで、操作マスターの役割の保持先とディレクトリに登録された DC 一覧を確かめます。
 
 ```powershell
 netdom query fsmo
@@ -1655,9 +1655,9 @@ repadmin /replsummary
 
 <a id="ch27-screen-verify-55-02-c-section" name="ch27-screen-verify-55-02-c-section"></a>
 
-#### 4.12.3 通常転送の失敗と -Force による FSMO 役割の強制移行を実行する
+#### 4.12.3 通常転送の失敗と -Force による FSMO 役割の強制転送を実行する
 
-稼働中のドメインコントローラー（`FDC01`）の管理者 PowerShell で、まず `-Force` なしの通常転送が失敗することを確かめ、次に `-Force` を付けて強制移行（seize）を実行します。
+稼働中のドメインコントローラー（`FDC01`）の管理者 PowerShell で、まず `-Force` なしの通常転送が失敗することを確かめ、次に `-Force` を付けて強制転送（seize）を実行します。
 
 ```powershell
 Move-ADDirectoryServerOperationMasterRole -Identity FDC01 -OperationMasterRole RIDMaster,InfrastructureMaster -Confirm:$false
@@ -1667,11 +1667,11 @@ netdom query fsmo
 
 <a id="ch27-screen-verify-55-02-c" name="ch27-screen-verify-55-02-c"></a>
 
-![画面27-20c 役割の転送の失敗と、-Force による強制移行](../images/captures/VERIFY-63-02-c.png)
+![画面27-20c 役割の転送の失敗と、-Force による強制転送](../images/captures/VERIFY-63-02-c.png)
 
-**画面27-20c**　役割の転送の失敗と、-Force による強制移行
+**画面27-20c**　役割の転送の失敗と、-Force による強制転送
 
-[画面27-20c](#ch27-screen-verify-55-02-c)は、`Move-ADDirectoryServerOperationMasterRole` で、RID マスターとインフラストラクチャ マスターを `FDC01` へ移そうとした画面です。`-Force` を付けない最初の実行は、現在の所有者の `FDC05` と通信できず、`The directory service is unavailable`（`ActiveDirectoryServer:8207`）で失敗します。正常な転送は、現在の所有者と通信できることが前提だからです。`-Force` を付けた2回目の実行は、エラーなしで終わります。これが強制移行（seize）で、[第14章 2.8節](14-operations-masters.md#ch14-transfer-seizure)で確認した `ntdsutil` の `seize` と同じ操作を行います。`netdom query fsmo` を実行すると、5つの役割がすべて `FDC01.contoso.net` に集まっています。
+[画面27-20c](#ch27-screen-verify-55-02-c)は、`Move-ADDirectoryServerOperationMasterRole` で、RID マスターとインフラストラクチャ マスターを `FDC01` へ移そうとした画面です。`-Force` を付けない最初の実行は、現在の所有者の `FDC05` と通信できず、`The directory service is unavailable`（`ActiveDirectoryServer:8207`）で失敗します。正常な転送は、現在の所有者と通信できることが前提だからです。`-Force` を付けた2回目の実行は、エラーなしで終わります。これが強制転送（seize）で、[第14章 2.8節](14-operations-masters.md#ch14-transfer-seizure)で確認した `ntdsutil` の `seize` と同じ操作を行います。`netdom query fsmo` を実行すると、5つの役割がすべて `FDC01.contoso.net` に集まっています。
 
 <a id="ch27-screen-verify-55-02-d-section" name="ch27-screen-verify-55-02-d-section"></a>
 
@@ -1722,7 +1722,7 @@ quit
 
 **画面27-20e**　ntdsutil の metadata cleanup：remove selected server の結果
 
-[画面27-20e](#ch27-screen-verify-55-02-e)の `remove selected server` では、役割が残っていれば強制移行する処理（`Transferring / Seizing FSMO roles off the selected server.`）、ファイル複製サービス（FRS）のメタデータの削除、`CN=FDC05,OU=Domain Controllers,DC=contoso,DC=net` の下のサブツリーの削除が順に走ります。SYSVOL の複製に DFSR を使っているため、FRS の設定の削除は `Element not found.` で失敗するものの処理は止まらず、最後に `FDC05` が `FDC01` から削除された旨が出力されます。
+[画面27-20e](#ch27-screen-verify-55-02-e)の `remove selected server` では、役割が残っていれば強制転送する処理（`Transferring / Seizing FSMO roles off the selected server.`）、ファイル複製サービス（FRS）のメタデータの削除、`CN=FDC05,OU=Domain Controllers,DC=contoso,DC=net` の下のサブツリーの削除が順に走ります。SYSVOL の複製に DFSR を使っているため、FRS の設定の削除は `Element not found.` で失敗するものの処理は止まらず、最後に `FDC05` が `FDC01` から削除された旨が出力されます。
 
 <a id="ch27-screen-verify-55-02-f-section" name="ch27-screen-verify-55-02-f-section"></a>
 
@@ -1795,9 +1795,9 @@ Get-ADDomainController -Filter * | Select-Object Name,HostName,@{n='Roles';e={$_
 
 <a id="ch27-screen-verify-55-02-h" name="ch27-screen-verify-55-02-h"></a>
 
-![画面27-20h 強制移行とメタデータの削除の後：netdom query fsmo と Get-ADDomainController](../images/captures/VERIFY-63-02-h.png)
+![画面27-20h 強制転送とメタデータの削除の後：netdom query fsmo と Get-ADDomainController](../images/captures/VERIFY-63-02-h.png)
 
-**画面27-20h**　強制移行とメタデータの削除の後：netdom query fsmo と Get-ADDomainController
+**画面27-20h**　強制転送とメタデータの削除の後：netdom query fsmo と Get-ADDomainController
 
 [画面27-20h](#ch27-screen-verify-55-02-h)のとおり、`netdom query fsmo` の5つの役割はすべて `FDC01.contoso.net` へ集約され、`Get-ADDomainController` の一覧も稼働中の `FDC01`（5つの役割）と `FDC02` の2台だけになっています。
 
@@ -1820,7 +1820,7 @@ net share
 
 [画面27-20i](#ch27-screen-verify-55-02-i)の `repadmin /replsummary` では、送信元と受信先のどちらも `FDC01` と `FDC02` だけになり、失敗は0件で、画面27-20b にあった `FDC05` についてのエラーの表示も消えています。あわせて `net share` には、`NETLOGON`（`C:\WINDOWS\SYSVOL\sysvol\contoso.net\SCRIPTS`）と `SYSVOL`（`C:\WINDOWS\SYSVOL\sysvol`）の共有が公開されており、この DC が SYSVOL を提供できる状態にあります。整理後に残る DC が1台だけの場合も、手順は同じです。`krbtgt` のリセットや新しいレプリカの追加へ進む前に、停止した DC のメタデータとレコードをすべて削除しておく必要があります。復元直後（整理前）とメタデータ・DNS 整理後の違いは次の表のとおりです。
 
-| 確認項目 | 復元直後（旧 DC 残存・整理前） | 役割強制移行・メタデータ／DNS 整理後 |
+| 確認項目 | 復元直後（旧 DC 残存・整理前） | 役割強制転送・メタデータ／DNS 整理後 |
 | --- | --- | --- |
 | `netdom query fsmo` | 失われた旧 DC（`FDC05`）が RID／インフラストラクチャ マスターを持ったまま | 稼働中の `FDC01` に全5役割が集約（画面27-20h） |
 | `repadmin /replsummary` | `FDC05` 宛ての複製エラーが残る（画面27-20b） | 失敗 **0件**・旧 DC の行が消滅（画面27-20i） |
@@ -1989,7 +1989,7 @@ AD DS の回復は、障害の範囲に応じて、Recycle Bin、System State �
 | System State バックアップはどのように取得され、どの状態で復元するか | `NTDS` や DFSR などの VSS ライターで整合した状態を取得し、別ハードウェアへの復元には `-allCritical` のフルサーバーバックアップを用意します。既存 OS 上の復元は AD DS を停止した DSRM で行います | [2.5 System State とフルサーバーバックアップ](#ch27-system-state-backup) |
 | Non-Authoritative Restore と Authoritative Restore は、複製の向きと用途がどう違うか | Non-Authoritative Restore は他 DC の変更を取り込んで1台の DC 故障から追いつく方式です。Authoritative Restore は DSRM で対象オブジェクトの属性バージョンを、バックアップ取得からの経過日数1日につき既定で `100,000` 引き上げ、他 DC の削除・変更を上書きしたうえで LDIF でバックリンクを戻します | [2.6 Non-Authoritative Restore と Authoritative Restore](#ch27-restore-authority) |
 | フォレスト全体や SYSVOL が破損したとき、どう回復するか | 危険な旧 DC を遮断した隔離ネットワークで安全なバックアップからルートドメイン順に再構築し、RID プールの無効化と引き上げを行います。SYSVOL は別系統として1台の DC を基準に DFSR の権限のある同期を行い、他 DC は権限のない同期で取り込みます | [2.7 フォレストの回復](#ch27-forest-recovery)、[2.8 SYSVOL の DFSR の回復](#ch27-dfsr-recovery) |
-| フォレスト回復で、なぜ各ドメイン1台だけを復元し、その後に何を整えるか | 各ドメインで復元する書き込み可能な DC は1台だけです。復元した1台に操作マスターの全役割を強制移行し、ほかの DC のメタデータとサーバー オブジェクト、NS・SRV レコードを削除し、`rIDAvailablePool` を引き上げて RID プールを無効化し、SYSVOL の公開を確かめます。残りの DC は、新しくインストールした OS で昇格させて再展開します。 | [2.7.3 復元する DC の選び方と Non-Authoritative Restore](#ch27-forest-recovery-first-dc)、[2.7.4 役割の強制移行、メタデータの削除、RID の引き上げ](#ch27-forest-recovery-seize-cleanup)、[2.7.5 残りの DC の再展開と事後処理](#ch27-forest-recovery-redeploy)、[4.12 フォレスト回復の確認：最初の DC の復元後に役割と複製の状態を確認する](#ch27-observe-first-dc-restore) |
+| フォレスト回復で、なぜ各ドメイン1台だけを復元し、その後に何を整えるか | 各ドメインで復元する書き込み可能な DC は1台だけです。復元した1台に操作マスターの全役割を強制転送し、ほかの DC のメタデータとサーバー オブジェクト、NS・SRV レコードを削除し、`rIDAvailablePool` を引き上げて RID プールを無効化し、SYSVOL の公開を確かめます。残りの DC は、新しくインストールした OS で昇格させて再展開します。 | [2.7.3 復元する DC の選び方と Non-Authoritative Restore](#ch27-forest-recovery-first-dc)、[2.7.4 役割の強制転送、メタデータの削除、RID の引き上げ](#ch27-forest-recovery-seize-cleanup)、[2.7.5 残りの DC の再展開と事後処理](#ch27-forest-recovery-redeploy)、[4.12 フォレスト回復の確認：最初の DC の復元後に役割と複製の状態を確認する](#ch27-observe-first-dc-restore) |
 | tombstone・削除済みオブジェクトの有効期間とバックアップの有効期間はどう関係するか | オブジェクトがデータベースに残る期間は `msDS-DeletedObjectLifetime` と `tombstoneLifetime` の合計ですが、残留オブジェクトを起こさず復元に使えるバックアップの期限は両者の短いほうです | [3.1 tombstone と削除済みオブジェクトの有効期間](#ch27-deletion-retention) |
 | 削除済みオブジェクトの復元（undelete）に削除権限は必要か | 不要です。NC ルートの `Reanimate-Tombstones` 制御アクセス権、対象の名前変更権限、復元先親コンテナーの `CREATE_CHILD` があれば同一 NC 内へ復元できます | [4.7.1 復元に必要な権限と同じ NC という制約](#ch27-object-restore-checks-d8702cb) |
 
@@ -2039,7 +2039,7 @@ AD DS の回復は、障害の範囲に応じて、Recycle Bin、System State �
 - [26] <a id="ch27-ref-26" name="ch27-ref-26"></a>[MS-ADTS] 3.1.1.3.3.28 enableOptionalFeature（Manage-Optional-Features 制御アクセス権とドメイン名前付けマスター要件）。https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/3177e885-8912-471b-8fa5-761cabd6b3ff
 - [27] <a id="ch27-ref-27" name="ch27-ref-27"></a>authoritative restore（ntdsutil サブコマンド仕様。既定値 100,000 にバックアップからの経過日数を掛けた分のバージョン引き上げと記載。[12] は既定値 100000 のみ記載）。https://learn.microsoft.com/en-us/previous-versions/windows/it-pro/windows-server-2012-r2-and-2012/cc732211(v=ws.11)
 - [28] <a id="ch27-ref-28" name="ch27-ref-28"></a>[MS-ADTS] 3.1.1.3.3.47 fixupObjectState（Windows Server 2025 での sAMAccountType・objectCategory 欠損修復）。https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-adts/37294765-9e7d-41a1-aded-2d6f744eee8c
-- [29] <a id="ch27-ref-29" name="ch27-ref-29"></a>Active Directory Forest Recovery Guide（隔離、DC の選び方、役割の強制移行、メタデータの削除、RID プール、DC の再展開）。https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide
+- [29] <a id="ch27-ref-29" name="ch27-ref-29"></a>Active Directory Forest Recovery Guide（隔離、DC の選び方、役割の強制転送、メタデータの削除、RID プール、DC の再展開）。https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-guide
 - [30] <a id="ch27-ref-30" name="ch27-ref-30"></a>Privileged access devices（クリーン ソース原則）。https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-devices
 - [31] <a id="ch27-ref-31" name="ch27-ref-31"></a>Success criteria for privileged access strategy（クリーン ソース原則、セキュリティと生産性の両立）。https://learn.microsoft.com/en-us/security/privileged-access-workstations/privileged-access-success-criteria
 - [32] <a id="ch27-ref-32" name="ch27-ref-32"></a>AD Forest Recovery - Perform initial recovery（最初の DC の復元、SYSVOL、RID プールの無効化と隔離内での確認）。https://learn.microsoft.com/en-us/windows-server/identity/ad-ds/manage/forest-recovery-guide/ad-forest-recovery-perform-initial-recovery
