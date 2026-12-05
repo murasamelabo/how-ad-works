@@ -391,7 +391,7 @@
 | [図12-27](../articles/12-replication-topology.md#figure-12-replication-topology-31) | 複製に出てくる時間の値と、その違い | [PNG](../images/12-replication-topology-31.png) |
 | [図12-28](../articles/12-replication-topology.md#figure-12-replication-topology-32) | KCC の1回の実行の6つの処理 | [PNG](../images/12-replication-topology-32.png) |
 | [図12-29](../articles/12-replication-topology.md#figure-12-replication-topology-48) | KCC が接続を削除する条件 | [PNG](../images/12-replication-topology-48.png) |
-| [図12-30](../articles/12-replication-topology.md#figure-12-replication-topology-12) | 1つの受信接続を NC ごとの相手関係に対応付ける | [PNG](../images/12-replication-topology-12.png) |
+| [図12-30](../articles/12-replication-topology.md#figure-12-replication-topology-12) | 1つの受信接続を NC ごとの複製パートナーに対応付ける | [PNG](../images/12-replication-topology-12.png) |
 | [図12-31](../articles/12-replication-topology.md#figure-12-replication-topology-02) | 受信接続の方向と RODC | [PNG](../images/12-replication-topology-02.png) |
 | [図12-32](../articles/12-replication-topology.md#figure-12-replication-topology-13) | 同じサイトに重なる複数の NC のリング | [PNG](../images/12-replication-topology-13.png) |
 | [図12-33](../articles/12-replication-topology.md#figure-12-replication-topology-46) | 故障した DC をはさんだリング | [PNG](../images/12-replication-topology-46.png) |

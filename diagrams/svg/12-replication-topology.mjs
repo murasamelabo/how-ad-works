@@ -39,7 +39,7 @@ export const figures = [
     blocks: [{ type: 'topology', gap: 120, groups: [
       { id: 'in', title: 'DC1台の中：読む情報', icon: S, nodes: [n('cfg', '構成 NC', 'サイト・リンク\nNC の配置'), n('fail', '失敗の記録', 'DC ごとの状態')] },
       { id: 'mid', title: 'DC1台の中：計算', icon: S, nodes: [n('kcc', 'KCC', '構成 NC を読む\n失敗の記録を\n反映する\n経路を計算する\n接続を作る・消す')] },
-      { id: 'out', title: 'DC1台の中：書く情報', icon: S, nodes: [n('conn', '接続オブジェクト', '受信側に置く設定'), n('rel', 'NC ごとの相手関係', 'repsFrom / repsTo'), n('drs', '複製サブシステム', '対象 NC の変更を\n取得する')] }
+      { id: 'out', title: 'DC1台の中：書く情報', icon: S, nodes: [n('conn', '接続オブジェクト', '受信側に置く設定'), n('rel', 'NC ごとの複製パートナー', 'repsFrom / repsTo'), n('drs', '複製サブシステム', '対象 NC の変更を\n取得する')] }
     ], links: [{ from: 'cfg', to: 'kcc', label: '読む' }, { from: 'fail', to: 'kcc', label: '更新', bi: true }, { from: 'kcc', to: 'conn', label: '書く' }, { from: 'conn', to: 'rel', label: 'NC ごとに対応付け' }, { from: 'drs', to: 'rel', label: '参照', dash: true }] }],
     footer: '構成と実通信は別。KCC は経路を決める。転送は複製の処理が行う。\n図の全体が、ドメインコントローラー（DC）1台の中の構成である。', footerStrong: true },
 
@@ -225,7 +225,7 @@ export const figures = [
       { id: '12-replication-topology-32', title: 'KCC の1回の実行の6つの処理', message: 'KCC の1回の実行は、MS-ADTS が定める6つの処理を番号の順に進める',
         blocks: [{ type: 'steps', steps: [
           { title: '１．失敗記録の更新', detail: '失敗変数を最新にする\n2.5.5節' }, { title: '２．サイト内の接続', detail: 'リングと短絡を作る\n2.6節' }, { title: '３．サイト間の接続', detail: 'ISTG の DC と RODC だけ\n3.1節・2.7節' },
-          { title: '４．不要な接続の削除', detail: '条件を満たす接続だけ\n2.5.6節' }, { title: '５．相手関係への翻訳', detail: '接続を NC ごとの\n関係に合わせる\n2.5.7節' }, { title: '６．失敗記録の削除', detail: '使われなくなった\n記録を消す' }] }],
+          { title: '４．不要な接続の削除', detail: '条件を満たす接続だけ\n2.5.6節' }, { title: '５．複製パートナーへの翻訳', detail: '接続を NC ごとの\n関係に合わせる\n2.5.7節' }, { title: '６．失敗記録の削除', detail: '使われなくなった\n記録を消す' }] }],
         footer: 'KCC の1回の実行（この順に処理する）。サイト間の接続を作る処理は、ISTG の DC と自分のための RODC だけが進める。' },
 
       { id: '12-replication-topology-48', title: 'KCC が接続を削除する条件', message: 'どれかの条件を欠けば、その接続は残る',
@@ -235,11 +235,11 @@ export const figures = [
         ], links: [{ from: 'i0', to: 'i1', label: 'かつ' }, { from: 'i1', to: 'i2', label: 'かつ' }, { from: 'i2', to: 'i3', label: 'かつ' }, { from: 'i3', to: 'idel' }, { from: 'o0', to: 'o1', label: 'かつ' }, { from: 'o1', to: 'odel' }] }],
         footer: '計算が成立しなかったとき：正常だった既存の経路まで消すことはない。', footerStrong: true },
 
-  { id: '12-replication-topology-12', title: '1つの受信接続を NC ごとの相手関係に対応付ける', message: '同じ二台の DC でも、1つの接続を使う NC ごとに進捗と結果を記録する',
+  { id: '12-replication-topology-12', title: '1つの受信接続を NC ごとの複製パートナーに対応付ける', message: '同じ二台の DC でも、1つの接続を使う NC ごとに進捗と結果を記録する',
     blocks: [{ type: 'topology', gap: 110, groups: [
       { id: 'cg', title: '受信接続', icon: 'cable', nodes: [n('conn', 'DC-B の受信接続', 'fromServer：DC-A')] },
-      { id: 'hg', title: '対応付け', icon: 'git-merge', nodes: [n('hub', 'DC-B で対応付け', '両端の DC が保有する\nNC を確認して\nNC ごとに相手関係を\n作る')] },
-      { id: 'local', title: 'DC-B が持つ NC ごとの相手関係', icon: S, nodes: [n('nc0', '構成 NC', 'DC-A との進捗と結果'), n('nc1', 'ドメイン NC', 'DC-A との進捗と結果'), n('nc2', 'DNS アプリケーション NC', 'DC-A との進捗と結果')] }
+      { id: 'hg', title: '対応付け', icon: 'git-merge', nodes: [n('hub', 'DC-B で対応付け', '両端の DC が保有する\nNC を確認して\nNC ごとに複製パートナーを\n作る')] },
+      { id: 'local', title: 'DC-B が持つ NC ごとの複製パートナー', icon: S, nodes: [n('nc0', '構成 NC', 'DC-A との進捗と結果'), n('nc1', 'ドメイン NC', 'DC-A との進捗と結果'), n('nc2', 'DNS アプリケーション NC', 'DC-A との進捗と結果')] }
     ], links: [{ from: 'conn', to: 'hub', label: '入力', dash: true }, { from: 'hub', to: 'nc0' }, { from: 'hub', to: 'nc1' }, { from: 'hub', to: 'nc2' }] }],
     footer: '説明用の構成例：両方の DC が3つの NC を持つ場合。' },
 
@@ -310,7 +310,7 @@ export const figures = [
 
   { id: '12-replication-topology-39', title: '新しい支店を加えたときの流れ', message: '構成の作成から通常の差分の交換まで、7つの段階が順に進む',
     blocks: [{ type: 'steps', steps: [
-      { title: '１．構成の作成', detail: 'サイト、サーバー\nサイトリンクなど' }, { title: '２．構成 NC の複製', detail: '各 DC へ届く\n（通常の複製）' }, { title: '３．ISTG の計算', detail: '辺とブリッジヘッドを\n選んで接続を作る' }, { title: '４．接続の翻訳', detail: '両端の DC で\nNC ごとの相手関係へ' },
+      { title: '１．構成の作成', detail: 'サイト、サーバー\nサイトリンクなど' }, { title: '２．構成 NC の複製', detail: '各 DC へ届く\n（通常の複製）' }, { title: '３．ISTG の計算', detail: '辺とブリッジヘッドを\n選んで接続を作る' }, { title: '４．接続の翻訳', detail: '両端の DC で\nNC ごとの複製パートナーへ' },
       { title: '５．窓が開く', detail: '接続の機会が来る\n（スケジュール）' }, { title: '６．初期の取得', detail: 'NC の全体を取り込む\n（初期同期）' }, { title: '７．通常の差分', detail: '小さな変更だけを\n交換する' }] }],
     footer: '見積もりは分ける：KCC の実行時間と初期の取得の時間は別。KCC の実行が終わっても、初期の取得は続く。' },
 
