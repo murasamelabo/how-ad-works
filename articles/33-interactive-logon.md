@@ -226,7 +226,7 @@ LogonUI は利用可能なプロバイダーが提示する資格情報タイル
 
 LSA は Local Security Authority、Windows のローカル セキュリティ機関です。[LSASS](../GLOSSARY.md#term-lsass) はその主要なユーザーモードプロセスであり、一般に `lsass.exe` として動作します。LSA は認証パッケージを通じて資格情報を検証し、ログオン セッション、認証に使う資格情報、ユーザー権利に関する情報を管理します。成功時には、端末でプロセスを開始できるアクセストークンがログオン処理へ返されます[[2]](#ch33-ref-2)[[3]](#ch33-ref-3)。LSA は、ローカルのセキュリティ ポリシーの保持と、名前と SID の相互の変換も受け持ちます。ポリシーやキャッシュ ログオンの情報、SAM の写しは、レジストリの `HKEY_LOCAL_MACHINE\SECURITY` に置かれます[[2]](#ch33-ref-2)。
 
-Winlogon は、利用者が安全なデスクトップで入力した資格情報を `secur32.dll` を通じて LSA に渡します。LSA の側では、LSA Server サービス（`lsasrv.dll`）がセキュリティ パッケージを管理し、その中の Negotiate が Kerberos と NTLM のどちらを使うかを選びます[[2]](#ch33-ref-2)。Windows はユーザーの認証に `LsaLogonUser` API を使い、この API が認証パッケージを呼び出します[[16]](#ch33-ref-16)。`LsaLogonUser` は、認証に成功すると新しいログオン セッションを作ってトークンを返し、ログオンの種類が対話型かバッチなら一次トークンを、ネットワークなら偽装トークンを作ります[[45]](#ch33-ref-45)（一次トークンと偽装トークンは[第37章 2.2節](37-access-tokens.md#ch37-token-kinds)）。
+Winlogon は、利用者が安全なデスクトップで入力した資格情報を `secur32.dll` を通じて LSA に渡します。LSA の側では、LSA Server サービス（`lsasrv.dll`）がセキュリティ パッケージを管理し、その中の Negotiate が Kerberos と NTLM のどちらを使うかを選びます[[2]](#ch33-ref-2)。Windows はユーザーの認証に `LsaLogonUser` API を使い、この API が認証パッケージを呼び出します[[16]](#ch33-ref-16)。`LsaLogonUser` は、認証に成功すると新しいログオン セッションを作ってトークンを返し、ログオンの種類が対話型かバッチならプライマリ トークンを、ネットワークなら偽装トークンを作ります[[45]](#ch33-ref-45)（プライマリ トークンと偽装トークンは[第37章 2.2節](37-access-tokens.md#ch37-token-kinds)）。
 
 再起動の後も使う必要がある資格情報は、LSA シークレットとして暗号化してディスクに保存されます。LSA シークレットを読めるのは SYSTEM のプロセスだけです。コンピューターの AD アカウントのパスワード（[第25章 2.5節](25-domain-join-secure-channel.md#ch25-password-rotation)の `$MACHINE.ACC`）、サービスとスケジュールされたタスクに設定したアカウントのパスワード、IIS のアプリケーション プールのパスワードなどがこれに当たります[[2]](#ch33-ref-2)。
 

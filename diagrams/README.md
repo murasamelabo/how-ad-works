@@ -1090,7 +1090,7 @@
 |---|---|---|
 | [図37-1](../articles/37-access-tokens.md#figure-37-access-tokens-08) | アクセスの判定に使う入力と順序 | [PNG](../images/37-access-tokens-08.png) |
 | [図37-2](../articles/37-access-tokens.md#figure-37-access-tokens-10) | 4つの「トークン」の違い | [PNG](../images/37-access-tokens-10.png) |
-| [図37-3](../articles/37-access-tokens.md#figure-37-access-tokens-01) | プロセスの一次トークンとスレッドの偽装トークン | [PNG](../images/37-access-tokens-01.png) |
+| [図37-3](../articles/37-access-tokens.md#figure-37-access-tokens-01) | プロセスのプライマリ トークンとスレッドの偽装トークン | [PNG](../images/37-access-tokens-01.png) |
 | [図37-4](../articles/37-access-tokens.md#figure-37-access-tokens-04) | リソース側のコンピューターがトークンを作る | [PNG](../images/37-access-tokens-04.png) |
 | [図37-5](../articles/37-access-tokens.md#figure-37-access-tokens-07) | SID、ログオン ID、Token ID、セッション番号 | [PNG](../images/37-access-tokens-07.png) |
 | [図37-6](../articles/37-access-tokens.md#figure-37-access-tokens-03) | グループの所属、チケット、トークンが変わる時点 | [PNG](../images/37-access-tokens-03.png) |

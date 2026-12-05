@@ -7,7 +7,7 @@ export const figures = [
         { id: 'sd', title: '対象のセキュリティ記述子', detail: '整合性ラベルと DACL を持つ', icon: 'file-lock' },
         { id: 'mk', title: '要求したアクセス マスク', detail: 'どの権限で開くか', icon: 'list-checks' }] },
       { id: 'gs', title: '判定の順序', icon: 'list-ordered', nodes: [
-        { id: 's1', title: '1 トークンの選択', detail: '十分なレベルで偽装していれば\n偽装トークン、そうでなければ\nプロセスの一次トークン', icon: 'id-card' },
+        { id: 's1', title: '1 トークンの選択', detail: '十分なレベルで偽装していれば\n偽装トークン、そうでなければ\nプロセスのプライマリ トークン', icon: 'id-card' },
         { id: 's2', title: '2 整合性の検査', detail: 'トークンの整合性レベルと\n対象のラベルを比べる\nDACL の評価より前に行う', icon: 'gauge' },
         { id: 's3', title: '3 DACL の評価', detail: '許可・拒否 ACE を\nSID と属性で照合する\ndeny-only の SID は\n拒否の評価にだけ使い\n無効な SID は使わない', icon: 'scale' },
         { id: 's4', title: '4 ハンドルの作成', detail: '許可なら要求した権限をもつ\nハンドルが作られる', icon: 'key-round' }] },
@@ -26,13 +26,13 @@ export const figures = [
         { id: 'oauth', title: 'OAuth アクセストークン、JWT', detail: 'HTTP の Bearer ヘッダーへ載せる\nアプリ独自の認可と Windows の\nリソースアクセスを結び付ける設計が必要', icon: 'globe' }] }
     ], links: [{ from: 'ker', to: 'win', label: '検証して作る' }, { from: 'oauth', to: 'win', label: '別に結び付ける設計が必要', dash: true }] }] },
 
-  { id: '37-access-tokens-01', title: 'プロセスの一次トークンとスレッドの偽装トークン', message: 'スレッドは偽装トークンがあればそれを、なければ一次トークンを実効トークンにする',
+  { id: '37-access-tokens-01', title: 'プロセスのプライマリ トークンとスレッドの偽装トークン', message: 'スレッドは偽装トークンがあればそれを、なければプライマリ トークンを実効トークンにする',
     blocks: [{ type: 'topology', gap: 110, groups: [
       { id: 'gc', title: 'クライアント', icon: 'user', nodes: [
         { id: 'cl', title: 'クライアント', detail: '認証済みの利用者', icon: 'user' }] },
       { id: 'svc', title: 'サービスのプロセス', icon: 'cog', nodes: [
-        { id: 'pri', title: '一次トークン', detail: 'サービスの SID と特権\nプロセスが常に持つ', icon: 'id-card' },
-        { id: 'th', title: '処理スレッド', detail: '実効トークン：偽装トークンがあれば\nそれを、なければ一次トークンを使う\n偽装を終えると一次トークンに戻る', icon: 'waypoints' },
+        { id: 'pri', title: 'プライマリ トークン', detail: 'サービスの SID と特権\nプロセスが常に持つ', icon: 'id-card' },
+        { id: 'th', title: '処理スレッド', detail: '実効トークン：偽装トークンがあれば\nそれを、なければプライマリ トークンを使う\n偽装を終えるとプライマリ トークンに戻る', icon: 'waypoints' },
         { id: 'imp', title: '偽装トークン', detail: 'クライアントの SID と特権\nレベルで用途が変わる', icon: 'id-card' }] },
       { id: 'gr', title: '対象のリソース', icon: 'file-lock', nodes: [
         { id: 'res', title: '対象のリソース', detail: 'ACL で判定', icon: 'file-lock' }] }
@@ -49,7 +49,7 @@ export const figures = [
         { id: 'ta', title: 'A でのトークン', detail: 'ユーザーとグループの SID\n+ ローカル Administrators\n+ A の特権', icon: 'id-card' },
         { id: 'tb', title: 'B でのトークン', detail: 'ユーザーとグループの SID\n+ ローカル Users\n+ B の特権', icon: 'id-card' }] }
     ], links: [{ from: 'auth', to: 'la' }, { from: 'auth', to: 'lb' }, { from: 'la', to: 'ta', label: '組み立て' }, { from: 'lb', to: 'tb', label: '組み立て' }] }],
-    footer: 'クライアントの一次トークンは届かない：リソース側は、認証で得た情報から自分の環境で使うトークンを作る\nトークンは各コンピューターで作る：クライアント側の whoami の出力が、リソース側の評価と同じとは限らない' },
+    footer: 'クライアントのプライマリ トークンは届かない：リソース側は、認証で得た情報から自分の環境で使うトークンを作る\nトークンは各コンピューターで作る：クライアント側の whoami の出力が、リソース側の評価と同じとは限らない' },
 
   { id: '37-access-tokens-07', title: 'SID、ログオン ID、Token ID、セッション番号', message: '2つのトークンは SID とセッション番号が同じで、ログオン ID と Token ID が違う',
     blocks: [{ type: 'topology', gap: 140, groups: [

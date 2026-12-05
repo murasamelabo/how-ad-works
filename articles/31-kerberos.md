@@ -437,7 +437,7 @@ Windows のドメイン ログオンは、Kerberos で得た主体と認可情�
 | オンライン（DC に届く） | `2`（Interactive） | TGT とサービスチケットがある | 成功する |
 | キャッシュ ログオン（DC に届かない） | `11`（CachedInteractive） | `Cached Tickets: (0)`（TGT がない） | 失敗する（`PathNotFound`） |
 
-通常のユーザー プロセスは、ログオンで作られた一次トークンでリソースにアクセスします。一方、サービスが利用者の代理で処理するときは、利用者を偽装した偽装トークンでアクセスします。同じ利用者の操作でも、どちらのトークンを使ったかで、偽装のレベルや委任の有無による制約が変わります（[第33章 2.3節](33-interactive-logon.md#ch33-sessions-and-tokens)、[第37章 2.2節](37-access-tokens.md#ch37-token-kinds)）。
+通常のユーザー プロセスは、ログオンで作られたプライマリ トークンでリソースにアクセスします。一方、サービスが利用者の代理で処理するときは、利用者を偽装した偽装トークンでアクセスします。同じ利用者の操作でも、どちらのトークンを使ったかで、偽装のレベルや委任の有無による制約が変わります（[第33章 2.3節](33-interactive-logon.md#ch33-sessions-and-tokens)、[第37章 2.2節](37-access-tokens.md#ch37-token-kinds)）。
 
 実機で確かめる：[第33章 4.2.1節](33-interactive-logon.md#ch33-screen-verify-28-04-a-section)
 
