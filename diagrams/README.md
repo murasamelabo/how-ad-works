@@ -776,7 +776,7 @@
 | [図25-4](../articles/25-domain-join-secure-channel.md#figure-25-domain-join-secure-channel-05) | 参加権限の既定設定と推奨構成の防御境界 | [PNG](../images/25-domain-join-secure-channel-05.png) |
 | [図25-5](../articles/25-domain-join-secure-channel.md#figure-25-domain-join-secure-channel-06) | オフラインドメイン参加（ODJ）の二段階フロー | [PNG](../images/25-domain-join-secure-channel-06.png) |
 | [図25-6](../articles/25-domain-join-secure-channel.md#figure-25-domain-join-secure-channel-07) | Netlogon セキュアチャネルの確立と RPC シール強制 | [PNG](../images/25-domain-join-secure-channel-07.png) |
-| [図25-7](../articles/25-domain-join-secure-channel.md#figure-25-domain-join-secure-channel-08) | 30日周期の機械パスワード自動更新と復旧コマンド | [PNG](../images/25-domain-join-secure-channel-08.png) |
+| [図25-7](../articles/25-domain-join-secure-channel.md#figure-25-domain-join-secure-channel-08) | 30日周期のコンピューター アカウントのパスワードの自動更新と復旧コマンド | [PNG](../images/25-domain-join-secure-channel-08.png) |
 | [図25-8](../articles/25-domain-join-secure-channel.md#figure-25-domain-join-secure-channel-03) | スナップショット復元やクローンで信頼関係が破綻する仕組み | [PNG](../images/25-domain-join-secure-channel-03.png) |
 | [図25-9](../articles/25-domain-join-secure-channel.md#figure-25-domain-join-secure-channel-09) | MS-NRPC の認証子・ネゴシエーションと RPC 保護層 | [PNG](../images/25-domain-join-secure-channel-09.png) |
 | [図25-10](../articles/25-domain-join-secure-channel.md#figure-25-domain-join-secure-channel-10) | Windows Server 2025のパスワード保護と NetSetup.LOG エラー | [PNG](../images/25-domain-join-secure-channel-10.png) |

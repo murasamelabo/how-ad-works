@@ -2360,7 +2360,7 @@ DC になるとは、そのサーバーがフォレストのディレクトリ�
 
 関係する章は次のとおりです。スキーマとそのバージョンは[第2章](02-schema.md#ch02-overview)、昇格の前提になる DNS の登録と DC の探索は[第5章](05-dns-ad.md#ch05-overview)、SYSVOL の複製と FRS からの移行は[第13章](13-sysvol-dfsr.md#ch13-overview)、操作マスターの転送と強制転送は[第14章](14-operations-masters.md#ch14-overview)で解説しています。DC の世代と機能レベルの関係は[第23章](23-functional-levels.md#ch23-overview)、子ドメインや別ツリーで作られるフォレスト内の信頼は[第29章](29-trusts.md#ch29-overview)、仮想 DC の復元保護とクローン作成は[第26章](26-virtualized-domain-controllers.md#ch26-overview)、症状別の切り分けは[第70章](70-troubleshooting-diagnostics.md#ch70-overview)を参照してください。
 
-[第25章](25-domain-join-secure-channel.md#ch25-overview)では、稼働した DC へメンバーサーバーやクライアント端末を参加させ、機械パスワードの自動更新と Netlogon セキュアチャネルを維持する仕組みを説明します。
+[第25章](25-domain-join-secure-channel.md#ch25-overview)では、稼働した DC へメンバーサーバーやクライアント端末を参加させ、コンピューター アカウントのパスワードの自動更新と Netlogon セキュアチャネルを維持する仕組みを説明します。
 
 <a id="ch24-references" name="ch24-references"></a>
 

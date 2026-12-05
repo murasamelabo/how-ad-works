@@ -1,24 +1,24 @@
 // 第25章 ドメイン参加とセキュア チャネルの図（svgfig の型による定義）。中身は diagrams/src/25-domain-join-secure-channel.mjs と同じ。
 const S = 'server';
 export const figures = [
-  { id: '25-domain-join-secure-channel-02', title: 'ドメイン参加後に自動継続する3つのライフサイクル', message: '参加後の端末は、DC の探索、セキュア チャネルの確立、機械パスワードの自動更新を続ける',
+  { id: '25-domain-join-secure-channel-02', title: 'ドメイン参加後に自動継続する3つのライフサイクル', message: '参加後の端末は、DC の探索、セキュア チャネルの確立、コンピューター アカウントのパスワードの自動更新を続ける',
     blocks: [{ type: 'chains', rowHeight: 170, rows: [
       { items: [
         { title: 'DC ロケーター探索', detail: 'DNS SRV レコードと LDAP Ping で\n最寄りの DC を選ぶ\n（nltest /dsgetdc）', icon: 'search' },
         { title: 'セキュア チャネル', detail: 'MS-NRPC で相互認証し\nRPC シールの通信路を維持する\n（nltest /sc_query）', icon: 'lock-keyhole' },
-        { title: '機械パスワード更新', detail: '既定 30日ごとに Netlogon が\n新しい鍵を作り\nAD と LSA を更新する', icon: 'key-round' }], links: ['DC 決定', '30日周期'] }
+        { title: 'コンピューター アカウントのパスワードの更新', detail: '既定 30日ごとに Netlogon が\n新しい鍵を作り\nAD と LSA を更新する', icon: 'key-round' }], links: ['DC 決定', '30日周期'] }
     ] }] },
 
-  { id: '25-domain-join-secure-channel-01', title: 'ドメイン参加で AD 側とローカル端末側に作られる状態', message: '参加すると、AD 側とローカル端末側に作られ、機械パスワードは両側が共有する',
+  { id: '25-domain-join-secure-channel-01', title: 'ドメイン参加で AD 側とローカル端末側に作られる状態', message: '参加すると、AD 側とローカル端末側に作られ、コンピューター アカウントのパスワードは両側が共有する',
     blocks: [{ type: 'topology', gap: 200, groups: [
       { id: 'gad', title: 'Active Directory 側（DC）に作られる状態', icon: S, nodes: [
         { id: 'a1', title: 'computer オブジェクトを作る', detail: 'userAccountControl = 0x1000\n（WORKSTATION_TRUST_ACCOUNT）', icon: 'monitor' },
         { id: 'a2', title: 'SPN と暗号型を登録する', detail: 'HOST/・RestrictedKrbHost/\nmsDS-SupportedEncryptionTypes', icon: 'tag' },
-        { id: 'a3', title: '機械パスワードを保存する', detail: 'unicodePwd と pwdLastSet\n現在・前回の 2世代を保持', icon: 'key-round' }] },
+        { id: 'a3', title: 'コンピューター アカウントのパスワードを保存する', detail: 'unicodePwd と pwdLastSet\n現在・前回の 2世代を保持', icon: 'key-round' }] },
       { id: 'gloc', title: 'ローカル端末側（参加先 OS）に作られる状態', icon: 'monitor', nodes: [
         { id: 'l1', title: 'ローカル SAM グループを更新する', detail: 'Administrators ← Domain Admins\nUsers ← Domain Users', icon: 'users' },
         { id: 'l2', title: 'DNS サフィックスと時刻階層', detail: 'プライマリ DNS サフィックスを設定\nW32Time を NT5DS へ切り替える', icon: 'clock' },
-        { id: 'l3', title: 'LSA シークレット $MACHINE.ACC', detail: 'ドメイン SID と機械パスワード\n現在・前回の 2世代を保持', icon: 'lock-keyhole' }] }
+        { id: 'l3', title: 'LSA シークレット $MACHINE.ACC', detail: 'ドメイン SID とコンピューター アカウントのパスワード\n現在・前回の 2世代を保持', icon: 'lock-keyhole' }] }
     ], links: [{ from: 'a3', to: 'l3', label: '共有秘密', dash: true }] }] },
 
   { id: '25-domain-join-secure-channel-04', title: 'オンラインドメイン参加の5段階の処理フロー', message: 'オンライン参加は 5段階で進み、各段階の結果は NetSetup.LOG に記録される',
@@ -47,9 +47,9 @@ export const figures = [
   { id: '25-domain-join-secure-channel-06', title: 'オフラインドメイン参加（ODJ）の二段階フロー', message: 'オンライン側で BLOB を作って搬送し、オフライン側で適用して、再起動後の初回接続でセキュア チャネルを確立する',
     blocks: [{ type: 'lanes', lanes: [{ id: 'on', title: 'オンライン環境（DC と通信可能）', icon: S }, { id: 'off', title: 'オフライン環境（展開対象の端末）', icon: 'monitor' }],
       steps: [
-        { id: 'd1', lane: 'on', row: 0, title: 'djoin /provision を実行', detail: 'AD に computer オブジェクトを作り\n初期機械パスワードを生成して\nODJ BLOB のファイルへ書き出す' },
+        { id: 'd1', lane: 'on', row: 0, title: 'djoin /provision を実行', detail: 'AD に computer オブジェクトを作り\n初期のコンピューター アカウントのパスワードを生成して\nODJ BLOB のファイルへ書き出す' },
         { id: 'c1', lane: 'off', row: 0, title: 'djoin /requestodj を実行', detail: 'BLOB をオフラインイメージ\nまたは /localos へ注入する' },
-        { id: 'd2', lane: 'on', row: 1, title: 'ODJ BLOB を機密として扱う', detail: '平文相当の初期機械パスワードを含む\n暗号化した経路で搬送し\n適用後はすぐ削除する', tone: 'warn' },
+        { id: 'd2', lane: 'on', row: 1, title: 'ODJ BLOB を機密として扱う', detail: '平文相当の初期のコンピューター アカウントのパスワードを含む\n暗号化した経路で搬送し\n適用後はすぐ削除する', tone: 'warn' },
         { id: 'c2', lane: 'off', row: 1, title: '再起動して初回接続', detail: 'ローカルの LSA へ参加状態を反映する\n接続後にセキュア チャネルを確立する', tone: 'ok' }],
       links: [{ from: 'd1', to: 'c1', label: 'BLOB 搬送', n: '1' }, { from: 'c1', to: 'c2', n: '2' }] }] },
 
@@ -64,14 +64,14 @@ export const figures = [
         { id: 'd3', lane: 'd', row: 2, title: 'Zerologon の保護を強制する', detail: 'RPC シールのない接続を拒否する\n拒否は System ログ 5827／5828', tone: 'ok' }],
       links: [{ from: 'c1', to: 'd1', label: 'NetrServerReqChallenge', n: '1' }, { from: 'c2', to: 'd2', label: 'NetrServerAuthenticate3', n: '2' }, { from: 'c3', to: 'd3', label: '保護済み MS-NRPC 通信', n: '3' }] }] },
 
-  { id: '25-domain-join-secure-channel-08', title: '30日周期の機械パスワード自動更新と復旧コマンド', message: 'Netlogon が既定 30日ごとに更新して 2世代を持ち、破綻したときは再参加せずコマンドで復旧する',
+  { id: '25-domain-join-secure-channel-08', title: '30日周期のコンピューター アカウントのパスワードの自動更新と復旧コマンド', message: 'Netlogon が既定 30日ごとに更新して 2世代を持ち、破綻したときは再参加せずコマンドで復旧する',
     blocks: [{ type: 'steps', numbered: true, steps: [
       { title: '経過日数を判定する', detail: '端末の Netlogon が\n経過日数と無効化の設定を確認する\n（MaximumPasswordAge = 30日）' },
       { title: '新しいパスワードを送る', detail: 'セキュア チャネル経由で\nNetrServerPasswordSet2 を\nDC へ送って更新する' },
       { title: '2世代を並行して持つ', detail: 'AD・LSA とも現在と前回を保持する\n複製の遅延中に別の DC で認証しても\n一時的な不一致を吸収する', tone: 'ok' }] },
       { type: 'grid', groups: [{ title: '破綻したときの復旧コマンド（再参加なしで修復する）', cols: 3, rowHeight: 140, items: [
-        { name: 'Test-ComputerSecureChannel\n-Repair', detail: '資格情報を指定して\nセキュア チャネルを検証し\n機械パスワードを再同期する', icon: 'wrench' },
-        { name: 'Reset-ComputerMachine\nPassword', detail: '資格情報を指定して\n機械パスワードを\n新しい値へ再設定する', icon: 'refresh-cw' },
+        { name: 'Test-ComputerSecureChannel\n-Repair', detail: '資格情報を指定して\nセキュア チャネルを検証し\nコンピューター アカウントのパスワードを再同期する', icon: 'wrench' },
+        { name: 'Reset-ComputerMachine\nPassword', detail: '資格情報を指定して\nコンピューター アカウントのパスワードを\n新しい値へ再設定する', icon: 'refresh-cw' },
         { name: 'netdom resetpwd', detail: '指定した DC と資格情報で\nローカルと AD の機械鍵を\n強制的に再設定する', icon: 'terminal' }] }] }] },
 
   { id: '25-domain-join-secure-channel-03', title: 'スナップショット復元やクローンで信頼関係が破綻する仕組み', relabel: { '認証失敗（3210・5722・5723）': '認証失敗（3210・5722）' }, message: '2回以上更新が進んだ後に古いスナップショットへ戻すと、世代が一致せず認証に失敗する',
