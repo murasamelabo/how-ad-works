@@ -96,11 +96,11 @@ const defs = [
       { title: 'ドメイン', icon: 'globe', items: [
         [{ title: 'Tier Model Administration', icon: 'folder-tree', items: [
           { title: 'Tier 0', icon: 'shield-check', items: [
-            [{ title: 'Tier 0 PAW Devices', detail: 'PAW の端末。リンクの順序は、公開実装がなければ 1 から 9。公開実装があれば 2 から 10', icon: 'monitor-check', items: [
-              { title: 'Account Restrictions', detail: '公開実装の GPO（ある場合）。先にリンク済みで、順序 1。以降の GPO は 1つずつ後ろにずれる', icon: 'file-lock', tone: 'warn' },
-              [{ title: 'T0-PAW-LAPS', detail: '順序 1（公開実装あり：2）\n段階2' }, { title: 'T0-PAW-BitLocker', detail: '順序 2（公開実装あり：3）\n段階2' }, { title: 'T0-PAW-Update', detail: '順序 3（公開実装あり：4）\n段階2' }],
-              [{ title: 'T0-PAW-LocalGroups', detail: '順序 4（公開実装あり：5）\n段階3' }, { title: 'T0-PAW-Logon', detail: '順序 5（公開実装あり：6）\n段階4' }, { title: 'T0-PAW-Network', detail: '順序 6（公開実装あり：7）\n段階5' }],
-              [{ title: 'T0-PAW-AppControl', detail: '順序 7（公開実装あり：8）\n段階6' }, { title: 'T0-PAW-Credentials', detail: '順序 8（公開実装あり：9）\n段階7' }, { title: 'T0-PAW-Baseline', detail: '順序 9（公開実装あり：10）\n段階8。最も低い優先度', tone: 'acc' }]] }],
+            [{ title: 'Tier 0 PAW Devices', detail: 'PAW の端末。リンクの順序は、公開リポジトリの GPO がなければ 1 から 9。あれば 2 から 10', icon: 'monitor-check', items: [
+              { title: 'Account Restrictions', detail: '公開リポジトリの GPO（ある場合）。先にリンク済みで、順序 1。以降の GPO は 1つずつ後ろにずれる', icon: 'file-lock', tone: 'warn' },
+              [{ title: 'T0-PAW-LAPS', detail: '順序 1（公開リポジトリあり：2）\n段階2' }, { title: 'T0-PAW-BitLocker', detail: '順序 2（公開リポジトリあり：3）\n段階2' }, { title: 'T0-PAW-Update', detail: '順序 3（公開リポジトリあり：4）\n段階2' }],
+              [{ title: 'T0-PAW-LocalGroups', detail: '順序 4（公開リポジトリあり：5）\n段階3' }, { title: 'T0-PAW-Logon', detail: '順序 5（公開リポジトリあり：6）\n段階4' }, { title: 'T0-PAW-Network', detail: '順序 6（公開リポジトリあり：7）\n段階5' }],
+              [{ title: 'T0-PAW-AppControl', detail: '順序 7（公開リポジトリあり：8）\n段階6' }, { title: 'T0-PAW-Credentials', detail: '順序 8（公開リポジトリあり：9）\n段階7' }, { title: 'T0-PAW-Baseline', detail: '順序 9（公開リポジトリあり：10）\n段階8。最も低い優先度', tone: 'acc' }]] }],
             [{ title: 'Tier 0 Accounts', icon: 'users' }, { title: 'Tier 0 Groups', icon: 'users' },
               { title: 'Tier 0 Servers', detail: '接続先用の GPO を DC の OU とともにリンクする', icon: 'server', items: [
                 { title: 'T0-Target-RestrictedAdmin', detail: '段階7', tone: 'acc' }] }]] }] }],
@@ -209,9 +209,9 @@ const defs = [
   { id: '65-paw-build-example-14', title: '段階8：ベースラインの優先順位と、保守経路の分離', message: 'ベースラインは最も低い優先度に置き、PAW の保守はローカルの管理者（WLapsAdmin）、AD の管理は管理用のアカウントで行う',
     blocks: [{ type: 'compare', panels: [
       { title: 'GPO のリンクの優先順位', sub: '数字が小さいほど優先度が高い', flow: [
-        { title: 'Account Restrictions（公開実装がある場合）', detail: '先にリンク済みで、リンクの順序 1\n段階の GPO は、1つずつ後ろにずれる', icon: 'file-lock', tone: 'warn', label: '続けてリンクする' },
-        { title: '段階2から段階7の GPO', detail: 'LAPS、BitLocker、ログオン、通信など\nリンクの順序 1 から 8（公開実装あり：2 から 9）', icon: 'file-lock', label: '値が勝つ' },
-        { title: 'T0-PAW-Baseline', detail: 'リンクの順序 9（公開実装あり：10）。最も低い優先度\nコンピューターの設定だけを取り込む', icon: 'file-check', tone: 'acc', label: '確かめる' },
+        { title: 'Account Restrictions（公開リポジトリを使った場合）', detail: '先にリンク済みで、リンクの順序 1\n段階の GPO は、1つずつ後ろにずれる', icon: 'file-lock', tone: 'warn', label: '続けてリンクする' },
+        { title: '段階2から段階7の GPO', detail: 'LAPS、BitLocker、ログオン、通信など\nリンクの順序 1 から 8（公開リポジトリあり：2 から 9）', icon: 'file-lock', label: '値が勝つ' },
+        { title: 'T0-PAW-Baseline', detail: 'リンクの順序 9（公開リポジトリあり：10）。最も低い優先度\nコンピューターの設定だけを取り込む', icon: 'file-check', tone: 'acc', label: '確かめる' },
         { title: 'gpresult で適用を確認', detail: '段階ごとの値が変わっていないこと', icon: 'search-check' }],
         result: { title: '重なる設定は段階の GPO が勝つ', detail: 'BitLocker と Credential Guard は\nベースラインから取り込まない' } },
       { title: '更新と保守の経路', sub: 'PAW と同じ層の仕組みで続ける', flow: [
@@ -308,7 +308,7 @@ const defs = [
       rows: [
         { title: '対象 OU と\n配置する機器', cells: [
           { title: 'オンプレミス管理用の物理 PAW', detail: 'OU=Tier 0 PAW Devices に配置し、\n認証ポリシーの許可範囲（PAW Devices）へ入れる' },
-          { title: 'Azure Bastion 経由の Tier 0 管理用サーバー', detail: 'OU=Tier 0 Servers（公開実装では OU=Tier 0 Member Servers）に\n配置し、認証ポリシーの許可範囲へ入れる' }] },
+          { title: 'Azure Bastion 経由の Tier 0 管理用サーバー', detail: 'OU=Tier 0 Servers（公開リポジトリでは OU=Tier 0 Member Servers）に\n配置し、認証ポリシーの許可範囲へ入れる' }] },
         { title: 'リンクする GPO', cells: [
           { title: 'T0-PAW-* の GPO 群をリンク', detail: 'T0-PAW-LAPS から T0-PAW-Baseline まで\nPAW 専用の 9 つの GPO を順に適用する', tone: 'acc' },
           { title: '管理用サーバー専用 GPO ＋ T0-Target-RestrictedAdmin', detail: 'T0-PAW-* はリンクせず、LAPS の設定を入れた専用 GPO と\nDisableRestrictedAdmin = 0 の接続先 GPO を適用する', tone: 'warn' }] },

@@ -245,7 +245,7 @@ Bastion の形を作る前に、選んだログオン拒否 GPO・Protected User
 | 段階7 | 資格情報を守る | `T0-PAW-Credentials`（PAW の OU にリンク）、`T0-Target-RestrictedAdmin`（接続先となる `Domain Controllers` OU・Tier 0 サーバーの OU にリンク） |
 | 段階8 | ベースラインを当て、保守の方法を決める | `T0-PAW-Baseline` |
 
-PAW 向けの9つの GPO は、PAW の OU（`Tier 0 PAW Devices`）にリンクします（接続先用の `T0-Target-RestrictedAdmin` だけは `Domain Controllers` OU と Tier 0 サーバーの OU にリンクします）。OU の名前は、Microsoft が公開している `ActiveDirectoryTierModel` リポジトリの実装（以下、公開実装）が作る構造（[第64章 3.3.2節](64-tier-model.md#ch64-tier-deployment-plan-914c790)）に合わせます。
+PAW 向けの9つの GPO は、PAW の OU（`Tier 0 PAW Devices`）にリンクします（接続先用の `T0-Target-RestrictedAdmin` だけは `Domain Controllers` OU と Tier 0 サーバーの OU にリンクします）。OU の名前は、Microsoft の公開リポジトリ `ActiveDirectoryTierModel`（以下、公開リポジトリ）が作る構造（[第64章 3.3.2節](64-tier-model.md#ch64-tier-deployment-plan-914c790)）に合わせます。
 
 例1で作る4つの OU と、PAW 用の9つの GPO および接続先用の GPO のリンク構成を[図65-5](#figure-65-paw-build-example-02)に示します。
 
@@ -255,7 +255,7 @@ PAW 向けの9つの GPO は、PAW の OU（`Tier 0 PAW Devices`）にリンク�
 
 **図65-5**　PAW の OU と、リンクする GPO
 
-[図65-5](#figure-65-paw-build-example-02)のとおり、`Tier Model Administration` 配下の `Tier 0` に4つの OU（`Tier 0 PAW Devices`、`Tier 0 Accounts`、`Tier 0 Groups`、`Tier 0 Servers`）を置き、`Tier 0 PAW Devices` に段階ごとの9つの GPO をリンクします。最後にリンクするベースライン（`T0-PAW-Baseline`）を最も低い優先度に置くことで、重なる設定では段階2〜7の GPO が優先されます（公開実装の Account Restrictions が順序 1 に先にリンクされている環境では、9つの GPO の順序は 2 から 10 にずれます）。一方、接続先用の `T0-Target-RestrictedAdmin`（段階7）は PAW の OU ではなく、`Domain Controllers` と `Tier 0 Servers`（公開実装では `Tier 0 Member Servers`）にリンクします。
+[図65-5](#figure-65-paw-build-example-02)のとおり、`Tier Model Administration` 配下の `Tier 0` に4つの OU（`Tier 0 PAW Devices`、`Tier 0 Accounts`、`Tier 0 Groups`、`Tier 0 Servers`）を置き、`Tier 0 PAW Devices` に段階ごとの9つの GPO をリンクします。最後にリンクするベースライン（`T0-PAW-Baseline`）を最も低い優先度に置くことで、重なる設定では段階2〜7の GPO が優先されます（公開リポジトリの Account Restrictions が順序 1 に先にリンクされている環境では、9つの GPO の順序は 2 から 10 にずれます）。一方、接続先用の `T0-Target-RestrictedAdmin`（段階7）は PAW の OU ではなく、`Domain Controllers` と `Tier 0 Servers`（公開リポジトリでは `Tier 0 Member Servers`）にリンクします。
 
 **GPO は、作る、設定する、リンクする、の順に扱います。** 空の GPO や、設定の途中の GPO を PAW に配らないためです。どの段階でも、設定を終えてからリンクします。GPO を作るコマンドとリンクするコマンドは、認証ポリシーを強制にする前（段階1〜8の構築中）は DC またはリモート サーバー管理ツール（RSAT）を入れた Tier 0 の端末で、段階8の後に2台以上の PAW をそろえて認証ポリシーを強制にした後は PAW から RSAT または RDP で、Tier 0 の管理者として実行します。コマンドの `$ou` は、PAW の OU の識別名です。PowerShell を開き直したときは、次の行を先に実行します。
 
@@ -263,15 +263,15 @@ PAW 向けの9つの GPO は、PAW の OU（`Tier 0 PAW Devices`）にリンク�
 $ou = "OU=Tier 0 PAW Devices,OU=Tier 0,OU=Tier Model Administration,$((Get-ADDomain).DistinguishedName)"
 ```
 
-**前の章の公開実装を使った環境**では、PAW の OU に、Account Restrictions の GPO が有効な状態でリンクされています。この GPO は、ログオンの拒否と制限付きグループ（Restricted Groups）を設定します。この章の GPO は、その GPO と同じ設定を重ねません。
+**前の章の公開リポジトリを使った環境**では、PAW の OU に、Account Restrictions の GPO が有効な状態でリンクされています。この GPO は、ログオンの拒否と制限付きグループ（Restricted Groups）を設定します。この章の GPO は、その GPO と同じ設定を重ねません。
 
-| 設定 | 公開実装を使った環境 | 使っていない環境 |
+| 設定 | 公開リポジトリを使った環境 | 使っていない環境 |
 |---|---|---|
-| Tier 0 サーバーの OU（段階1・段階7・段階13） | 公開実装がドメイン直下に作る `OU=Tier 0 Member Servers,<ドメイン>` を使う（[第64章 3.3.2節](64-tier-model.md#ch64-tier-deployment-plan-914c790)） | 段階1で `OU=Tier 0 Servers,OU=Tier 0,OU=Tier Model Administration,<ドメイン>` を作る |
-| PAW の資産グループ（段階1・段階4） | 公開実装が作る Tier 0 PAW 用のコンピューター グループを使う | 段階1で `PAW Devices` を作る |
+| Tier 0 サーバーの OU（段階1・段階7・段階13） | 公開リポジトリがドメイン直下に作る `OU=Tier 0 Member Servers,<ドメイン>` を使う（[第64章 3.3.2節](64-tier-model.md#ch64-tier-deployment-plan-914c790)） | 段階1で `OU=Tier 0 Servers,OU=Tier 0,OU=Tier Model Administration,<ドメイン>` を作る |
+| PAW の資産グループ（段階1・段階4） | 公開リポジトリが作る Tier 0 PAW 用のコンピューター グループを使う | 段階1で `PAW Devices` を作る |
 | ローカル グループのメンバー（段階3） | Account Restrictions の GPO が Restricted Groups で管理しているグループは、その GPO の側でメンバーを直す。`T0-PAW-LocalGroups` には、管理されていないグループだけを入れる | `T0-PAW-LocalGroups` で、すべてのグループを固定する |
 | ログオンの拒否（段階4） | Account Restrictions の GPO に任せる。`T0-PAW-Logon` には、ログオンの許可（**Allow log on locally**）だけを入れる | 下位の層向けに拒否の GPO（`T0-Deny-Tier0-On-Lower`）を前の章の手順で作る |
-| ドメインへの参加（段階2） | 公開実装が作る参加用のアカウント `svc-pawdomainjoin` を使う | 段階1で `svc-pawdomainjoin` を作り、PAW の OU にコンピューター オブジェクトを作る権限だけを委任する |
+| ドメインへの参加（段階2） | 公開リポジトリが作る参加用のアカウント `svc-pawdomainjoin` を使う | 段階1で `svc-pawdomainjoin` を作り、PAW の OU にコンピューター オブジェクトを作る権限だけを委任する |
 
 **アカウントは、役割で分けます。** PAW を制御できるアカウントは、どれも Tier 0 として扱います（[1.2節](#ch65-requirements)）。PAW の保守のための専用のグループは作らず、Tier 0 の管理者が保守を担います。以下、例1では、Tier 0 の管理者のアカウントを「管理用のアカウント」と呼びます。
 
@@ -329,7 +329,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
    ```powershell
    Get-ADOrganizationalUnit -Filter 'Name -like "Tier 0*"' | Select-Object Name,DistinguishedName
    ```
-2. `Tier 0 PAW Devices`、`Tier 0 Accounts`、`Tier 0 Groups`、`Tier 0 Servers` のうち未作成の OU だけを作ります（前の章の公開実装を使った環境では、Tier 0 サーバーの置き場所としてドメイン直下の `OU=Tier 0 Member Servers,<ドメイン>` が作成済みのため、`Tier 0 Servers` は省いてそちらを使います）。下の例は親と子の各 OU の有無を確かめ、すでに存在する OU を飛ばして作成します。
+2. `Tier 0 PAW Devices`、`Tier 0 Accounts`、`Tier 0 Groups`、`Tier 0 Servers` のうち未作成の OU だけを作ります（前の章の公開リポジトリを使った環境では、Tier 0 サーバーの置き場所としてドメイン直下の `OU=Tier 0 Member Servers,<ドメイン>` が作成済みのため、`Tier 0 Servers` は省いてそちらを使います）。下の例は親と子の各 OU の有無を確かめ、すでに存在する OU を飛ばして作成します。
    ```powershell
    $domain = (Get-ADDomain).DistinguishedName
    $ouDefs = @(
@@ -346,7 +346,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
        }
    }
    ```
-3. グループを2つ作ります。`PAW Users` は PAW にサインインする管理者のグループ、`PAW Devices` は段階4の認証ポリシーで PAW 端末を識別するためのコンピューター用グループです（公開実装を使っている環境では、既存の PAW 用グループを使います）。
+3. グループを2つ作ります。`PAW Users` は PAW にサインインする管理者のグループ、`PAW Devices` は段階4の認証ポリシーで PAW 端末を識別するためのコンピューター用グループです（公開リポジトリを使っている環境では、既存の PAW 用グループを使います）。
    ```powershell
    $grp = "OU=Tier 0 Groups,OU=Tier 0,OU=Tier Model Administration,$((Get-ADDomain).DistinguishedName)"
    New-ADGroup -Name 'PAW Users' -GroupScope Global -GroupCategory Security -Path $grp `
@@ -354,7 +354,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
    New-ADGroup -Name 'PAW Devices' -GroupScope Global -GroupCategory Security -Path $grp `
        -Description '認証ポリシーで TGT の取得元として許可する Tier 0 の PAW 端末'
    ```
-4. 公開実装を使っていない環境では、PAW をドメインに参加させる専用のアカウント（`svc-pawdomainjoin`）を無効な状態で作り、`Tier 0 PAW Devices` の OU にコンピューター オブジェクトを作成する権限だけを委任します（公開実装を使った環境ではすでに作成・委任済みのため不要です）。
+4. 公開リポジトリを使っていない環境では、PAW をドメインに参加させる専用のアカウント（`svc-pawdomainjoin`）を無効な状態で作り、`Tier 0 PAW Devices` の OU にコンピューター オブジェクトを作成する権限だけを委任します（公開リポジトリを使った環境ではすでに作成・委任済みのため不要です）。
    ```powershell
    $ou = "OU=Tier 0 PAW Devices,OU=Tier 0,OU=Tier Model Administration,$((Get-ADDomain).DistinguishedName)"
    $acc = "OU=Tier 0 Accounts,OU=Tier 0,OU=Tier Model Administration,$((Get-ADDomain).DistinguishedName)"
@@ -372,7 +372,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
    )))
    Set-Acl -Path "AD:\$ou" -AclObject $acl
    ```
-5. Tier 0 の管理者のアカウント（`adm-t0-…`）を、`PAW Users` に入れます。前の章の公開実装が作った Tier 0 の管理者のロール グループがある場合は、そのグループを `PAW Users` に入れ子にします。
+5. Tier 0 の管理者のアカウント（`adm-t0-…`）を、`PAW Users` に入れます。前の章の公開リポジトリが作った Tier 0 の管理者のロール グループがある場合は、そのグループを `PAW Users` に入れ子にします。
 6. `Tier 0 PAW Devices` の OU で、GPO のリンクと OU の変更ができる主体が、Tier 0 の管理者だけであることを確かめます。コンピューター オブジェクトを作れる主体は、Tier 0 の管理者と、参加用のアカウントだけにします（[2.1節](#ch65-ex1-overview)の表）。
 
 段階1で用意する OU・グループと役割分担の全体像を[図65-6](#figure-65-paw-build-example-20)に示します。
@@ -383,12 +383,12 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
 
 **図65-6**　段階1で作る置き場所と役割分担
 
-[図65-6](#figure-65-paw-build-example-20)のとおり、4つの OU に役割ごとにオブジェクトを分け、`Tier 0 Accounts` の管理用のアカウントは `Tier 0 Groups` の `PAW Users` に所属させ、PAW の端末を見分けるコンピューター用グループとして `PAW Devices` も同じ OU に置きます。`Tier 0 PAW Devices` では GPO のリンクと OU の変更を Tier 0 の管理者に限り、コンピューター オブジェクトの作成も管理者と参加用のアカウントだけに限定します。管理用サーバーなど Tier 0 の接続先は `Tier 0 Servers`（公開実装では `Tier 0 Member Servers`）に置きます。
+[図65-6](#figure-65-paw-build-example-20)のとおり、4つの OU に役割ごとにオブジェクトを分け、`Tier 0 Accounts` の管理用のアカウントは `Tier 0 Groups` の `PAW Users` に所属させ、PAW の端末を見分けるコンピューター用グループとして `PAW Devices` も同じ OU に置きます。`Tier 0 PAW Devices` では GPO のリンクと OU の変更を Tier 0 の管理者に限り、コンピューター オブジェクトの作成も管理者と参加用のアカウントだけに限定します。管理用サーバーなど Tier 0 の接続先は `Tier 0 Servers`（公開リポジトリでは `Tier 0 Member Servers`）に置きます。
 
 **終わる条件**：
 
-- [ ] `Tier 0 PAW Devices`、`Tier 0 Accounts`、`Tier 0 Groups`、および Tier 0 サーバーの OU（`Tier 0 Servers`、公開実装では `Tier 0 Member Servers`）がある。
-- [ ] `PAW Users` と `PAW Devices`（公開実装では既存の PAW 資産グループ）があり、Tier 0 の管理者のアカウントが `PAW Users` に入っている。
+- [ ] `Tier 0 PAW Devices`、`Tier 0 Accounts`、`Tier 0 Groups`、および Tier 0 サーバーの OU（`Tier 0 Servers`、公開リポジトリでは `Tier 0 Member Servers`）がある。
+- [ ] `PAW Users` と `PAW Devices`（公開リポジトリでは既存の PAW 資産グループ）があり、Tier 0 の管理者のアカウントが `PAW Users` に入っている。
 - [ ] PAW の OU にコンピューター オブジェクトを作れる参加用のアカウントが決まっている。
 
 確かめる1行：`Get-ADGroupMember 'PAW Users' | Select-Object Name,SamAccountName`（[段階1の確認](#ch65-check-s01)）
@@ -441,7 +441,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
    'T0-PAW-LAPS','T0-PAW-BitLocker','T0-PAW-Update' |
        ForEach-Object { New-GPLink -Name $_ -Target $ou -LinkEnabled Yes }
    ```
-6. 参加用のアカウントを有効にします。公開実装の `svc-pawdomainjoin` は、無効の状態で作られています。
+6. 参加用のアカウントを有効にします。公開リポジトリの `svc-pawdomainjoin` は、無効の状態で作られています。
    ```powershell
    Enable-ADAccount -Identity svc-pawdomainjoin
    ```
@@ -473,7 +473,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
 
 **作業（参加の後）**：
 
-11. DC で、参加用のアカウントを無効に戻し、PAW のコンピューター アカウントを、段階1で作った `PAW Devices` グループに入れます（公開実装を使っている環境では、公開実装の PAW 用コンピューター グループ名に置き換えます）。段階4の認証ポリシーが、このグループで端末を見分けます。
+11. DC で、参加用のアカウントを無効に戻し、PAW のコンピューター アカウントを、段階1で作った `PAW Devices` グループに入れます（公開リポジトリを使っている環境では、公開リポジトリの PAW 用コンピューター グループ名に置き換えます）。段階4の認証ポリシーが、このグループで端末を見分けます。
     ```powershell
     Disable-ADAccount -Identity svc-pawdomainjoin
     Add-ADGroupMember -Identity 'PAW Devices' -Members 'paw01$'
@@ -520,7 +520,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
 **始める条件**：
 
 - 段階2の終わる条件を、すべて満たしている。とくに、ローカルの管理者でサインインできること。ローカルの管理者でサインインできないままメンバーを固定すると、DC に届かなくなったときに、PAW に管理者として入れなくなります。
-- 公開実装を使った環境では、PAW の OU の Account Restrictions の GPO が Restricted Groups で管理しているローカル グループを、`Get-GPOReport` で確かめてある（[2.1節](#ch65-ex1-overview)）。
+- 公開リポジトリを使った環境では、PAW の OU の Account Restrictions の GPO が Restricted Groups で管理しているローカル グループを、`Get-GPOReport` で確かめてある（[2.1節](#ch65-ex1-overview)）。
 
 **作業**：
 
@@ -540,7 +540,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
    ```
 5. `PAW Users` のメンバー（`adm-t0-01`）で PAW にサインインし、トークンに `BUILTIN\Administrators` が含まれず、自分の権限ではアプリの導入も管理者への昇格もできないことを確かめます（昇格の画面に `WLapsAdmin` の資格情報を入れれば昇格できるのは、この時点の既定の動作です）。この時点のユーザー アカウント制御（UAC）は Windows の既定のままです。標準の利用者の昇格を自動で拒否にするのは段階7です（[2.8節](#ch65-s07-credentials)）。
 
-ローカル グループを固定する方法には、Restricted Groups もあります（[第47章 2.6節](47-security-settings.md#ch47-restricted-groups)）。同じグループは、Restricted Groups と Group Policy Preferences のどちらか一方だけで管理します。公開実装を使った環境では、Account Restrictions の GPO が管理しているグループを、手順2と手順3から除きます。
+ローカル グループを固定する方法には、Restricted Groups もあります（[第47章 2.6節](47-security-settings.md#ch47-restricted-groups)）。同じグループは、Restricted Groups と Group Policy Preferences のどちらか一方だけで管理します。公開リポジトリを使った環境では、Account Restrictions の GPO が管理しているグループを、手順2と手順3から除きます。
 
 段階2の端末の構成と段階3のローカルの管理者の固定の流れを[図65-7](#figure-65-paw-build-example-10)に示します。
 
@@ -584,7 +584,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
    New-GPO -Name 'T0-PAW-Logon'
    ```
 2. GPO エディターで、**Computer Configuration\Policies\Windows Settings\Security Settings\Local Policies\User Rights Assignment** の **Allow log on locally** を、`AD\PAW Users` と **Administrators** だけにします[[4]](#ch65-ref-4)。**Administrators** を残すので、`WLapsAdmin` はコンソールからサインインできます。
-3. PAW の OU に適用されている GPO が、Tier 0 の管理者のログオンを拒否していないことを確かめます。公開実装を使った環境では、Account Restrictions の GPO の拒否の一覧も見ます。PAW の OU で拒否するのは、自分の Tier 以外の管理グループです。
+3. PAW の OU に適用されている GPO が、Tier 0 の管理者のログオンを拒否していないことを確かめます。公開リポジトリを使った環境では、Account Restrictions の GPO の拒否の一覧も見ます。PAW の OU で拒否するのは、自分の Tier 以外の管理グループです。
    ```powershell
    (Get-GPInheritance -Target $ou).InheritedGpoLinks | Select-Object DisplayName,Enabled,Order
    ```
@@ -593,9 +593,9 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
    New-GPLink -Name 'T0-PAW-Logon' -Target $ou -LinkEnabled Yes
    ```
 5. Tier 0 のアカウントが、PAW と Tier 0 の機器以外にログオンできないようにします。[1.4.1小節](#ch65-pretest)の整理のとおり、**ユーザー権利の割り当て（ログオンの許可と拒否の GPO）**と **Protected Users**（段階7で追加）を基本の保護とし、その上に接続元の端末を制限する仕組みとして、これから新しく導入する場合は**認証ポリシーとサイロ**を重ねます（以前に導入した環境では、Windows ファイアウォールと IPsec のポリシーを使う構成もあります）。PAW のローカルの管理者（`WLapsAdmin`）はコンソール専用なので、PAW でも `S-1-5-114`（Administrators 所属のローカル アカウント）にネットワーク ログオンとリモート デスクトップ ログオンの拒否を設定します（[第61章 2.1.1節](61-windows-laps.md#ch61-laps-platform-8f69882)）。段階5のファイアウォールの受信遮断とあわせて、ローカルの管理者はコンソールだけで使えるようになります。
-   - 下位の層の端末とサーバーで、Tier 0 の管理グループのログオンを拒否します（[第64章 3.1節](64-tier-model.md#ch64-logon-deny-rights)）。公開実装を使わない環境では、下位の層の OU 向けに拒否の GPO（この章の例では `T0-Deny-Tier0-On-Lower`）を作り、`PAW Users`（および Tier 0 管理グループ）のログオンを拒否します。この GPO は、[第64章 3.5節](64-tier-model.md#ch64-eviction-abbreviated-rollout)・[第63章 2.3節](63-ad-hardening.md#ch63-logon-restriction)の最小の組（Tier 0 の管理グループへの拒否）に `PAW Users` を足した形です。`PAW Users` を足すのは、PAW の利用者のアカウントを、PAW 以外の下位の端末で使わせないためです。公開実装を使った環境では、Account Restrictions の GPO として作成済みです。DC を管理する PAW を、拒否の GPO がリンクされていない OU に置く点は、ハーデニングの章と同じです（[第63章 2.3節](63-ad-hardening.md#ch63-logon-restriction)）。
+   - 下位の層の端末とサーバーで、Tier 0 の管理グループのログオンを拒否します（[第64章 3.1節](64-tier-model.md#ch64-logon-deny-rights)）。公開リポジトリを使わない環境では、下位の層の OU 向けに拒否の GPO（この章の例では `T0-Deny-Tier0-On-Lower`）を作り、`PAW Users`（および Tier 0 管理グループ）のログオンを拒否します。この GPO は、[第64章 3.5節](64-tier-model.md#ch64-eviction-abbreviated-rollout)・[第63章 2.3節](63-ad-hardening.md#ch63-logon-restriction)の最小の組（Tier 0 の管理グループへの拒否）に `PAW Users` を足した形です。`PAW Users` を足すのは、PAW の利用者のアカウントを、PAW 以外の下位の端末で使わせないためです。公開リポジトリを使った環境では、Account Restrictions の GPO として作成済みです。DC を管理する PAW を、拒否の GPO がリンクされていない OU に置く点は、ハーデニングの章と同じです（[第63章 2.3節](63-ad-hardening.md#ch63-logon-restriction)）。
    - 認証ポリシーとサイロで、Tier 0 のアカウントが TGT を得られる端末を、`PAW Devices` グループに限ります（[第64章 3.2節](64-tier-model.md#ch64-kdc-auth-silos)）。グループに入れるものは、次のとおりです。
-     - 段階1で作った `PAW Devices`（公開実装では既存の PAW 資産グループ）。
+     - 段階1で作った `PAW Devices`（公開リポジトリでは既存の PAW 資産グループ）。
      - Bastion の経路を併用する場合は、管理用サーバーなど AD のコンピューター アカウントを持つ許可対象の機器。
    - 認証ポリシーは、まず監査モードで始めます。段階8まで完了し、**2台以上の PAW が `PAW Devices` に入ってから**、記録（イベント `305`）を見て強制に切り替えます。強制にした後は、GPO の編集などの操作も、Tier 0 の管理者が PAW から RSAT または RDP で実行します。
    - 以前に導入した環境で Windows ファイアウォールと IPsec のポリシーを使う場合は、管理通信の許可対象に PAW と Tier 0 資産をそろえます。
@@ -616,7 +616,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
 
 **図65-8**　段階4：ログオンできる利用者と端末を双方向に限定する
 
-[図65-8](#figure-65-paw-build-example-11)のとおり、PAW の側では `Allow log on locally` と認証ポリシー・サイロを重ねて Tier 0 の管理者だけを許可し、一般端末と下位サーバーの側では拒否の GPO（公開実装では Account Restrictions、手作業では `T0-Deny-Tier0-On-Lower`）で Tier 0 のログオンを拒否します。DC を管理する PAW の OU には下位向け拒否の GPO をリンクせず、正規の管理経路を保ちます。
+[図65-8](#figure-65-paw-build-example-11)のとおり、PAW の側では `Allow log on locally` と認証ポリシー・サイロを重ねて Tier 0 の管理者だけを許可し、一般端末と下位サーバーの側では拒否の GPO（公開リポジトリでは Account Restrictions、手作業では `T0-Deny-Tier0-On-Lower`）で Tier 0 のログオンを拒否します。DC を管理する PAW の OU には下位向け拒否の GPO をリンクせず、正規の管理経路を保ちます。
 
 **戻し方**：ユーザー権利の割り当ては、リンクを無効にしても戻りません。**Allow log on locally** に戻したいメンバーを設定して、配り直します。PAW に誰もログオンできなくなったときは、ローカルの管理者（Administrators のメンバー）でサインインします。認証ポリシーは、強制から監査モードに戻します。
 
@@ -815,11 +815,11 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
    ```powershell
    New-GPO -Name 'T0-Target-RestrictedAdmin'
    ```
-   次に GPO エディターの **Computer Configuration\Preferences\Windows Settings\Registry** で新しいレジストリ項目を作成します（Action：**Update**、Hive：`HKEY_LOCAL_MACHINE`、Key Path：`SYSTEM\CurrentControlSet\Control\Lsa`、Value name：`DisableRestrictedAdmin`、Value type：`REG_DWORD`、Value data：`0`）。この値は、**Computer Configuration\Policies\Administrative Templates\System\Credentials Delegation** の **Remote host allows delegation of nonexportable credentials** を **Enabled** にしたときと同じ設定で、Restricted Admin と Remote Credential Guard の両方に必要です[[7]](#ch65-ref-7)。設定を終えたら、`Domain Controllers` OU と Tier 0 サーバーの OU（段階1で作った `Tier 0 Servers`、公開実装を使った環境では `OU=Tier 0 Member Servers,<ドメイン>`。存在しない場合は先に作成する）の両方にリンクし、手順9で RDP 接続を試す前に接続先で `gpupdate /force` を実行します。
+   次に GPO エディターの **Computer Configuration\Preferences\Windows Settings\Registry** で新しいレジストリ項目を作成します（Action：**Update**、Hive：`HKEY_LOCAL_MACHINE`、Key Path：`SYSTEM\CurrentControlSet\Control\Lsa`、Value name：`DisableRestrictedAdmin`、Value type：`REG_DWORD`、Value data：`0`）。この値は、**Computer Configuration\Policies\Administrative Templates\System\Credentials Delegation** の **Remote host allows delegation of nonexportable credentials** を **Enabled** にしたときと同じ設定で、Restricted Admin と Remote Credential Guard の両方に必要です[[7]](#ch65-ref-7)。設定を終えたら、`Domain Controllers` OU と Tier 0 サーバーの OU（段階1で作った `Tier 0 Servers`、公開リポジトリを使った環境では `OU=Tier 0 Member Servers,<ドメイン>`。存在しない場合は先に作成する）の両方にリンクし、手順9で RDP 接続を試す前に接続先で `gpupdate /force` を実行します。
    ```powershell
    $domain  = (Get-ADDomain).DistinguishedName
    $dcOu    = "OU=Domain Controllers,$domain"
-   $t0SrvOu = "OU=Tier 0 Servers,OU=Tier 0,OU=Tier Model Administration,$domain"  # 公開実装では "OU=Tier 0 Member Servers,$domain"
+   $t0SrvOu = "OU=Tier 0 Servers,OU=Tier 0,OU=Tier Model Administration,$domain"  # 公開リポジトリでは "OU=Tier 0 Member Servers,$domain"
    New-GPLink -Name 'T0-Target-RestrictedAdmin' -Target $dcOu    -LinkEnabled Yes
    New-GPLink -Name 'T0-Target-RestrictedAdmin' -Target $t0SrvOu -LinkEnabled Yes
    # 接続先（DC および Tier 0 サーバー）でポリシーを反映する：gpupdate /force
@@ -877,7 +877,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
    New-GPO -Name 'T0-PAW-Baseline'
    Import-GPO -BackupGpoName '<ベースラインのコンピューターの GPO の名前>' -Path 'D:\Baseline\GPOs' -TargetName 'T0-PAW-Baseline'
    ```
-3. 最後にリンクします。`New-GPLink` で `-Order` を省略すると、既存のリンクの末尾（最も低い優先度）に追加されます（公開実装の Account Restrictions が順序 1 にある環境では、段階2〜7の GPO が順序 2〜9、`T0-PAW-Baseline` が順序 10 になります）。リンク後に `Get-GPInheritance` で末尾にあることを確かめ、重なる設定では段階2から段階7の GPO の値が勝つ状態を保ちます。
+3. 最後にリンクします。`New-GPLink` で `-Order` を省略すると、既存のリンクの末尾（最も低い優先度）に追加されます（公開リポジトリの Account Restrictions が順序 1 にある環境では、段階2〜7の GPO が順序 2〜9、`T0-PAW-Baseline` が順序 10 になります）。リンク後に `Get-GPInheritance` で末尾にあることを確かめ、重なる設定では段階2から段階7の GPO の値が勝つ状態を保ちます。
    ```powershell
    New-GPLink -Name 'T0-PAW-Baseline' -Target $ou -LinkEnabled Yes
    (Get-GPInheritance -Target $ou).GpoLinks | Select-Object Order,DisplayName,Enabled
@@ -924,7 +924,7 @@ PAW が DC に接続できなくなった場合、PAW は新しいポリシー�
 - [ ] 4つの場面で使うアカウントが、運用の文書に書かれている。
 - [ ] 2台以上の PAW が `PAW Devices` に入り、DC のイベント 305 に想定外の失敗がないことを確かめたうえで、認証ポリシーとサイロを強制モードへ切り替えている（[第64章 3.2節](64-tier-model.md#ch64-kdc-auth-silos)）。
 
-確かめる1行：`gpresult /scope computer /r`（適用された GPO が、Default Domain Policy、`T0-PAW-` で始まる9つの GPO、公開実装の GPO だけであること。[段階8の確認](#ch65-check-s08)）
+確かめる1行：`gpresult /scope computer /r`（適用された GPO が、Default Domain Policy、`T0-PAW-` で始まる9つの GPO、公開リポジトリの GPO だけであること。[段階8の確認](#ch65-check-s08)）
 
 <a id="ch65-ex2-overview" name="ch65-ex2-overview"></a>
 
@@ -1177,14 +1177,14 @@ Azure Bastion を使う形の通信経路と各所で働く制御を[図65-16](#
 
 | 例1の段階 | 管理用サーバーでの使い方 |
 |---|---|
-| [段階2](#ch65-s02-device)（参加、Windows LAPS） | AD に参加させ、Tier 0 サーバーの OU（`Tier 0 Servers`、公開実装では `Tier 0 Member Servers`）に置く。コンピューター アカウントを、認証ポリシーで許可する範囲に入れる |
+| [段階2](#ch65-s02-device)（参加、Windows LAPS） | AD に参加させ、Tier 0 サーバーの OU（`Tier 0 Servers`、公開リポジトリでは `Tier 0 Member Servers`）に置く。コンピューター アカウントを、認証ポリシーで許可する範囲に入れる |
 | [段階3](#ch65-s03-local-admin)（ローカルの管理者） | 同じ。ただし **Remote Desktop Users** は空にせず、Tier 0 の管理者のグループだけを入れる |
 | [段階4](#ch65-s04-logon)（ログオン） | Tier 0 以外のアカウントのログオンを拒否する。RDP でのログオンの許可（**Allow log on through Remote Desktop Services**）を、Tier 0 の管理者のグループだけにする |
 | [段階5](#ch65-s05-network)（通信） | 受信は、Bastion のサブネットからの RDP だけを許可する。送信は、DC と管理の対象に限る |
 | [段階6](#ch65-s06-apps)（アプリ） | 同じ。RSAT だけを置く |
 | [段階7](#ch65-s07-credentials)（資格情報） | Credential Guard と Protected Users は同じ。サインインの方式は、段階14で確かめたものを使う |
 
-管理用サーバーは **Remote Desktop Users** の維持や Bastion のサブネットからの受信 RDP 許可など PAW とは要件が異なるため、`T0-PAW-*` の GPO をそのままリンクせず、管理用サーバー用の GPO を別に作成して `Tier 0 Servers`（公開実装では `Tier 0 Member Servers`）にリンクします。この OU には `T0-PAW-LAPS` もリンクしないため、管理用サーバー用の GPO にも、Windows LAPS の設定（**Configure password backup directory** と **Configure authorized password decryptors**）を入れます。あわせて、段階2で PAW の OU へ設定した Windows LAPS の権限（`Set-LapsADComputerSelfPermission`、`Set-LapsADReadPasswordPermission`、`Set-LapsADResetPasswordPermission`）も、同じ Tier 0 サーバーの OU へ個別に設定します。復号できるのは、指定した復号できる主体（未設定なら `Domain Admins`）だけです。PAW 用 OU と Tier 0 管理用サーバー OU の GPO・LAPS 構成分離を[図65-17](#figure-65-paw-build-example-23)に示します。
+管理用サーバーは **Remote Desktop Users** の維持や Bastion のサブネットからの受信 RDP 許可など PAW とは要件が異なるため、`T0-PAW-*` の GPO をそのままリンクせず、管理用サーバー用の GPO を別に作成して `Tier 0 Servers`（公開リポジトリでは `Tier 0 Member Servers`）にリンクします。この OU には `T0-PAW-LAPS` もリンクしないため、管理用サーバー用の GPO にも、Windows LAPS の設定（**Configure password backup directory** と **Configure authorized password decryptors**）を入れます。あわせて、段階2で PAW の OU へ設定した Windows LAPS の権限（`Set-LapsADComputerSelfPermission`、`Set-LapsADReadPasswordPermission`、`Set-LapsADResetPasswordPermission`）も、同じ Tier 0 サーバーの OU へ個別に設定します。復号できるのは、指定した復号できる主体（未設定なら `Domain Admins`）だけです。PAW 用 OU と Tier 0 管理用サーバー OU の GPO・LAPS 構成分離を[図65-17](#figure-65-paw-build-example-23)に示します。
 
 <a id="figure-65-paw-build-example-23" name="figure-65-paw-build-example-23"></a>
 
@@ -1192,7 +1192,7 @@ Azure Bastion を使う形の通信経路と各所で働く制御を[図65-16](#
 
 **図65-17**　PAW 用 OU と Tier 0 管理用サーバー OU の GPO・LAPS 分離
 
-[図65-17](#figure-65-paw-build-example-23)のように、同じ Tier 0 の保護対象でも、すべての受信 RDP を遮断する `OU=Tier 0 PAW Devices` と、`AzureBastionSubnet` からの受信 RDP と Tier 0 の管理者のみの **Remote Desktop Users** を維持する `OU=Tier 0 Servers`（公開実装では `OU=Tier 0 Member Servers`）とでは、リンクする GPO と Windows LAPS の委任先を分けて管理します。`T0-PAW-*` をリンクしない管理用サーバーの OU では、管理用サーバー用の GPO に Windows LAPS の設定を入れます。RSAT のみのアプリ制限、Credential Guard、Protected Users の適用は両 OU に共通です。
+[図65-17](#figure-65-paw-build-example-23)のように、同じ Tier 0 の保護対象でも、すべての受信 RDP を遮断する `OU=Tier 0 PAW Devices` と、`AzureBastionSubnet` からの受信 RDP と Tier 0 の管理者のみの **Remote Desktop Users** を維持する `OU=Tier 0 Servers`（公開リポジトリでは `OU=Tier 0 Member Servers`）とでは、リンクする GPO と Windows LAPS の委任先を分けて管理します。`T0-PAW-*` をリンクしない管理用サーバーの OU では、管理用サーバー用の GPO に Windows LAPS の設定を入れます。RSAT のみのアプリ制限、Credential Guard、Protected Users の適用は両 OU に共通です。
 
 Microsoft Defender for Endpoint で監視し、準拠の状態を条件付きアクセスに返すことも、中継の指針が求めています[[1]](#ch65-ref-1)。
 
@@ -1216,7 +1216,7 @@ Microsoft Defender for Endpoint で監視し、準拠の状態を条件付きア
 
 1. 管理用サーバー用の仮想ネットワークとサブネット、Bastion 用のサブネット（`AzureBastionSubnet`）を作ります。仮想ネットワークの DNS サーバーには、DC を指定します。Bastion の Kerberos を使う場合、Learn の条件では、DC は Bastion と同じ仮想ネットワークにある Azure の仮想マシンです。Bastion と DC の NSG では、ポート 53、88、389、464、636 の受信と送信を許可します[[16]](#ch65-ref-16)。
 2. 管理用サーバーの仮想マシンを作ります。公開 IP アドレスは付けません。NSG で、受信の RDP（TCP 3389）を、`AzureBastionSubnet` からだけ許可します[[41]](#ch65-ref-41)。
-3. 管理用サーバーを AD に参加させ、Tier 0 サーバーの OU（`Tier 0 Servers`、公開実装では `Tier 0 Member Servers`）に置いたうえで、[2.15節](#ch65-bastion)の表のとおり管理用サーバー専用の GPO をリンクし、この OU にも Windows LAPS の権限を設定します。あわせて、段階7の `T0-Target-RestrictedAdmin` がこの OU にリンクされていることを確かめます。
+3. 管理用サーバーを AD に参加させ、Tier 0 サーバーの OU（`Tier 0 Servers`、公開リポジトリでは `Tier 0 Member Servers`）に置いたうえで、[2.15節](#ch65-bastion)の表のとおり管理用サーバー専用の GPO をリンクし、この OU にも Windows LAPS の権限を設定します。あわせて、段階7の `T0-Target-RestrictedAdmin` がこの OU にリンクされていることを確かめます。
 4. 管理用サーバーのコンピューター アカウントを、認証ポリシーで許可する範囲に入れます。
 5. サブスクリプションとリソース グループの役割の割り当てを棚卸しします。所有者、共同作成者、ユーザー アクセス管理者（User Access Administrator）を、Tier 0 の管理者と同じ水準で審査した人だけにします。
 
@@ -1622,11 +1622,11 @@ $acc    = "OU=Tier 0 Accounts,OU=Tier 0,OU=Tier Model Administration,$domain"
 New-ADUser -Name 'adm-t0-01' -SamAccountName 'adm-t0-01' -Path $acc `
     -AccountPassword (Read-Host -AsSecureString 'adm-t0-01 のパスワード') -Enabled $true
 Add-ADGroupMember -Identity 'PAW Users'     -Members 'adm-t0-01'
-Add-ADGroupMember -Identity 'Domain Admins' -Members 'adm-t0-01'   # 第64章の公開実装では Tier 0 の管理ロール グループ。試験環境の Tier 0 管理権限を付与する
+Add-ADGroupMember -Identity 'Domain Admins' -Members 'adm-t0-01'   # 第64章の公開リポジトリでは Tier 0 の管理ロール グループ。試験環境の Tier 0 管理権限を付与する
 New-ADUser -Name 'u-general01' -SamAccountName 'u-general01' -Path "CN=Users,$domain" `
     -AccountPassword (Read-Host -AsSecureString 'u-general01 のパスワード') -Enabled $true
 
-# 1. Tier 0 の4つの OU（`Tier 0 Servers`。第64章の公開実装では `Tier 0 Member Servers`）と PAW Devices グループが存在することを確認する
+# 1. Tier 0 の4つの OU（`Tier 0 Servers`。第64章の公開リポジトリでは `Tier 0 Member Servers`）と PAW Devices グループが存在することを確認する
 Get-ADOrganizationalUnit -Filter 'Name -like "Tier 0*"' | Select-Object Name, DistinguishedName
 Get-ADGroup 'PAW Devices' | Select-Object Name, GroupScope, DistinguishedName
 
@@ -1640,7 +1640,7 @@ $ou = "OU=Tier 0 PAW Devices,OU=Tier 0,OU=Tier Model Administration,$((Get-ADDom
     Select-Object IdentityReference, ActiveDirectoryRights, AccessControlType | Format-Table -AutoSize
 ```
 
-手順0で試験用の管理用アカウント `adm-t0-01` に試験環境の Tier 0 管理権限（`Domain Admins` または第64章の公開実装の Tier 0 管理ロール グループ）を付与しておくことで、この節の手順1〜3や[4.5節](#ch65-check-s03)・[4.9節](#ch65-check-s07)の DC 管理（Restricted Admin の RDP を含む）が実行できる状態になります。`adm-t0-01` の `Protected Users` への追加とスマート カードの発行は段階7（4.9節の前）で行います。手順2の出力に `adm-t0-01` が含まれることを確かめます。あわせて手順3の[アクセス制御リスト](../GLOSSARY.md#term-acl)（ACL）の出力で、GPO のリンク権限が Tier 0 の管理者のみ、コンピューター作成権限が Tier 0 の管理者と参加用のアカウント（`svc-pawdomainjoin`）のみであることを確かめます。
+手順0で試験用の管理用アカウント `adm-t0-01` に試験環境の Tier 0 管理権限（`Domain Admins` または第64章の公開リポジトリの Tier 0 管理ロール グループ）を付与しておくことで、この節の手順1〜3や[4.5節](#ch65-check-s03)・[4.9節](#ch65-check-s07)の DC 管理（Restricted Admin の RDP を含む）が実行できる状態になります。`adm-t0-01` の `Protected Users` への追加とスマート カードの発行は段階7（4.9節の前）で行います。手順2の出力に `adm-t0-01` が含まれることを確かめます。あわせて手順3の[アクセス制御リスト](../GLOSSARY.md#term-acl)（ACL）の出力で、GPO のリンク権限が Tier 0 の管理者のみ、コンピューター作成権限が Tier 0 の管理者と参加用のアカウント（`svc-pawdomainjoin`）のみであることを確かめます。
 
 <a id="ch65-check-s02" name="ch65-check-s02"></a>
 
@@ -2027,7 +2027,7 @@ gpresult /scope computer /h C:\Users\Public\paw-gpresult.html
 
 **画面65-7**　Tier 0 PAW Devices OU の GPO リンク順序と継承ブロックの確認
 
-[画面65-7](#ch65-screen-verify-75-13)のとおり、`New-GPLink` を `-Order` なしで段階順に実行すると、`Order 1` の `T0-PAW-LAPS` から `Order 9` の `T0-PAW-Baseline` まで順に末尾へ追加され、`GpoInheritanceBlocked` は `False` になります。前の章の公開実装が作成する `Account Restrictions` が先に順序 1 としてリンクされている環境では、`-Order` を明示しない限り9本の GPO の順序は `2`〜`10` へずれます。いずれの構成でも `T0-PAW-Baseline` が最も低い優先度にあることを確かめたうえで、出力した HTML レポートで `SeInteractiveLogonRight`、ファイアウォールの既定動作、Credential Guard、および UAC（`ConsentPromptBehaviorUser`）のそれぞれにどの GPO（Winning GPO）が適用されているかを点検し、段階2〜7の GPO が上書きされていないことを確かめます。確認後、作成した HTML レポート（`C:\Users\Public\paw-gpresult.html`）は削除します。
+[画面65-7](#ch65-screen-verify-75-13)のとおり、`New-GPLink` を `-Order` なしで段階順に実行すると、`Order 1` の `T0-PAW-LAPS` から `Order 9` の `T0-PAW-Baseline` まで順に末尾へ追加され、`GpoInheritanceBlocked` は `False` になります。前の章の公開リポジトリが作成する `Account Restrictions` が先に順序 1 としてリンクされている環境では、`-Order` を明示しない限り9本の GPO の順序は `2`〜`10` へずれます。いずれの構成でも `T0-PAW-Baseline` が最も低い優先度にあることを確かめたうえで、出力した HTML レポートで `SeInteractiveLogonRight`、ファイアウォールの既定動作、Credential Guard、および UAC（`ConsentPromptBehaviorUser`）のそれぞれにどの GPO（Winning GPO）が適用されているかを点検し、段階2〜7の GPO が上書きされていないことを確かめます。確認後、作成した HTML レポート（`C:\Users\Public\paw-gpresult.html`）は削除します。
 
 <a id="ch65-check-s09" name="ch65-check-s09"></a>
 

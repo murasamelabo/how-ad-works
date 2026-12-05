@@ -9,7 +9,7 @@
 人間の管理者	replace	人が使う管理者（アカウント）	tech	Qiita 26 対 人が使う 3,235	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 作成枠	ask	クォータ	tech	Microsoft Learn 0 対 6311（クォータ）。quota の直訳で、コンピューター アカウントの作成数の上限を指す語として定着していない。（全章の検査 2026-12-05）		2026-12-05
 作業窓	replace	作業時間	tech	Qiita 9 対 3,479、Microsoft Learn 0 対 1,024	第66章の書き直し（依頼者が全体を了承）	2026-12-05
-公開実装	ask	公開されている実装	tech	Microsoft Learn 0 対 0（公開されている実装）。「public implementation」の直訳らしく、何を指すか語だけでは分かりにくい。（全章の検査 2026-12-05）		2026-12-05
+公開実装	replace	公開リポジトリ	tech	Microsoft の ActiveDirectoryTierModel リポジトリを指す固有の語。依頼者が選択	user	2026-12-05
 到達試験	replace	疎通確認	tech	Qiita 2 対 3,445	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 制御面	replace	コントロール プレーン	tech	Qiita 83 対 1,351、Microsoft Learn 49 対 2,701。用語集と 10 章（本全体の語。依頼者の判断待ち）	依頼者	2026-12-05
 削除標識	replace	tombstone	tech	Microsoft Learn 0 対 5（廃棄オブジェクト）。tombstone の訳として見慣れず、公式の資料の語と違う可能性がある。（全章の検査 2026-12-05）	依頼者	2026-12-05

@@ -7,7 +7,7 @@
 > [!NOTE]
 > 画面とコマンドの出力は、例として構築した Active Directory の環境で取得したもので、画面に表示される名前は本文の例と一部異なります。名前の違いと画面の見方についての注意は[本書の画面について](../README.md#本書の画面について)に、手元で試すときの注意は[実機で試すときの注意](../README.md#実機で試すときの注意)にまとめてあります。
 
-適用日: **2026-12-02**。主対象は Windows Server 2025 の Active Directory Domain Services（AD DS）およびドメイン参加済みの Windows Server 2016／2019／2022／2025、Windows 11 クライアントです。公開実装リポジトリの説明は v2.1.0（2026年9月8日）時点の構成を対象とします[[1]](#ch64-ref-1)[[2]](#ch64-ref-2)[[19]](#ch64-ref-19)。
+適用日: **2026-12-02**。主対象は Windows Server 2025 の Active Directory Domain Services（AD DS）およびドメイン参加済みの Windows Server 2016／2019／2022／2025、Windows 11 クライアントです。公開リポジトリ `ActiveDirectoryTierModel` の説明は v2.1.0（2026年9月8日）時点の構成を対象とします[[1]](#ch64-ref-1)[[2]](#ch64-ref-2)[[19]](#ch64-ref-19)。
 
 <a id="ch64-key-points" name="ch64-key-points"></a>
 
@@ -35,10 +35,10 @@
   - [2.5 段階5 強制に切り替える](#ch64-staged-enforcement)
   - [2.6 段階6 Tier 1・Tier 2 へ広げる](#ch64-stage6-expand)
   - [2.7 段階7 構成のずれを管理する運用へ移る](#ch64-stage7-drift)
-- [3. 詳細：制御の仕組み、公開実装、運用と短縮手順](#ch64-details)
+- [3. 詳細：制御の仕組み、公開リポジトリ、運用と短縮手順](#ch64-details)
   - [3.1 ユーザー権利の割り当てによるログオン拒否の仕組み](#ch64-logon-deny-rights)
   - [3.2 認証ポリシーとサイロによる KDC での制限](#ch64-kdc-auth-silos)
-  - [3.3 手作業の最小構成と公開実装（ActiveDirectoryTierModel リポジトリ）](#ch64-tier-deployment-plan)
+  - [3.3 手作業の最小構成と公開リポジトリ（ActiveDirectoryTierModel）](#ch64-tier-deployment-plan)
   - [3.4 構成のずれの検出](#ch64-tier-drift-audit)
   - [3.5 追い出しのときの短縮した進め方](#ch64-eviction-abbreviated-rollout)
   - [3.6 導入後の運用を続ける：例外による崩壊を防ぐ](#ch64-sustained-operations)
@@ -135,7 +135,7 @@ OU に「Tier 0」「Tier 1」「Tier 2」と名前を付けてオブジェク�
 
 [図64-3](#figure-64-tier-model-05)のように、変更権限の分離・ログオンと認証の分離・起点端末の分離はいずれも互いの穴を補い合います。どれか1つを欠くと、残った経路からコントロール プレーンへ到達できます。
 
-Tier 0 のログオン先と資格情報を守る仕組みは、2段に重ねて設計します。まず**基盤**として、公開実装（`ActiveDirectoryTierModel`）と同様に**ユーザー権利の割り当て（`SeDeny*LogonRight`）**で接続先のローカルセキュリティ機関（[LSA](../GLOSSARY.md#term-lsa)）における不要なログオンを拒否し[[1]](#ch64-ref-1)[[2]](#ch64-ref-2)、あわせて **`Protected Users`** により NT LAN Manager（NTLM）と資格情報キャッシュを禁じて Kerberos に限ります（[第60章 2.4節](60-privileged-access.md#ch60-protected-users)）。その基盤の上に、管理に使う**接続元の端末を制限する仕組み**として導入時期や環境要件に応じて次のいずれかを重ねます。
+Tier 0 のログオン先と資格情報を守る仕組みは、2段に重ねて設計します。まず**基盤**として、公開リポジトリ（`ActiveDirectoryTierModel`）と同様に**ユーザー権利の割り当て（`SeDeny*LogonRight`）**で接続先のローカルセキュリティ機関（[LSA](../GLOSSARY.md#term-lsa)）における不要なログオンを拒否し[[1]](#ch64-ref-1)[[2]](#ch64-ref-2)、あわせて **`Protected Users`** により NT LAN Manager（NTLM）と資格情報キャッシュを禁じて Kerberos に限ります（[第60章 2.4節](60-privileged-access.md#ch60-protected-users)）。その基盤の上に、管理に使う**接続元の端末を制限する仕組み**として導入時期や環境要件に応じて次のいずれかを重ねます。
 
 1. **認証ポリシーとサイロ**（新規導入の推奨）：[キー配布センター](../GLOSSARY.md#term-kdc)（KDC）がチケット発行時にサインイン元端末と TGT 有効期間を判定します（[3.2節](#ch64-kdc-auth-silos)）。
 2. **Windows ファイアウォールと IPsec ポリシー**（以前に導入した環境での方式）：許可した管理端末からの管理ポート接続だけをネットワーク層で通します（IPsec によるサーバー隔離は[第52章 2.7節](52-ipsec-policy.md#ch52-isolation-design)、PAW 側の通信制限は[第65章 2.6節](65-paw-build-example.md#ch65-s05-network)）。
@@ -179,13 +179,13 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
 
 ## 2. 段階ごとの進め方
 
-平常時の導入は、[第63章 3.4節](63-ad-hardening.md#ch63-bl-rollout)と同じ **測る → 監査 → 一部で試す → 強制 → 続けて確かめる** の流れに沿った 7段階で進めます。構成の構築は、必要な OU・グループ・拒否 GPO を最小限に組む**手作業の最小構成**と、Microsoft の公開実装リポジトリ `ActiveDirectoryTierModel` による一括展開のどちらでも進められます（使い分けは[3.3.3節](#ch64-manual-vs-public-impl)）。侵害からの追い出し時は、監査期間を省いて Tier 0 だけを緊急強制する短縮手順を採ります（[3.5節](#ch64-eviction-abbreviated-rollout)）。
+平常時の導入は、[第63章 3.4節](63-ad-hardening.md#ch63-bl-rollout)と同じ **測る → 監査 → 一部で試す → 強制 → 続けて確かめる** の流れに沿った 7段階で進めます。構成の構築は、必要な OU・グループ・拒否 GPO を最小限に組む**手作業の最小構成**と、Microsoft の公開リポジトリ `ActiveDirectoryTierModel` による一括展開のどちらでも進められます（使い分けは[3.3.3節](#ch64-manual-vs-public-impl)）。侵害からの追い出し時は、監査期間を省いて Tier 0 だけを緊急強制する短縮手順を採ります（[3.5節](#ch64-eviction-abbreviated-rollout)）。
 
 <a id="ch64-deployment-prerequisites" name="ch64-deployment-prerequisites"></a>
 
 ### 2.1 段階1 現状の棚卸し
 
-**目的**：「測る」の最初の作業として、現在の AD 環境で誰がどの特権を持ち、どのような攻撃経路が存在するか、また公開実装ツールの前提条件を満たしているかを把握します。
+**目的**：「測る」の最初の作業として、現在の AD 環境で誰がどの特権を持ち、どのような攻撃経路が存在するか、また公開リポジトリの前提条件を満たしているかを把握します。
 
 **始める条件**：フォレストおよびドメインの読み取り権限（棚卸し用アカウント）と、評価結果の機密レポートを安全に保管できる管理領域が用意されていること。
 
@@ -194,7 +194,7 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
 1. `Domain Admins`、`Enterprise Admins`、`Schema Admins`、`Administrators`、`Account Operators`、`Backup Operators` などの組み込み特権グループの実効メンバー（入れ子を含む）を一覧化し、サービス アカウントや休眠アカウントが混在していないかを記録します（特権グループの常設メンバー削減と休眠アカウント整理は[第63章 2.2.1節](63-ad-hardening.md#ch63-reduce-privilege-members)、管理用アカウントの分離は[第63章 2.2.4節](63-ad-hardening.md#ch63-reduce-privilege-accounts)）。
 2. 既定のコンピューター作成先（`ComputersContainer`）とユーザー作成先（`UsersContainer`）が `CN=Computers`／`CN=Users` のままか、既存の認証ポリシー・サイロがあるかを調べます。
 3. BloodHound や PingCastle などの評価ツール（[第62章 2.5節](62-security-attacks-defense-tier-model.md#ch62-assessment-tools)）で、特権グループの外にある ACL 変更権、GPO 編集権、DCSync 権限、セッション露出の経路を洗い出します。
-4. 公開実装 `microsoft/ActiveDirectoryTierModel` を利用する場合は、次の前提条件を環境と突き合わせます（手作業の最小構成で進める場合は、AD DS の製品要件だけを確認します）。
+4. 公開リポジトリ `microsoft/ActiveDirectoryTierModel` を利用する場合は、次の前提条件を環境と突き合わせます（手作業の最小構成で進める場合は、AD DS の製品要件だけを確認します）。
 
 <a id="ch64-deployment-prerequisites-c99cf81" name="ch64-deployment-prerequisites-c99cf81"></a>
 
@@ -258,7 +258,7 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
 
 **作業**：
 
-1. **並行 OU と役割グループの作成**：既存資産を元の OU に置いたまま、Tier 0／1／2 の OU と役割グループを作成します。手作業の最小構成では Tier 0 用の OU・管理グループ・ログオン拒否 GPO を最小限に作成し、公開実装を使う場合は `Deploy-TierModel.ps1` を計画モード（`-ConfirmApply` なし）で検証してから適用します（[3.3節](#ch64-tier-deployment-plan)）。
+1. **並行 OU と役割グループの作成**：既存資産を元の OU に置いたまま、Tier 0／1／2 の OU と役割グループを作成します。手作業の最小構成では Tier 0 用の OU・管理グループ・ログオン拒否 GPO を最小限に作成し、公開リポジトリを使う場合は `Deploy-TierModel.ps1` を計画モード（`-ConfirmApply` なし）で検証してから適用します（[3.3節](#ch64-tier-deployment-plan)）。
 2. **Tier 別管理アカウントの発行と保護**：個人ごとに一般業務用 ID（Tier 2）と Tier 別の管理用 ID（例：`adm-t0-...`、`adm-t1-...`）を分けます。Tier 0 の人間用管理アカウントは、AES の鍵と NTLM 非依存を確認しながら 1人ずつ `Protected Users` へ追加し、サービス アカウント・コンピューター アカウント・緊急用アカウント（break-glass）は入れません（[第60章 2.4節](60-privileged-access.md#ch60-protected-users)）。
 3. **PAW の準備（2台以上）**：Secure Boot、TPM、BitLocker、VBS／Credential Guard を備え、日常の Web 閲覧やメールを遮断した専用端末を Tier 0 管理の起点として **2台以上**用意します（1台が DC へ届かなくなっても別の PAW から Windows LAPS のパスワードを復号できるようにするためです）。GPO で構成する PAW（オンプレミス Tier 0 用）の構成例は[第65章 2.1節](65-paw-build-example.md#ch65-ex1-overview)、Intune で構成する PAW の構成例は[第65章 2.10節](65-paw-build-example.md#ch65-ex2-overview)（基本要件は[第60章 2.2節](60-privileged-access.md#ch60-trusted-admin-workstations)）にあります。
 4. **Windows LAPS の段階的な導入**（[第61章 2.1節](61-windows-laps.md#ch61-laps-platform)〜[2.4節](61-windows-laps.md#ch61-dsrm-recovery)）：
@@ -268,7 +268,7 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
    - レガシ LAPS から移行する場合は、レガシの[クライアント側拡張機能](../GLOSSARY.md#term-cse)（CSE）の有無とネイティブ ポリシー優先条件を確認し、2つの実装が同じアカウントを同時に制御しないように切り替えます。
 5. **サービス アカウントの権限削減**：Domain Admins などで動いているバックアップ・監視・業務サービスを、必要な対象サーバーだけの権限を持つ gMSA／dMSA または Tier 別アカウントへ移します。
 
-さらに詳しく：[3.3 手作業の最小構成と公開実装（ActiveDirectoryTierModel リポジトリ）](#ch64-tier-deployment-plan)
+さらに詳しく：[3.3 手作業の最小構成と公開リポジトリ（ActiveDirectoryTierModel）](#ch64-tier-deployment-plan)
 
 **終わる条件**：
 
@@ -290,7 +290,7 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
 
 1. **Kerberos Armoring（FAST）の有効化**：サインイン元デバイスの条件（`UserAllowedToAuthenticateFrom`）を KDC が評価できるよう、DC 側とクライアント側の双方で `EnableCbacAndArmor` を有効化します（[3.2.1節](#ch64-kdc-auth-silos-975b1f4)）。
 2. **全 DC での監査チャネル有効化**：既定では無効になっている `Microsoft-Windows-Authentication/AuthenticationPolicyFailures-DomainController` ログを、フォレスト内の**すべての DC** で有効化し、中央のログ基盤へ収集します[[10]](#ch64-ref-10)[[11]](#ch64-ref-11)。
-3. **監査モードでの認証ポリシーとサイロの割り当て**：認証ポリシーとサイロを `Enforce = $false`（監査モード）で作成・割り当てます。PowerShell では `-Enforce` を付けなければ監査モードです。ADAC で認証ポリシーを新規作成するときは既定が強制のため、`Only audit policy restrictions` を選びます。公開実装の `-IncludeAuthSilos` を使う場合も既定で監査モードとして作成されます[[2]](#ch64-ref-2)[[16]](#ch64-ref-16)。
+3. **監査モードでの認証ポリシーとサイロの割り当て**：認証ポリシーとサイロを `Enforce = $false`（監査モード）で作成・割り当てます。PowerShell では `-Enforce` を付けなければ監査モードです。ADAC で認証ポリシーを新規作成するときは既定が強制のため、`Only audit policy restrictions` を選びます。公開リポジトリの `-IncludeAuthSilos` を使う場合も既定で監査モードとして作成されます[[2]](#ch64-ref-2)[[16]](#ch64-ref-16)。
 4. **イベント `305` と `4624` の観測**：一定期間（代表業務サイクルを含む期間）、全 DC のイベント `305`（TGT の条件不一致）および `306`（[サービス チケット](../GLOSSARY.md#term-service-ticket)の条件不一致）と、Tier 1／Tier 2 ホストの `4624` を観測し、上位 ID が下位ホストへログオンしている箇所を特定して解消します[[10]](#ch64-ref-10)[[16]](#ch64-ref-16)。
 5. **NTLM・Lightweight Directory Access Protocol（LDAP）シンプルバインド経路の個別点検**：NTLM 認証と [LDAP](../GLOSSARY.md#term-ldap) シンプルバインドは、監査モードの `305` に現れません。強制すると、NTLM は既定では拒否され（イベント `101`。認証ポリシーの `UserAllowedNTLMNetworkAuthentication` を設定したアカウントは例外）、LDAP シンプルバインドは認証ポリシーの判定を受けません。Remote Authentication Dial-In User Service（RADIUS）／VPN などの依存経路は、`305` とは別に棚卸しします[[16]](#ch64-ref-16)。
 
@@ -369,7 +369,7 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
 1. 業務サーバー群をシステム単位で `Tier 1 Member Servers` 配下の OU へ順次移動し、`Account Restrictions` GPO（Tier 0 と Tier 2 の管理グループを拒否）が適用された状態で業務が継続することを確かめます。
 2. 一般業務用 PC を部署単位で `Tier 2 End-User Devices` 配下の OU へ順次移動し、Tier 0 および Tier 1 の管理グループからのログオンを拒否します。
 3. Tier 1・Tier 2 の管理アカウントについても、段階4と同様に監査モードの認証ポリシーとサイロを適用して `305` が 0件であることを確認したうえで強制へ切り替えます。
-4. Tier モデルの外にある未分類コンピューターには、安全網として、Tier 0 の管理グループを対象にしたドメイン ルート直下の制限 GPO（公開実装では `*- Tier Model Account Restrictions`）をリンクします。有効化の前に、`Domain Controllers` OU、DC 以外の Tier 0 資産（AD CS、Entra Connect、仮想化・バックアップ基盤など）の OU、Tier 0 PAW の OU が適用対象から除外されていることと、組み込みの `Administrator` の扱いを確かめてください（除外の仕組みは[3.1.2節](#ch64-logon-deny-rights-169eeba)）[[14]](#ch64-ref-14)。あわせて `redircmp` の適用を完了させます。
+4. Tier モデルの外にある未分類コンピューターには、安全網として、Tier 0 の管理グループを対象にしたドメイン ルート直下の制限 GPO（公開リポジトリでは `*- Tier Model Account Restrictions`）をリンクします。有効化の前に、`Domain Controllers` OU、DC 以外の Tier 0 資産（AD CS、Entra Connect、仮想化・バックアップ基盤など）の OU、Tier 0 PAW の OU が適用対象から除外されていることと、組み込みの `Administrator` の扱いを確かめてください（除外の仕組みは[3.1.2節](#ch64-logon-deny-rights-169eeba)）[[14]](#ch64-ref-14)。あわせて `redircmp` の適用を完了させます。
 
 さらに詳しく：[3.3.2 展開の順序と作られるオブジェクト](#ch64-tier-deployment-plan-914c790)、[3.6 導入後の運用を続ける：例外による崩壊を防ぐ](#ch64-sustained-operations)
 
@@ -391,7 +391,7 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
 
 **作業**：
 
-1. `Audit-TierModel.ps1`（公開実装利用時）を定期的に実行し、OU の削除防止・継承ブロック、GPO のリンク順、OU 委任の[アクセス制御エントリ](../GLOSSARY.md#term-ace)（ACE）、[ADMX](../GLOSSARY.md#term-admx-adml) ハッシュのずれを JSON／HTML で記録します（[3.4.1節](#ch64-tier-drift-audit-6a9a475)）[[17]](#ch64-ref-17)。
+1. `Audit-TierModel.ps1`（公開リポジトリを使う場合）を定期的に実行し、OU の削除防止・継承ブロック、GPO のリンク順、OU 委任の[アクセス制御エントリ](../GLOSSARY.md#term-ace)（ACE）、[ADMX](../GLOSSARY.md#term-admx-adml) ハッシュのずれを JSON／HTML で記録します（[3.4.1節](#ch64-tier-drift-audit-6a9a475)）[[17]](#ch64-ref-17)。
 2. 監査スクリプトの検査対象外となる「特権グループのメンバー変化」「期待していない余分な ACE」「Tier 1／2 ホストへの Tier 0 アカウントのログオン（`4624`）」を、イベント監視（`4728`／`4732`／`4756`・`5136`・`4624`）と定期棚卸しスクリプトで継続監視します（[3.4.2節](#ch64-tier-drift-audit-235fdc7)）。
 3. 周辺 Tier 0 基盤（AD CS テンプレート ACL、Entra Connect、ハイパーバイザー、バックアップ基盤）の管理者一覧も、AD 側の権限棚卸しと同じ周期で突き合わせます。
 
@@ -406,7 +406,7 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
 
 <a id="ch64-details" name="ch64-details"></a>
 
-## 3. 詳細：制御の仕組み、公開実装、運用と短縮手順
+## 3. 詳細：制御の仕組み、公開リポジトリ、運用と短縮手順
 
 <a id="ch64-logon-deny-rights" name="ch64-logon-deny-rights"></a>
 
@@ -466,9 +466,9 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
 安全網の GPO をドメインのルートに置くときは、[第63章 2.3節](63-ad-hardening.md#ch63-logon-restriction)の決まり（災害復旧で組み込みの `Administrator` が使えなくなるおそれを防ぐため、組み込みの `Administrator` を拒否する GPO はドメイン直下にリンクしない）を守ります。この決まりを守ったまま、Tier モデルでログオン拒否 GPO を届ける範囲は、次の2つで決めます。
 
 - **OU 単位でのリンク（基本）**：Tier 0 の管理グループのログオンを拒否する GPO は、ドメイン直下ではなく、Tier 1・Tier 2 のメンバー サーバーやワークステーションの OU だけにリンクします。これにより、**`Domain Controllers` OU、DC 以外の Tier 0 資産（AD CS、Entra Connect、仮想化・バックアップ基盤など）の OU、および Tier 0 PAW の OU**には拒否 GPO 自体が届きません。
-- **ドメイン直下に安全網の拒否 GPO を置く場合の除外方法**：`CN=Computers` など未分類のコンピューターを補う安全網としてドメインのルートへリンクする GPO（[3.3節](#ch64-tier-deployment-plan)の公開実装では `*- Tier Model Account Restrictions`）は、組み込みの `Administrator` 向け GPO とは別個に設け、リンクを無効にした状態で作って除外を確認してから有効にします[[14]](#ch64-ref-14)。ドメイン直下の GPO は配下のすべての OU へ継承されるため、`Domain Controllers` OU で継承をブロックする（ドメイン直下のほかの GPO まで届かなくなる）のではなく、次の手段で Tier 0 の資産と PAW を適用対象から除外します。
+- **ドメイン直下に安全網の拒否 GPO を置く場合の除外方法**：`CN=Computers` など未分類のコンピューターを補う安全網としてドメインのルートへリンクする GPO（[3.3節](#ch64-tier-deployment-plan)の公開リポジトリでは `*- Tier Model Account Restrictions`）は、組み込みの `Administrator` 向け GPO とは別個に設け、リンクを無効にした状態で作って除外を確認してから有効にします[[14]](#ch64-ref-14)。ドメイン直下の GPO は配下のすべての OU へ継承されるため、`Domain Controllers` OU で継承をブロックする（ドメイン直下のほかの GPO まで届かなくなる）のではなく、次の手段で Tier 0 の資産と PAW を適用対象から除外します。
   - **DC への適用除外**：GPO のセキュリティ フィルター（ACL）で `Domain Controllers` と `Read-only Domain Controllers` に **`Apply group policy`（グループ ポリシーの適用）の明示的な拒否（Deny）**を設定します。明示的な拒否はリンクを「強制（Enforced）」にしても優先されるため、誤操作があっても DC へ適用されません[[14]](#ch64-ref-14)。
-  - **DC 以外の Tier 0 資産および Tier 0 PAW への適用除外**：同じように Tier 0 サーバー／PAW のコンピューター グループへ `Apply group policy` の明示的な拒否を設定するか、公開実装のように各 Tier 0 OU に専用の `Account Restrictions` GPO をリンクして5つの `SeDeny*LogonRight` を上書きします（ユーザー権利の割り当ては親 GPO と合算されず、下位 OU の設定で置き換わるためです[[14]](#ch64-ref-14)）。上書きに頼る場合は、ドメイン直下の GPO リンクを「強制（Enforced）」にしないでください（強制にすると親の GPO が優先され、Tier 0 の資産と PAW へ拒否が届いてしまいます）。
+  - **DC 以外の Tier 0 資産および Tier 0 PAW への適用除外**：同じように Tier 0 サーバー／PAW のコンピューター グループへ `Apply group policy` の明示的な拒否を設定するか、公開リポジトリと同じように各 Tier 0 OU に専用の `Account Restrictions` GPO をリンクして5つの `SeDeny*LogonRight` を上書きします（ユーザー権利の割り当ては親 GPO と合算されず、下位 OU の設定で置き換わるためです[[14]](#ch64-ref-14)）。上書きに頼る場合は、ドメイン直下の GPO リンクを「強制（Enforced）」にしないでください（強制にすると親の GPO が優先され、Tier 0 の資産と PAW へ拒否が届いてしまいます）。
   - **組み込みの `Administrator`（RID 500）の扱い**：ユーザー権利の拒否では、グループへの拒否から特定のユーザーだけを外せません。組み込みの `Administrator` は既定で `Domain Admins` に属するため、**拒否の一覧に組み込みの `Administrator` を直接入れない**ことに加え、非常時のローカル復旧で RID 500 を残す必要がある安全網 GPO では `Domain Admins` ではなく**組み込みの `Administrator` を含まない専用の Tier 0 管理グループ（`Tier0Admins` や `Tier0Operators` など、[4.4.9節](#ch64-screen-verify-54-05-k-section)）**を拒否の対象にします（`Domain Admins` への拒否は、下位の層の OU にリンクした GPO で適用します）。
 
 2つ目は、**許可と拒否の優先関係**です。あるアカウントが、同じ端末の実効ポリシーで `SeRemoteInteractiveLogonRight`（許可）と `SeDenyRemoteInteractiveLogonRight`（拒否）の両方に当たる場合、拒否が優先されます[[7]](#ch64-ref-7)。緊急用アカウント（break-glass）や自動化のアカウントが、DC や Tier 0 の機器に届く GPO の拒否の対象に入れ子のグループ経由で入っていると、必要なときに DC のコンソールでも使えなくなります。下位の層向けのログオン拒否 GPO には、入ったままで構いません。導入の前に、DC や Tier 0 に適用される GPO の拒否対象と、入れ子になったグループのメンバーを、入れ子をたどって確かめてください。
@@ -569,11 +569,11 @@ Tier モデルは強力な管理境界ですが、AD セキュリティのすべ
 
 <a id="ch64-tier-deployment-plan" name="ch64-tier-deployment-plan"></a>
 
-### 3.3 手作業の最小構成と公開実装（ActiveDirectoryTierModel リポジトリ）
+### 3.3 手作業の最小構成と公開リポジトリ（ActiveDirectoryTierModel）
 
 前提：[2.1 段階1 現状の棚卸し](#ch64-deployment-prerequisites)、[3.1 ユーザー権利の割り当てによるログオン拒否の仕組み](#ch64-logon-deny-rights)、[3.2 認証ポリシーとサイロによる KDC での制限](#ch64-kdc-auth-silos)
 
-[3.1節](#ch64-logon-deny-rights)と[3.2節](#ch64-kdc-auth-silos)で解説した制御は、既存の OU 構造に合わせて手作業で最小限に組むことも、Microsoft の公開リポジトリ `ActiveDirectoryTierModel` を使って一括展開することもできます。公開実装は計画モードでの事前検証を既定とし、OU・グループ・ACL・GPO・サイロを定義データから一貫して展開します。
+[3.1節](#ch64-logon-deny-rights)と[3.2節](#ch64-kdc-auth-silos)で解説した制御は、既存の OU 構造に合わせて手作業で最小限に組むことも、Microsoft の公開リポジトリ `ActiveDirectoryTierModel` を使って一括展開することもできます。公開リポジトリのスクリプトは計画モードでの事前検証を既定とし、OU・グループ・ACL・GPO・サイロを定義データから一貫して展開します。
 
 <a id="ch64-tier-deployment-plan-bd3fcc7" name="ch64-tier-deployment-plan-bd3fcc7"></a>
 
@@ -649,17 +649,17 @@ Phase 5で作成される Account Restrictions の GPO では、サーバーの 
 
 <a id="ch64-manual-vs-public-impl" name="ch64-manual-vs-public-impl"></a>
 
-#### 3.3.3 手作業の最小構成と公開実装の使い分け
+#### 3.3.3 手作業の最小構成と公開リポジトリの使い分け
 
-すべての環境で `ActiveDirectoryTierModel` をそのまま実行できるわけではありません。日本語版の Windows Server で作成したドメインは公開実装の `en-US` 前提を満たさず（[2.1.1節](#ch64-deployment-prerequisites-c99cf81)）、既存の OU 構造を大きく組み替えられない環境や、侵害からの追い出し時に Tier 0 だけを急いで保護する場面でも、手作業の最小構成が現実的です。両者の違いは次のとおりです。
+すべての環境で `ActiveDirectoryTierModel` をそのまま実行できるわけではありません。日本語版の Windows Server で作成したドメインは公開リポジトリの `en-US` 前提を満たさず（[2.1.1節](#ch64-deployment-prerequisites-c99cf81)）、既存の OU 構造を大きく組み替えられない環境や、侵害からの追い出し時に Tier 0 だけを急いで保護する場面でも、手作業の最小構成が現実的です。両者の違いは次のとおりです。
 
-| 比較項目 | 手作業の最小構成 | 公開実装（`ActiveDirectoryTierModel`） |
+| 比較項目 | 手作業の最小構成 | 公開リポジトリ（`ActiveDirectoryTierModel`） |
 | --- | --- | --- |
 | **向いている環境・場面** | 日本語版 OS のドメイン、既存 OU を大きく変えられない環境、まず Tier 0 だけを保護したい場合、追い出し時の短縮手順（[3.5節](#ch64-eviction-abbreviated-rollout)） | 英語（`en-US`）環境で、Tier 0〜2 の標準 OU・役割グループ・ACL・GPO・ADMX を新規または大規模に一括展開したい場合 |
 | **最小限そろえる要素** | Tier 0 用の管理アカウント・役割グループ・PAW（2台以上）、メンバー サーバー（Tier 0 以外の層）とワークステーションの OU へ適用するログオン拒否 GPO（`Domain Admins`・`Enterprise Admins`・Tier 0 管理グループに5種、`Administrators` は非ローカルの3種のみ。DC・AD CS・Entra Connect などの Tier 0 資産と PAW の OU は除外。詳細は[第63章 2.3節](63-ad-hardening.md#ch63-logon-restriction)）、`Protected Users` への段階的編入、接続元の端末の制限として新規導入なら認証ポリシーとサイロ | Phase 1〜6 の OU・グループ・ドメイン参加アカウント・OU 委任 ACL・各種 GPO・ADMX／ADML と任意のオプション（`-IncludeAuthSilos`、`-IncludeWinLaps` など） |
 | **強みと注意点** | 既存設計への影響が小さく、必要な範囲からすぐ強制できる。一方、手作業ゆえに拒否対象の漏れや GPO リンク順の誤りを防ぐ点検一覧が必須 | 宣言的な計画モードと `Audit-TierModel.ps1` による差分監査が使える。一方、前提条件（PowerShell 7、Pester 5.x、`en-US`）や子ドメインの既知 Issue を事前確認する必要がある |
 
-手作業の最小構成を採る場合でも、公開実装の JSON 定義や Account Restrictions GPO の拒否対象一覧（[4.4.9節](#ch64-screen-verify-54-05-k-section)）は設計の参照基準として活用できます。
+手作業の最小構成を採る場合でも、公開リポジトリの JSON 定義や Account Restrictions GPO の拒否対象一覧（[4.4.9節](#ch64-screen-verify-54-05-k-section)）は設計の参照基準として活用できます。
 
 実機で確かめる：[4.4 段階3・6・7の確認：Tier の展開計画と適用結果を確認する](#ch64-observe-tier-deployment-plan)
 
@@ -749,7 +749,7 @@ DC 入れ替え後の回復の段階5で強制する**最小のログオン拒�
 | **省けない（DC 入れ替え直後）** | 最小ログオン拒否 GPO の即時強制（`Domain Controllers` OU・他 Tier 0 資産 OU・Tier 0 PAW OU を除外、監査待ちなし） | 再接続後に下位端末へ攻撃者が残っていても Tier 0 資格情報の露出経路を断つため |
 | **再接続後へ先送り** | Tier 1・Tier 2 の OU 分離、サーバー・端末管理者アカウントの分離と移行 | 部門横断の調整が必要で、秘匿が必要な追い出し期間中には完了できない |
 | **再接続後へ先送り** | 認証ポリシーとサイロの業務サイクルを通じた監査（イベント `305`）と強制への切り替え（監査モードの作成・割り当て自体は回復の段階5で可） | `EnableCbacAndArmor` 展開と業務サイクル観測が必要なため、再接続後に平常時の段階4・5 → 段階6 → 段階7 へ合流して進める |
-| **再接続後へ先送り** | 公開実装の完全展開と構成ドリフト監査の定常化 | 切断中は手作業の最小構成（[3.3.3節](#ch64-manual-vs-public-impl)）で保護し、再接続後に定着させる |
+| **再接続後へ先送り** | 公開リポジトリによる完全展開と構成ドリフト監査の定常化 | 切断中は手作業の最小構成（[3.3.3節](#ch64-manual-vs-public-impl)）で保護し、再接続後に定着させる |
 
 切断期間中の全体の流れでは、回復の段階4〜5のオンプレミス AD 作業をその日だけ使う一時的な特権アカウントで進め、回復の段階6〜8は新しい人間の Tier 0 管理アカウントを基本に進めます（どちらも DC、PAW、AD CS のサーバーなど Tier 0 の機器だけで使うため、回復の段階5の下位の層へのログオン拒否 GPO によって遮断されません。一時的な特権アカウントは、新しいアカウントが使えなくなった場合の予備として残します）。まず DC の入れ替えと 1回目の `krbtgt` リセットを終えてから（[第66章 2.4節](66-post-compromise-forest-recovery.md#ch66-stage5-replace-dcs)）、回復の段階5で依存するサービス・スケジュール タスクの切り替え、特権を外せるサービス アカウントの特権グループ除外、および特権を残すサービス アカウントの作り直しを先に済ませたうえで、本章の最小 Tier 0 制限、第1波の AD ハーデニング項目、これまでの人間の特権アカウントの特権グループからの除外と無効化、新しい DC への ITDR（Identity Threat Detection and Response）・EDR センサー導入を実施します。最後に、新しい人間の Tier 0 管理アカウントで PAW から管理できることを確かめます（[第66章 2.5.1節](66-post-compromise-forest-recovery.md#ch66-hardening-tactical)）。
 
@@ -793,7 +793,7 @@ PAW が 1台だけでは障害や設定誤りで DC に届かなくなったと�
 
 ### 3.7 設定値・既定値・上限の一覧
 
-前提：[3.1 ユーザー権利の割り当てによるログオン拒否の仕組み](#ch64-logon-deny-rights)、[3.2 認証ポリシーとサイロによる KDC での制限](#ch64-kdc-auth-silos)、[3.3 手作業の最小構成と公開実装（ActiveDirectoryTierModel リポジトリ）](#ch64-tier-deployment-plan)
+前提：[3.1 ユーザー権利の割り当てによるログオン拒否の仕組み](#ch64-logon-deny-rights)、[3.2 認証ポリシーとサイロによる KDC での制限](#ch64-kdc-auth-silos)、[3.3 手作業の最小構成と公開リポジトリ（ActiveDirectoryTierModel）](#ch64-tier-deployment-plan)
 
 本章で扱うログオン拒否、認証ポリシーとサイロ、Kerberos Armoring、および `microsoft/ActiveDirectoryTierModel` v2.1.0 の主な設定値と条件は次のとおりです。
 
@@ -823,7 +823,7 @@ PAW が 1台だけでは障害や設定誤りで DC に届かなくなったと�
 | `dc01.ad.example.com`（ドメイン `ad.example.com`） | 例のドメイン `ad.example.com` の DC（[PDC エミュレーター](../GLOSSARY.md#term-pdc-emulator)、GPO・認証ポリシー・`SDProp` の操作先） | 4.2、4.3、4.5〜4.10 |
 | `srv01.ad.example.com` | メンバー サーバー（ログオン拒否 GPO・`SeDenyNetworkLogonRight` の適用先、または認証ポリシーの許可先） | 4.8、4.9、4.10 |
 | `client02` | ドメイン参加クライアント端末（ログオン拒否・認証ポリシー条件外の接続元端末） | 4.8、4.9、4.10 |
-| `FDC01.contoso.net`（フォレスト `contoso.net`） | 公開実装 `microsoft/ActiveDirectoryTierModel` の計画モードと一括展開を見せる別のフォレストの DC | 4.4 |
+| `FDC01.contoso.net`（フォレスト `contoso.net`） | 公開リポジトリ `microsoft/ActiveDirectoryTierModel` の計画モードと一括展開を見せる別のフォレストの DC | 4.4 |
 
 本章の第4部で状態を変える操作と戻し方は、次の表のとおりです。
 
@@ -930,7 +930,7 @@ if ($compObj.ObjectClass -eq 'container') {
 
 ### 4.4 段階3・6・7の確認：Tier の展開計画と適用結果を確認する
 
-公開実装の[展開計画](#ch64-tier-deployment-plan)に示された作成・更新の予定と、別のフォレスト（`contoso.net`）における実際の適用結果を比較します。適用結果の `Errors` と `Converged` の値は、`Audit-TierModel.ps1` で構成の定義と比べて確かめます（[3.4.1節](#ch64-tier-drift-audit-6a9a475)）。
+公開リポジトリの[展開計画](#ch64-tier-deployment-plan)に示された作成・更新の予定と、別のフォレスト（`contoso.net`）における実際の適用結果を比較します。適用結果の `Errors` と `Converged` の値は、`Audit-TierModel.ps1` で構成の定義と比べて確かめます（[3.4.1節](#ch64-tier-drift-audit-6a9a475)）。
 
 <a id="ch64-screen-verify-54-05-a-section" name="ch64-screen-verify-54-05-a-section"></a>
 
