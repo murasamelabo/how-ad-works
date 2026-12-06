@@ -547,7 +547,7 @@ export const figures = [
         { title: 'DC のイベント', icon: 'scroll-text', cells: [
           { tone: 'ok', title: '先行する DCSync（4662）や\nDC 侵害の記録' },
           null,
-          { tone: 'ok', title: '先行 4768 のない 4769', detail: '暗号型や有効期間の異常\nPAC 検証失敗' },
+          { tone: 'ok', title: '先行 4768 のない 4769', detail: '暗号化の種類や有効期間の異常\nPAC 検証失敗' },
           { tone: 'ok', title: '接続先サーバーの 4624', detail: 'Kerberos・LogonType 3' }] },
         { title: 'MDI のアラート', icon: 'shield-alert', cells: [
           null,

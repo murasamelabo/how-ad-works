@@ -140,7 +140,7 @@ export const figures = [
     blocks: [{ type: 'topology', groups: [
       { id: 'g1', title: '2つの有効期間', icon: 'clock', nodes: [
         { id: 'hA', title: '削除済みオブジェクトの\n有効期間', detail: 'msDS-DeletedObjectLifetime\n未設定のときは次の値と同じ', icon: 'timer' },
-        { id: 'hB', title: '削除標識の\n有効期間', detail: 'tombstoneLifetime\n未設定のときは60日', icon: 'timer' }] },
+        { id: 'hB', title: 'tombstone の\n有効期間', detail: 'tombstoneLifetime\n未設定のときは60日', icon: 'timer' }] },
       { id: 'g2', title: 'Recycle Bin の復元', icon: 'recycle', nodes: [
         { id: 'bar1', title: 'Recycle Bin で復元できる', detail: 'Deleted の間だけ', icon: 'circle-check', tone: 'ok' },
         { id: 'r1', title: 'Recycled になる', detail: '完全には復元できない', icon: 'circle-x', tone: 'ng' }] },

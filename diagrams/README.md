@@ -954,7 +954,7 @@
 | [図31-30](../articles/31-kerberos.md#figure-31-kerberos-45) | 時計がずれた機器と、エラー37が現れる交換 | [PNG](../images/31-kerberos-45.png) |
 | [図31-31](../articles/31-kerberos.md#figure-31-kerberos-03) | 委任と許可の配置 | [PNG](../images/31-kerberos-03.png) |
 | [図31-32](../articles/31-kerberos.md#figure-31-kerberos-24) | 3つの委任方式の違い | [PNG](../images/31-kerberos-24.png) |
-| [図31-33](../articles/31-kerberos.md#figure-31-kerberos-33) | 暗号型を決める3つの条件と、イベントの項目 | [PNG](../images/31-kerberos-33.png) |
+| [図31-33](../articles/31-kerberos.md#figure-31-kerberos-33) | 暗号化の種類を決める3つの条件と、イベントの項目 | [PNG](../images/31-kerberos-33.png) |
 | [図31-34](../articles/31-kerberos.md#figure-31-kerberos-27) | KB5073381による既定の変更の段階 | [PNG](../images/31-kerberos-27.png) |
 | [図31-35](../articles/31-kerberos.md#figure-31-kerberos-30) | 認証を記録する4つの地点 | [PNG](../images/31-kerberos-30.png) |
 | [図31-36](../articles/31-kerberos.md#figure-31-kerberos-31) | チケットの種類と、チケットを暗号化する鍵 | [PNG](../images/31-kerberos-31.png) |

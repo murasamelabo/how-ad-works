@@ -39,7 +39,7 @@ export const figures = [
   { id: '67-security-audit-logs-05', title: '認証イベントとログオンイベントの記録分担', message: 'Kerberos は DC へ 4768・4769 が、NTLM は 4776 が残る',
     blocks: [{ type: 'topology', gap: 60, groups: [
       { id: 'gk', title: 'Kerberos 経路', icon: 'ticket', nodes: [
-        { id: 'k2', title: 'DC（KDC）', detail: '4768・4769・4771\n暗号型と発信元 IP', icon: S },
+        { id: 'k2', title: 'DC（KDC）', detail: '4768・4769・4771\n暗号化の種類と発信元 IP', icon: S },
         { id: 'k1', title: 'クライアント', detail: 'TGT と TGS を取得し\nサーバーへ直接提示', icon: 'monitor' },
         { id: 'k3', title: '接続先サーバー', detail: '4624（Kerberos）\nチケットをローカル検証', icon: 'hard-drive' }] },
       { id: 'gn', title: 'NTLM 経路', icon: 'key-round', nodes: [

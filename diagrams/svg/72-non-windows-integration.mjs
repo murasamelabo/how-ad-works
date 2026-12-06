@@ -18,16 +18,16 @@ export const figures = [
       { from: 'n1', to: 'l1', bi: true }, { from: 'n2', to: 'l2', bi: true }, { from: 'n3', to: 'l3', bi: true },
       { from: 'l1', to: 'd1', bi: true }, { from: 'l2', to: 'd2', bi: true }, { from: 'l3', to: 'd3', bi: true }] }] },
 
-  { id: '72-non-windows-integration-03', title: '非 Windows 連携で認証・認可が止まる主な箇所', message: '名前解決と時刻、鍵と暗号型、UID/GID 解決、通信保護と認可で典型的な症状が異なる',
+  { id: '72-non-windows-integration-03', title: '非 Windows 連携で認証・認可が止まる主な箇所', message: '名前解決と時刻、鍵と暗号化の種類、UID/GID 解決、通信保護と認可で典型的な症状が異なる',
     blocks: [{ type: 'topology', gap: 110, groups: [
       { id: 'gf', title: '非 Windows 連携で障害が起きやすい4つの境界', icon: 'octagon-alert', nodes: [
         { id: 's1', title: '1. 名前解決と時刻', detail: 'DNS SRV 未解決\n逆引きで SPN 変化\n5分超の時刻差', icon: 'globe' },
-        { id: 's2', title: '2. 鍵と暗号型', detail: 'kvno の世代ずれ\nRC4 のみ旧 keytab\nソルト不一致', icon: 'key-round' },
+        { id: 's2', title: '2. 鍵と暗号化の種類', detail: 'kvno の世代ずれ\nRC4 のみ旧 keytab\nソルト不一致', icon: 'key-round' },
         { id: 's3', title: '3. UID／GID 解決', detail: 'マッピング方式混在\nRID スライス上限超\nPOSIX 属性未設定', icon: 'user-check' },
         { id: 's4', title: '4. 通信保護と認可', detail: '未署名 LDAP 拒否\nCBT 不整合\nGPO ログオン拒否', icon: 'shield-check' }] },
       { id: 'go', title: '主な症状', icon: 'circle-alert', nodes: [
         { id: 'o1', title: '主な症状', detail: 'KDC に到達できない\nClock skew', tone: 'ng' },
-        { id: 'o2', title: '主な症状', detail: 'AP_ERR_MODIFIED\n暗号型エラー（14）', tone: 'ng' },
+        { id: 'o2', title: '主な症状', detail: 'AP_ERR_MODIFIED\n暗号化の種類のエラー（14）', tone: 'ng' },
         { id: 'o3', title: '主な症状', detail: 'id を解決できない\nNFS 所有者不一致', tone: 'ng' },
         { id: 'o4', title: '主な症状', detail: '強認証要求エラー\nSSH ログイン拒否', tone: 'ng' }] }
     ], links: [{ from: 's1', to: 's2', n: '1' }, { from: 's2', to: 's3', n: '2' }, { from: 's3', to: 's4', n: '3' }, { from: 's1', to: 'o1', dash: true }, { from: 's2', to: 'o2', dash: true }, { from: 's3', to: 'o3', dash: true }, { from: 's4', to: 'o4', dash: true }] }] },
@@ -62,16 +62,16 @@ export const figures = [
         { id: 'b2', title: '結果：AD 登録値をそのまま採用', detail: 'uid=10051（linuser1）\ngid=10050（unix-ops）' }] }
     ], links: [{ from: 'a1', to: 'a2', label: 'スライス計算' }, { from: 'b1', to: 'b2', label: '属性読取' }, { from: 'a2', to: 'w1', dash: true }, { from: 'b2', to: 'w1', dash: true }] }] },
 
-  { id: '72-non-windows-integration-06', title: 'サービス keytab の生成・配置とチケット復号の流れ', message: 'アカウントの鍵から作った keytab を配置し、チケットを SPN・kvno・暗号型の一致でローカル復号する',
+  { id: '72-non-windows-integration-06', title: 'サービス keytab の生成・配置とチケット復号の流れ', message: 'アカウントの鍵から作った keytab を配置し、チケットを SPN・kvno・暗号化の種類の一致でローカル復号する',
     blocks: [{ type: 'lanes', lanes: [{ id: 'ga', title: 'AD DS（KDC）', icon: 'server' }, { id: 'gm', title: '鍵の書き出し・配布', icon: 'package' }, { id: 'gc', title: 'クライアント', icon: 'monitor' }, { id: 'gs', title: '非 Windows サービス ホスト', icon: 'terminal' }],
       steps: [
         { id: 'a1', lane: 'ga', row: 0, title: 'サービス アカウント', detail: 'svc-linweb\nUPN／SPN：\nHTTP/linux01...' },
         { id: 'm1', lane: 'gm', row: 0, title: 'ktpass／\nmsktutil／adcli', detail: 'アカウント鍵から\n生成し安全な経路で\n配置' },
         { id: 's1', lane: 'gs', row: 0, title: '/etc/\nkrb5.http.keytab', detail: 'kvno=3・aes256-cts\nSPN：\nHTTP/linux01...' },
-        { id: 'a2', lane: 'ga', row: 1, title: '暗号型と鍵世代', detail: 'SupportedEncryption\nTypes = 24\n（AES128＋AES256）\nKeyVersionNumber = 3' },
+        { id: 'a2', lane: 'ga', row: 1, title: '暗号化の種類と\n鍵世代', detail: 'SupportedEncryption\nTypes = 24\n（AES128＋AES256）\nKeyVersionNumber = 3' },
         { id: 'a3', lane: 'ga', row: 2, title: 'TGS チケット発行', detail: '最新 kvno（3）の\nAES 鍵でチケット\n暗号化部分を生成' },
         { id: 'c1', lane: 'gc', row: 2, title: 'ブラウザ／curl 等', detail: 'KDC から TGS を\n取得し AP-REQ\n（SPNEGO）で提示' },
-        { id: 's2', lane: 'gs', row: 2, title: 'GSSAPI\nローカル復号', detail: 'SPN・kvno・暗号型を\nkeytab と照合して復号\n（DC 照会なしで検証）', tone: 'ok' }],
+        { id: 's2', lane: 'gs', row: 2, title: 'GSSAPI\nローカル復号', detail: 'SPN・kvno・\n暗号化の種類を\nkeytab と照合して復号\n（DC 照会なしで検証）', tone: 'ok' }],
       links: [{ from: 'a1', to: 'm1', label: '鍵抽出', n: '1' }, { from: 'm1', to: 's1', label: '配置', n: '2' }, { from: 'a3', to: 'c1', label: 'TGS', n: '3' }, { from: 'c1', to: 's2', label: 'AP 提示', n: '4' }, { from: 's1', to: 's2', label: '鍵参照' }] }] },
 
   { id: '72-non-windows-integration-07', title: 'アプライアンスと OSS の LDAP バインド方式と保護要件', message: '平文 Simple Bind は署名強制で拒否されるため、LDAPS/StartTLS または SASL GSSAPI を選ぶ',
@@ -137,10 +137,10 @@ export const figures = [
         { id: 'ln', title: 'Linux メンバー（linux01）', detail: 'Debian Linux（ドメイン参加済み）\nrealmd・adcli・SSSD・krb5-user\nkrb5.keytab＋krb5.http.keytab', icon: 'terminal' }] }
     ], links: [{ from: 'dc', to: 'ln', label: 'Kerberos／LDAP', bi: true }, { from: 'cl', to: 'dc', label: 'AD 照会' }, { from: 'cl', to: 'op', label: 'SSH 実行' }, { from: 'ln', to: 'op', dash: true }] }] },
 
-  { id: '72-non-windows-integration-12', title: '非 Windows 連携の障害切り分け手順（4段階の確認順）', message: 'DNS と時刻、鍵と暗号型、ID とキャッシュ、LDAP と認可の4段階を下位の手順から順に切り分ける',
+  { id: '72-non-windows-integration-12', title: '非 Windows 連携の障害切り分け手順（4段階の確認順）', message: 'DNS と時刻、鍵と暗号化の種類、ID とキャッシュ、LDAP と認可の4段階を下位の手順から順に切り分ける',
     blocks: [{ type: 'topology', gap: 50, groups: [
       { id: 'g1', title: '手順 1', icon: 'globe', nodes: [{ id: 'k1', title: 'DNS と時刻', detail: 'dig SRV _ldap._tcp\n_kerberos._tcp\nrdns = false 確認\nchronyc で 5分以内' }] },
-      { id: 'g2', title: '手順 2', icon: 'key-round', nodes: [{ id: 'k2', title: '鍵と暗号型', detail: 'klist -ke で kvno\nAD の kvno と比較\n暗号型=24（AES）\nkinit -k で検証' }] },
+      { id: 'g2', title: '手順 2', icon: 'key-round', nodes: [{ id: 'k2', title: '鍵と暗号化の種類', detail: 'klist -ke で kvno\nAD の kvno と比較\n暗号化の種類=24（AES）\nkinit -k で検証' }] },
       { id: 'g3', title: '手順 3', icon: 'user-check', nodes: [{ id: 'k3', title: 'ID とキャッシュ', detail: 'id・getent で解決\nldap_id_mapping\nsss_cache -E 実行\nPOSIX 属性確認' }] },
       { id: 'g4', title: '手順 4', icon: 'shield-check', nodes: [{ id: 'k4', title: 'LDAP と認可', detail: 'ldapwhoami GSSAPI\nLDAPS 証明書検証\nSSSD ログ・GPO\nDC 4768／4769／2889' }] }
     ], links: [{ from: 'k1', to: 'k2', n: '1' }, { from: 'k2', to: 'k3', n: '2' }, { from: 'k3', to: 'k4', n: '3' }] }],

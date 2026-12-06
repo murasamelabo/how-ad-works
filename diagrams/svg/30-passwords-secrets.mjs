@@ -6,7 +6,7 @@ export const figures = [
       { id: 'gp', title: '元になる値', icon: 'key-round', nodes: [{ id: 'pw', title: 'パスワード', detail: '利用者が入力する\n文字列', icon: 'key-round' }] },
       { id: 'gv', title: 'パスワードから作られる値', icon: 'hash', nodes: [
         { id: 'nt', title: 'NT ハッシュ', detail: 'MD4・ソルトなし', icon: 'hash' },
-        { id: 'kb', title: 'Kerberos の鍵', detail: '暗号型ごと・ソルトあり', icon: 'key-round' },
+        { id: 'kb', title: 'Kerberos の鍵', detail: '暗号化の種類ごと・ソルトあり', icon: 'key-round' },
         { id: 'cv', title: 'キャッシュされた検証値', detail: 'NT ハッシュとユーザー名', icon: 'archive' },
         { id: 'lm', title: 'LM ハッシュ', detail: '既定では作らない', icon: 'ban' }] },
       { id: 'gu', title: '使われる場所', icon: 'log-in', nodes: [

@@ -70,7 +70,7 @@ export const figures = [
         { id: 'e4', title: '他ドメインの GC に値を配る', detail: 'GC の部分レプリカ', icon: 'database' }] }
     ], links: [{ from: 'idx', to: 'e1' }, { from: 'anr', to: 'e2' }, { from: 'cnf', to: 'e3' }, { from: 'pas', to: 'e4' }, { from: 'anr', to: 'idx', label: 'インデックスも必要', dash: true }] }] },
 
-  { id: '02-schema-09', title: 'searchFlags の各ビットと値 13 の内訳', message: '値 13 は 0x1（属性インデックス）、0x4（ANR）、0x8（削除標識に保持）の和',
+  { id: '02-schema-09', title: 'searchFlags の各ビットと値 13 の内訳', message: '値 13 は 0x1（属性インデックス）、0x4（ANR）、0x8（tombstone への保持）の和',
     blocks: [{ type: 'topology', gap: 170, groups: [
       { id: 'hi', title: '下位 8ビットのうち\n0x10〜0x80', icon: 'layers', nodes: [
         { id: 'b0', title: '0x80', detail: '機密\n追加の読み取り権限' },
@@ -78,11 +78,11 @@ export const figures = [
         { id: 'b2', title: '0x20', detail: 'タプルインデックス\n中間一致などに' },
         { id: 'b3', title: '0x10', detail: 'コピー時の値保持\nツールへのヒント' }] },
       { id: 'lo', title: '下位 8ビットのうち 0x01〜0x08\n（緑が値 13 で立つビット）', icon: 'layers', nodes: [
-        { id: 'b4', title: '0x08', detail: '削除標識に保持\n削除後も残す属性', tone: 'ok' },
+        { id: 'b4', title: '0x08', detail: 'tombstone への保持\n削除後も残す属性', tone: 'ok' },
         { id: 'b5', title: '0x04', detail: 'ANR に参加\n0x1 のインデックスも必要', tone: 'ok' },
         { id: 'b6', title: '0x02', detail: 'コンテナーと\n属性のインデックス' },
         { id: 'b7', title: '0x01', detail: '属性インデックス\n値から候補を探す', tone: 'ok' }] },
-      { id: 'sm', title: '値 13（0xD）', icon: 'hash', nodes: [{ id: 'sum', title: 'sAMAccountName の\nsearchFlags は 13（0xD）', detail: '0x8（削除標識に保持）\n＋ 0x4（ANR）\n＋ 0x1（属性インデックス）の和', tone: 'ok' }] }
+      { id: 'sm', title: '値 13（0xD）', icon: 'hash', nodes: [{ id: 'sum', title: 'sAMAccountName の\nsearchFlags は 13（0xD）', detail: '0x8（tombstone への保持）\n＋ 0x4（ANR）\n＋ 0x1（属性インデックス）の和', tone: 'ok' }] }
     ], links: [{ from: 'b4', to: 'sum' }, { from: 'b5', to: 'sum' }, { from: 'b7', to: 'sum' }] }],
     footer: 'searchFlags は複数のビットを重ねた整数で、図は下位 0x01〜0x80。上位には 0x100・0x200 などもある' },
 
@@ -96,7 +96,7 @@ export const figures = [
       { title: '値はあるが、読み書きや保存に条件がある', tone: 'weak', cols: 3, rowHeight: 130, items: [
         { name: 'system-only', detail: 'クライアントの通常の\n更新を制限する', icon: 'lock-keyhole' },
         { name: 'confidential', detail: '読み取りに追加の\n権限を求める', icon: 'key-round' },
-        { name: '削除標識に保持', detail: '削除後も限られた情報\nとして残る', icon: 'trash' }] }
+        { name: 'tombstone への保持', detail: '削除後も限られた情報\nとして残る', icon: 'trash' }] }
     ] }],
     footer: '値が見えないときは、問い合わせたサーバーのレプリカの種類と、読んだ主体や操作も調べる', footerStrong: true },
 

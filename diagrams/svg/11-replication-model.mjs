@@ -213,7 +213,7 @@ export const figures = [
   { id: '11-replication-model-40', title: '削除の伝わり方と履歴が途切れる2つの状態', relabel: { '期間内に届かない': '届かない' }, message: '削除は痕跡を保持期間のあいだ複製して消える。期間内に受け取れない DC と巻き戻しは別の問題になる',
     blocks: [{ type: 'topology', gap: 210, groups: [
       { id: 'g1', title: '削除の伝わり方', icon: 'trash', nodes: [
-        { id: 'del', title: '削除する', detail: '削除標識などの\n痕跡を残す', icon: 'trash' },
+        { id: 'del', title: '削除する', detail: 'tombstone などの\n痕跡を残す', icon: 'trash' },
         { id: 'rep', title: '痕跡を複製する', detail: '保持期間のあいだに\nほかの DC へ伝わる', icon: 'refresh-cw' },
         { id: 'gc', title: '期間を過ぎると消える', detail: '痕跡も完全に消える', icon: 'circle-check' }] },
       { id: 'g2', title: '履歴が途切れる2つの状態', icon: 'ban', nodes: [
@@ -224,11 +224,11 @@ export const figures = [
     ], links: [{ from: 'del', to: 'rep' }, { from: 'rep', to: 'gc' }, { from: 'rep', to: 'lin', label: '届かない' }, { from: 'lin', to: 'fix' }, { from: 'rol', to: 'fix' }] }],
     footer: '複製を繰り返しても解決しないので、保護で広がりを止めてから原因の DC を直す' },
 
-  { id: '11-replication-model-21', title: '削除されたオブジェクトが消えるまで', relabel: { '保持期間を過ぎる': '期間経過', '期間を過ぎる': '期間経過' }, message: 'Recycle Bin が無効なら削除標識を経て消去、有効なら 2段階を経て消去される',
+  { id: '11-replication-model-21', title: '削除されたオブジェクトが消えるまで', relabel: { '保持期間を過ぎる': '期間経過', '期間を過ぎる': '期間経過' }, message: 'Recycle Bin が無効なら tombstone を経て消去、有効なら 2段階を経て消去される',
     blocks: [{ type: 'timeline', labelWidth: 270, phases: ['① 生存', '② 削除した後', '③ 保持期間の経過後', '④ 消去'], phaseLinks: ['', '', ''], rows: [
       { title: 'Recycle Bin が無効\n（従来のモデル）', icon: 'trash', spans: [
         { title: '生存', detail: '通常の\nオブジェクト', label: '削除' },
-        { cols: 2, title: '削除標識', detail: '削除の情報だけ残る', tone: 'warn', label: '期間経過' },
+        { cols: 2, title: 'tombstone', detail: '削除の情報だけ残る', tone: 'warn', label: '期間経過' },
         { title: '消去', detail: 'ガベージ\nコレクション' }] },
       { title: 'Recycle Bin が有効', icon: 'trash', spans: [
         { title: '生存', detail: '通常の\nオブジェクト', label: '削除' },
@@ -236,13 +236,13 @@ export const figures = [
         { title: 'リサイクル済み\nオブジェクト', detail: '削除の事実だけを\n伝える', tone: 'warn', label: '期間経過' },
         { title: '消去', detail: 'ガベージ\nコレクション' }] }
     ] }],
-    footer: '削除済みの期間は msDS-DeletedObjectLifetime で決まり、未設定なら削除標識の保持期間と同じになる。\n削除標識とリサイクル済みオブジェクトは、削除標識の保持期間（tombstoneLifetime）を過ぎると消去される' },
+    footer: '削除済みの期間は msDS-DeletedObjectLifetime で決まり、未設定なら tombstone の保持期間と同じになる。\ntombstone とリサイクル済みオブジェクトは、tombstone の保持期間（tombstoneLifetime）を過ぎると消去される' },
 
   { id: '11-replication-model-22', title: '切断された DC に残留オブジェクトができるまで', message: '切断中の削除を受け取れなかった DC には、保持期間の後に元のオブジェクトだけが残る',
     blocks: [{ type: 'topology', gap: 200, groups: [
       { id: 'ot', title: 'ほかの DC（A を含む）', icon: S, nodes: [
-        { id: 'o0', title: 'A で削除する', detail: 'ほかの DC が削除標識を\n取り込む', icon: 'trash' },
-        { id: 'o1', title: '保持期間が過ぎる', detail: '削除標識が消えて\n痕跡がなくなる', icon: 'clock' },
+        { id: 'o0', title: 'A で削除する', detail: 'ほかの DC が tombstone を\n取り込む', icon: 'trash' },
+        { id: 'o1', title: '保持期間が過ぎる', detail: 'tombstone が消えて\n痕跡がなくなる', icon: 'clock' },
         { id: 'o2', title: '複製を止める', detail: 'エラー8614・イベント 2042\n最後の成功から保持期間を超えた', icon: 'ban', tone: 'ng' }] },
       { id: 'db', title: 'DC-B（切断中）', icon: S, nodes: [
         { id: 'b0', title: '削除を受け取れない', detail: '切断されていて\n削除の情報が届かない', icon: 'ban' },
