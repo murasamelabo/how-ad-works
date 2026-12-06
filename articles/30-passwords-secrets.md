@@ -810,7 +810,7 @@ RODC が誤ったパスワードの認証を受けると、その要求をハブ
 | `badPwdCount`、`badPasswordTime` | その DC が数えた失敗の回数と最後の時刻。複製されない | DC ごとに `Get-ADUser -Server` | [2.7.2](#ch30-lockout-counting)、[2.7.3](#ch30-observe-badpwdcount-nonrepl)、[4.11](#ch30-observe-bad-password) |
 | `lockoutTime` | ロックアウトした時刻。0 なら解除済み | `Get-ADUser -Properties lockoutTime, LockedOut` | [2.7.5](#ch30-lockout-state)、[2.7.6](#ch30-observe-lockout-policy-uac-computed)、[4.12](#ch30-observe-lockout-test) |
 | パスワードの属性の複製メタデータ | `unicodePwd` などの変更がどの DC で起き、どこまで届いたか（LDAP では値は読めない） | `repadmin /showobjmeta` | [2.2.4](#ch30-ad-storage-access)、[4.3](#ch30-observe-metadata) |
-| 複製の拡張権限の ACL | ドメイン ルートで秘密の複製を許された主体 | `Get-Acl`（ドメイン ルート） | [2.2.5](#ch30-observe-replication-rights)、[3.3.2](#ch30-exposure-replication-rights) |
+| 複製の拡張権限の ACL | ドメイン ルートで資格情報の複製を許された主体 | `Get-Acl`（ドメイン ルート） | [2.2.5](#ch30-observe-replication-rights)、[3.3.2](#ch30-exposure-replication-rights) |
 | Security ログの 4723、4724、4740 | 変更の試み、リセットの試み、ロックアウト | イベント ビューアー（DC の `Security` ログ） | [3.3.5](#ch30-exposure-audit)、[4.5](#ch30-observe-audit)、[4.12](#ch30-observe-lockout-test) |
 | Directory Service ログの 3035〜3038 | PDC エミュレーターへの通知の成否 | イベント ビューアー（3035 と 3037 は診断ログの設定が必要） | [3.1.1](#ch30-replication-notify)、[4.6](#ch30-observe-pdc-notify) |
 
@@ -1053,7 +1053,7 @@ DC のバックアップとメディアからのインストール（[IFM](../GL
 
 ディレクトリの複製は、DC が秘密の値を受け渡す正規の経路です（[2.2.4節](#ch30-ad-storage-access)）。Replicating Directory Changes All の権利を持つ主体は、DC でなくても、複製のプロトコルでパスワードの値を要求できます[[35]](#ch30-ref-35)。この権利を悪用する手口は、DC になりすまして複製を要求することから DCSync と呼ばれます。DCSync の成立条件と検知の指標は[第62章](62-security-attacks-defense-tier-model.md#ch62-replication-and-pki-d354d55)に整理されています。
 
-防御では、ドメインのルートでこの権利を持つ主体を継続して洗い出してください。既定では、書き込み可能な DC のグループである `Domain Controllers` と `BUILTIN\Administrators` がこの権利を持ちます（`BUILTIN\Administrators` のメンバーも秘密の複製を要求できるため、所属アカウントの確認が欠かせません）。Microsoft Entra Connect の AD DS コネクタ アカウントには、導入のときに与えられます[[36]](#ch30-ref-36)。それ以外の主体に付いていたら、付与された理由を確かめてください。RODC に付いていた例は[3.1.3節](#ch30-replication-rodc)のとおりです。コネクタ アカウントを持つ同期のサーバーを [Tier 0](../GLOSSARY.md#term-tier-model) として扱う理由は[第73章](73-hybrid-identity-entra-connect.md#ch73-connector-staging-f41ee9c)にあります。
+防御では、ドメインのルートでこの権利を持つ主体を継続して洗い出してください。既定では、書き込み可能な DC のグループである `Domain Controllers` と `BUILTIN\Administrators` がこの権利を持ちます（`BUILTIN\Administrators` のメンバーも資格情報の複製を要求できるため、所属アカウントの確認が欠かせません）。Microsoft Entra Connect の AD DS コネクタ アカウントには、導入のときに与えられます[[36]](#ch30-ref-36)。それ以外の主体に付いていたら、付与された理由を確かめてください。RODC に付いていた例は[3.1.3節](#ch30-replication-rodc)のとおりです。コネクタ アカウントを持つ同期のサーバーを [Tier 0](../GLOSSARY.md#term-tier-model) として扱う理由は[第73章](73-hybrid-identity-entra-connect.md#ch73-connector-staging-f41ee9c)にあります。
 
 <a id="ch30-exposure-memory" name="ch30-exposure-memory"></a>
 
@@ -1761,7 +1761,7 @@ Get-WinEvent -FilterHashtable @{ LogName = 'Security'; Id = 4662 } -MaxEvents 4 
 
 | イベント ID | ログ名 | 必要な監査サブカテゴリー | 主な記録内容 | ここから分かること |
 | --- | --- | --- | --- | --- |
-| `4662` | `Security` | `Directory Service Access`＋対象 SACL | 対象オブジェクトと操作・拡張権利 GUID（例：`Replicating Directory Changes All`） | 秘密の複製権利の行使（DCSync を含む）やオブジェクト操作を検知できる |
+| `4662` | `Security` | `Directory Service Access`＋対象 SACL | 対象オブジェクトと操作・拡張権利 GUID（例：`Replicating Directory Changes All`） | 資格情報の複製権利の行使（DCSync を含む）やオブジェクト操作を検知できる |
 | `5136` | `Security` | `Directory Service Changes`＋対象 SACL | 変更されたオブジェクトの識別名（DN）、属性名、変更種別（`Value Deleted` / `Value Added`） | どの属性値が何から何へ書き換わったかを追跡できる |
 
 #### 4.8.1 オブジェクトの SACL の OFF と ON で変わる監査イベント（5136）

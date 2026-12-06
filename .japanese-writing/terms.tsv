@@ -41,7 +41,7 @@
 監視資材	replace	監視の仕組み	tech	判断	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 相手関係	replace	複製パートナー	tech	Microsoft Learn：相手関係 0、レプリケーション パートナー 96、複製パートナー 4。本は replication を複製と訳し、第10・16章が複製パートナー。依頼者が選択	user	2026-12-05
 秘密の更新	replace	資格情報の更新	tech	Microsoft Learn 10 対 458（資格情報の更新）。中身が決まる所は名前に（コンピューターのパスワード、gMSA の管理されたパスワード、NTLM シークレット）。依頼者が選択	user	2026-12-06
-秘密複製	ask	秘密情報	tech	Microsoft Learn 0 対 199（秘密情報）。secret replication の直訳で、短縮しすぎ。（全章の検査 2026-12-05）		2026-12-05
+秘密複製	replace	資格情報の複製	tech	EXOP_REPL_SECRETS。秘密の更新→資格情報の更新とそろえる。依頼者が選択	user	2026-12-06
 稼働先	replace	利用先	tech	Qiita 13 対 250、Microsoft Learn 0 対 13	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 筋書き	replace	シナリオ	tech	机上演習ではシナリオが一般的	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 管理の足場	replace	管理環境	tech	Qiita 3 対 560、Microsoft Learn 0 対 487	第66章の書き直し（依頼者が全体を了承）	2026-12-05

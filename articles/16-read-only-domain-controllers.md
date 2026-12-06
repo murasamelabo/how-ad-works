@@ -35,7 +35,7 @@
   - [2.10 状態の確認に使う値とコマンド](#ch16-observations)
 - [3. 詳細：RODC を支える内部構造とプロトコル動作](#ch16-details)
   - [3.1 専用 krbtgt と 32ビット kvno による KDC ルーティング](#ch16-secondary-krbtgt)
-  - [3.2 通常の複製と EXOP_REPL_SECRETS による秘密複製の制御](#ch16-drsr-secrets)
+  - [3.2 通常の複製と EXOP_REPL_SECRETS による資格情報の複製の制御](#ch16-drsr-secrets)
   - [3.3 アプリケーション互換性と管理サービスアカウントの制約](#ch16-app-compat)
   - [3.4 バージョンによる違いと歴史的背景](#ch16-version-differences)
   - [3.5 設定値・既定値・上限の一覧](#ch16-values)
@@ -178,7 +178,7 @@ RODC は、通常のサイト内複製と同じく、変更通知またはサイ
 
 [図16-3](#figure-16-read-only-domain-controllers-03)のように、AD DS データベースと SYSVOL は別のプロトコル（Directory Replication Service Remote Protocol（MS-DRSR）と DFS Replication Protocol（MS-FRS2））で同期されますが、どちらも書き込み可能 DC から RODC への単方向に固定されます。そのため、万一 RODC のローカルディスク上でファイルやデータベースが改変されても、他の DC へ不正な変更が広がる経路は構造上存在しません。RODC 側から[権限のある復元](../GLOSSARY.md#term-authoritative-restore)（Authoritative Restore）や DFSR の[権限のある同期](../GLOSSARY.md#term-sysvol-authoritative-sync)（authoritative synchronization）を行うことも不可能です。復旧が必要な場合は、RODC の再展開または書き込み可能 DC からの [権限のない復元](../GLOSSARY.md#term-nonauthoritative-restore)（Non-Authoritative Restore）相当の再同期を行います。
 
-さらに詳しく：[3.2 通常の複製と EXOP_REPL_SECRETS による秘密複製の制御](#ch16-drsr-secrets)、[第13章 4.3.4節](13-sysvol-dfsr.md#ch13-observe-sysvol-subscription-dfsr)
+さらに詳しく：[3.2 通常の複製と EXOP_REPL_SECRETS による資格情報の複製の制御](#ch16-drsr-secrets)、[第13章 4.3.4節](13-sysvol-dfsr.md#ch13-observe-sysvol-subscription-dfsr)
 
 実機で確かめる：[4.6 AD DS の単方向複製を確認する](#ch16-observe-unidirectional-repl)
 
@@ -209,7 +209,7 @@ FAS に含まれるかどうかは、スキーマ名前付けコンテキスト�
 
 独自の業務アプリケーションでスキーマを拡張し、証明書秘密鍵や API シークレットなどをディレクトリ属性へ保存する構成では、既定のまま放置するとその属性がすべての RODC へ複製されてしまいます。その場合は、スキーマ管理者（`Schema Admins`）が対象 `attributeSchema` の `searchFlags` に `fRODCFILTEREDATTRIBUTE` ビット（`0x200`、`512`）と、必要に応じて機密ビット（`0x80`、`128`）を追加します[[4]](#ch16-ref-4)。既存の RODC がすでにその属性を受け取っていた場合、スキーマ変更が複製された後に RODC は該当属性の値をローカルデータベースから自動的に削除します[[4]](#ch16-ref-4)。
 
-さらに詳しく：[3.2 通常の複製と EXOP_REPL_SECRETS による秘密複製の制御](#ch16-drsr-secrets)、[第61章 2.2節](61-windows-laps.md#ch61-laps-storage-rights)
+さらに詳しく：[3.2 通常の複製と EXOP_REPL_SECRETS による資格情報の複製の制御](#ch16-drsr-secrets)、[第61章 2.2節](61-windows-laps.md#ch61-laps-storage-rights)
 
 実機で確かめる：[4.5 スキーマのフィルター対象属性セットを確認する](#ch16-observe-fas)
 
@@ -236,7 +236,7 @@ RODC にどのアカウントのパスワード由来の秘密（NT ハッシュ
 
 許可リストへアカウントを追加しただけでは、まだ RODC に秘密は届きません。キャッシュが格納される契機は、①そのアカウントが RODC 経由で初めて認証した後の非同期オンデマンド複製、または②管理者が事前に実行する事前複製（プリポピュレート、`repadmin /rodcpwdrepl` など）の 2つだけです[[3]](#ch16-ref-3)。WAN 切断直後に未ログオンの端末やユーザーが認証できなくなるのを防ぐには、事前複製で必要なアカウントの秘密を送り込んでおいてください。
 
-さらに詳しく：[3.2 通常の複製と EXOP_REPL_SECRETS による秘密複製の制御](#ch16-drsr-secrets)、[第24章 4.7.2節](24-installation-promotion.md#ch24-observe-rodc-prp-usage)
+さらに詳しく：[3.2 通常の複製と EXOP_REPL_SECRETS による資格情報の複製の制御](#ch16-drsr-secrets)、[第24章 4.7.2節](24-installation-promotion.md#ch24-observe-rodc-prp-usage)
 
 実機で確かめる：[4.4 パスワード複製ポリシーの許可・拒否グループ構成を確認する](#ch16-observe-prp)
 
@@ -247,7 +247,7 @@ RODC にどのアカウントのパスワード由来の秘密（NT ハッシュ
 RODC は、対象アカウントの秘密をローカルに保持しているかどうかで、認証要求の処理を 2つに分岐させます[[2]](#ch16-ref-2)[[3]](#ch16-ref-3)。支店サイトのクライアント端末が [DC Locator](../GLOSSARY.md#term-dc-locator) によって最寄りの RODC を見つけ、Kerberos の認証サービス要求（AS-REQ）や NT LAN Manager（[NTLM](../GLOSSARY.md#term-ntlm)）のパススルー検証を送る場合が例です。
 
 1. **アカウントの秘密がキャッシュ済みの場合（ローカル処理）**：RODC 上の[鍵配布センター](../GLOSSARY.md#term-kdc)（KDC）は、ローカルの `NTDS.dit` にキャッシュされているアカウントの鍵で事前認証を検証します。検証に成功すると、RODC 自身が持つ専用 `krbtgt_<番号>` の鍵で署名した TGT を発行し、クライアントへ返します[[2]](#ch16-ref-2)[[9]](#ch16-ref-9)。[サービスチケット](../GLOSSARY.md#term-service-ticket)要求（TGS-REQ）でも、接続先サービスの秘密が RODC にキャッシュされていればローカルで発行でき、WAN 回線が切断されていても拠点内の認証が継続します。
-2. **アカウントの秘密が未キャッシュの場合（書き込み可能 DC へ転送）**：RODC にそのアカウントの秘密がないため、RODC は要求をハブサイトの書き込み可能 DC へそのまま転送します。書き込み可能 DC が検証と TGT（または NTLM 検証応答）の発行を行い、RODC 経由でクライアントへ返します。このとき、対象アカウントが PRP でキャッシュ許可されていれば、認証完了後に RODC がバックグラウンドで書き込み可能 DC へ秘密の複製を要求し、次回からローカルで処理できるようにします[[5]](#ch16-ref-5)[[3]](#ch16-ref-3)。
+2. **アカウントの秘密が未キャッシュの場合（書き込み可能 DC へ転送）**：RODC にそのアカウントの秘密がないため、RODC は要求をハブサイトの書き込み可能 DC へそのまま転送します。書き込み可能 DC が検証と TGT（または NTLM 検証応答）の発行を行い、RODC 経由でクライアントへ返します。このとき、対象アカウントが PRP でキャッシュ許可されていれば、認証完了後に RODC がバックグラウンドで書き込み可能 DC へ資格情報の複製を要求し、次回からローカルで処理できるようにします[[5]](#ch16-ref-5)[[3]](#ch16-ref-3)。
 
 キャッシュの有無による 2つの認証経路の違いを[図16-6](#figure-16-read-only-domain-controllers-06)に示します。
 
@@ -279,7 +279,7 @@ RODC はディレクトリの書き込みを受け付けません。支店のク
 
 **図16-7**　RODC への LDAP 書き込み要求におけるリフェラル返却と再接続
 
-[図16-7](#figure-16-read-only-domain-controllers-07)に示した LDAP 書き込みのほかに、コンピューターアカウントのパスワード自動更新（既定 30日ごと）やユーザーのパスワード変更も書き込みを伴います。支店のメンバー端末が RODC との間で [Netlogon セキュアチャネル](../GLOSSARY.md#term-netlogon-secure-channel)を張っている状態でコンピューターパスワードを変更しようとすると、RODC はその変更要求を書き込み可能 DC へ転送します[[5]](#ch16-ref-5)。書き込み可能 DC で新しいパスワードが確定した後、対象コンピューターが PRP でキャッシュ許可されていれば、RODC は直ちに単一オブジェクトの秘密複製を行って新しいパスワードを取り込みます。パスワード変更も同様に書き込み可能 DC またはプライマリドメインコントローラー（PDC）エミュレーターで処理されるため、WAN 回線が切れている間はユーザーおよびコンピューターのパスワード変更は実行できません。
+[図16-7](#figure-16-read-only-domain-controllers-07)に示した LDAP 書き込みのほかに、コンピューターアカウントのパスワード自動更新（既定 30日ごと）やユーザーのパスワード変更も書き込みを伴います。支店のメンバー端末が RODC との間で [Netlogon セキュアチャネル](../GLOSSARY.md#term-netlogon-secure-channel)を張っている状態でコンピューターパスワードを変更しようとすると、RODC はその変更要求を書き込み可能 DC へ転送します[[5]](#ch16-ref-5)。書き込み可能 DC で新しいパスワードが確定した後、対象コンピューターが PRP でキャッシュ許可されていれば、RODC は直ちに単一オブジェクトの資格情報の複製を行って新しいパスワードを取り込みます。パスワード変更も同様に書き込み可能 DC またはプライマリドメインコントローラー（PDC）エミュレーターで処理されるため、WAN 回線が切れている間はユーザーおよびコンピューターのパスワード変更は実行できません。
 
 同様に、クライアントのドメイン参加（Domain Join）や[オフラインドメイン参加](../GLOSSARY.md#term-odj)のアカウント事前作成もディレクトリへのオブジェクト作成を伴うため、RODC だけでは完了しません。ドメイン参加を実行する際は、書き込み可能 DC へ到達できる状態で実行するか、あらかじめ本社側で作成したオフラインドメイン参加プロビジョニングファイル（`djoin.exe`）を使用してください。
 
@@ -397,7 +397,7 @@ RODC は他の RODC の `krbtgt_<番号>` の鍵を持ちません。そのた�
 
 <a id="ch16-drsr-secrets" name="ch16-drsr-secrets"></a>
 
-### 3.2 通常の複製と EXOP_REPL_SECRETS による秘密複製の制御
+### 3.2 通常の複製と EXOP_REPL_SECRETS による資格情報の複製の制御
 
 前提：[2.2 単方向複製のトポロジー（AD DS と DFSR SYSVOL）](#ch16-unidirectional-replication)、[2.3 フィルター対象属性セット（FAS）による機密属性の除外](#ch16-fas)、[2.4 パスワード複製ポリシー（PRP）と評価順序](#ch16-prp)
 
@@ -641,7 +641,7 @@ Remove-ADUser -Identity 'prp-both01'  -Server dc01 -Confirm:$false
 | アカウント | PRP グループ所属 | `repadmin /rodcpwdrepl` の結果 | `-RevealedAccounts` への反映 | 理由 |
 | --- | --- | --- | --- | --- |
 | `prp-allow01` | `Allowed RODC Password Replication Group` のみ | `Successfully replicated secrets ... on read-only DC RODC01 from full DC DC01.` | 一覧に追加される（`RODC01` と専用 `krbtgt_<番号>` に続いて表示） | 拒否リストに一致せず許可リストに一致するため、資格情報が RODC へ複製される |
-| `prp-both01` | `Allowed` と `Denied` の両方 | `Unable to replicate secrets ... on read-only DC RODC01 from full DC DC01.` | 一覧に含まれない | 許可リストに所属していても拒否リストが常に優先されるため、秘密の複製が拒否される |
+| `prp-both01` | `Allowed` と `Denied` の両方 | `Unable to replicate secrets ... on read-only DC RODC01 from full DC DC01.` | 一覧に含まれない | 許可リストに所属していても拒否リストが常に優先されるため、資格情報の複製が拒否される |
 
 <a id="ch16-observe-fas" name="ch16-observe-fas"></a>
 

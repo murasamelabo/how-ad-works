@@ -95,3 +95,4 @@
 2026-12-06T00:29:20	update	外部の主体	判断：要確認 → 置き換える、推奨：外部のセキュリティ プリンシパル → 外部のセキュリティプリンシパル、根拠：Microsoft Learn 0 対 2（外部のセキュリティ プリンシパル）。同上。（全章の検査 2026-12-05） → Microsoft Learn 0 対 2。ドメインの主体と同じ決定。依頼者が選択	user	1 語ずつの確認で決定
 2026-12-06T00:29:46	update	識別機関	判断：要確認 → 置き換える、根拠：Microsoft Learn 1 対 12（識別子機関）。identifier authority の直訳で、Windows の資料では「識別子機関」。（全章の検査 2026-12-05） → SID の identifier authority。Microsoft Learn 1 対 12。依頼者が選択	user	1 語ずつの確認で決定
 2026-12-06T00:30:49	update	基本鍵	判断：要確認 → 置き換える、推奨：セッション ベース キー → SessionBaseKey、根拠：Microsoft Learn 0 対 0（セッション ベース キー）。session base key の直訳で、資料の表記と違う。（全章の検査 2026-12-05） → MS-NLMP の SessionBaseKey。Microsoft Learn：基本鍵 0、SessionBaseKey 11。依頼者が選択	user	1 語ずつの確認で決定
+2026-12-06T00:31:22	update	秘密複製	判断：要確認 → 置き換える、推奨：秘密情報 → 資格情報の複製、根拠：Microsoft Learn 0 対 199（秘密情報）。secret replication の直訳で、短縮しすぎ。（全章の検査 2026-12-05） → EXOP_REPL_SECRETS。秘密の更新→資格情報の更新とそろえる。依頼者が選択	user	1 語ずつの確認で決定
