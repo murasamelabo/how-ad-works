@@ -85,7 +85,7 @@ Active Directory の LDAP 検索は接続先 DC が持つ NC の範囲で条件�
 | 保証すること | 保証しないこと |
 | --- | --- |
 | 接続先 DC が保持する NC の範囲で、基本 DN・スコープ・フィルター・ACL に合致するオブジェクトと属性を返すこと | フォレスト全体の最新の状態や、別 DC へ書き込んだ直後の値が即座に返ること |
-| ページング制御や範囲取得（range retrieval）を使うことで、クエリポリシーの1回あたりの上限を超えて全件を取得できること | 非ページ検索の1回や `member` への単純な要求だけで、上限を超える全オブジェクト・全属性値が返ること |
+| ページング制御や範囲取得（range retrieval）を使うことで、クエリポリシーの1回あたりの上限を超えて全件を取得できること | ページングなしの検索の1回や `member` への単純な要求だけで、上限を超える全オブジェクト・全属性値が返ること |
 | 権限のないオブジェクトや属性を ACL に従って検索結果から除外し、存在の漏えいを防ぐこと | ソート制御を指定しない検索で結果の並び順が一定であること、および返った件数の少なさが DC 負荷の軽さを意味すること |
 
 LDAP 検索の仕組みは、運用、セキュリティ、アプリケーション設計と移行の作業で必要になります。運用では、返った件数が少ないのに DC の CPU 負荷が高いクエリを[イベント 1644](../GLOSSARY.md#term-ldap-event-1644)から特定し、結果が途中で切れる、0件になる原因を切り分けます。セキュリティでは、サービスアカウントの可視範囲や、Windows Server 2025 での非暗号化接続時の機密属性除外（イベント 3079）を設計・監査します。アプリケーション設計と移行では、ページング・範囲取得・差分同期（DirSync）を正しく実装し、ADWS 経由の PowerShell と直接 LDAP 接続の経路差を見分けます。
@@ -1148,7 +1148,7 @@ cookie を受け渡しながら全件を取得していくページングのや�
 
 #### 2.9.2 ページングが変えないもの
 
-ページングが決めるのは、結果を何件ずつ受け取るかであり、サーバーが調べる候補の範囲は変わりません。広すぎる条件の検索は、ページに分けても、サーバーが全体として調べる件数は同じです。AD LDS（旧 ADAM）向けのサポート技術情報では、ページング検索の処理中にサーバーが1つのインデックスしか使わない実装上の制約により、複雑なフィルターが非ページ検索より遅くなる事例が報告されています[[5]](#ch17-ref-5)。現行の AD DS や AD LDS でどのインデックスが使われたかは推測せず、イベント 1644（[4.13.2節](#ch17-diagnosis-a0398b7)）や検索統計で確かめてください。また、サーバーは要求したページサイズと違う件数を返すことがあり、途中で接続が切れることもあるので、アプリケーションは件数ではなく cookie で終わりを判断します。途中で失敗して最初から取り直すと、同じオブジェクトを二重に受け取ることがあるので、`objectGUID` のような変わらない識別子で重複を取り除いてください。
+ページングが決めるのは、結果を何件ずつ受け取るかであり、サーバーが調べる候補の範囲は変わりません。広すぎる条件の検索は、ページに分けても、サーバーが全体として調べる件数は同じです。AD LDS（旧 ADAM）向けのサポート技術情報では、ページング検索の処理中にサーバーが1つのインデックスしか使わない実装上の制約により、複雑なフィルターがページングなしの検索より遅くなる事例が報告されています[[5]](#ch17-ref-5)。現行の AD DS や AD LDS でどのインデックスが使われたかは推測せず、イベント 1644（[4.13.2節](#ch17-diagnosis-a0398b7)）や検索統計で確かめてください。また、サーバーは要求したページサイズと違う件数を返すことがあり、途中で接続が切れることもあるので、アプリケーションは件数ではなく cookie で終わりを判断します。途中で失敗して最初から取り直すと、同じオブジェクトを二重に受け取ることがあるので、`objectGUID` のような変わらない識別子で重複を取り除いてください。
 
 ページを取得する合間にも、ディレクトリではオブジェクトの追加、削除、移動、属性の変更が起こります。ページングは、データベースのトランザクションのように検索を始めた時点の状態を固定するものではないので、最初のページと最後のページでは、別の時点のデータを見ることになります。アカウントの棚卸しのように厳密な整合が必要なら、どの DC からいつ取得したかを記録し、取り直しの方法や変更の追跡（[2.10.4節](#ch17-application-design-0832ea5)）とあわせて設計してください。また、cookie は発行した DC の中の状態を指すので、途中で別の DC に切り替えて同じ cookie を送っても、続きが得られるとは限りません（[2.9.3節](#ch17-paging-and-range-0ff50e2)）。
 
@@ -1475,12 +1475,12 @@ $conn.Dispose()
 
 ### 2.12 状態の確認に使う値とコマンド
 
-LDAP 検索の調査では、基本 DN とスコープは検索の範囲、非ページ検索の最終結果は件数上限での打ち切り、`member;range=…` の終端は属性値の取得位置、イベント 1644 はアクセスしたエントリ数と使用インデックスというように、画面やログの値ごとに示す状態が異なります。主な確認対象とコマンドを次の表にまとめます。
+LDAP 検索の調査では、基本 DN とスコープは検索の範囲、ページングなしの検索の最終結果は件数上限での打ち切り、`member;range=…` の終端は属性値の取得位置、イベント 1644 はアクセスしたエントリ数と使用インデックスというように、画面やログの値ごとに示す状態が異なります。主な確認対象とコマンドを次の表にまとめます。
 
 | 値・状態 | 意味 | 確認方法・コマンド | 説明と実例の節 |
 | --- | --- | --- | --- |
 | 基本 DN と Scope | 検索の起点と、その起点からどこまでが対象になるか | `Get-ADObject -SearchBase ... -SearchScope Base/OneLevel/Subtree` | [2.3.2節](#ch17-search-messages-832bfec)、[4.3節](#ch17-observe-search-messages) |
-| 非ページ検索の最終結果 | 結果が返っても、件数の上限で途中までしか得られなかったか | `ldp.exe` または `[adsisearcher]`（PageSize 未指定と指定の比較） | [3.3.2節](#ch17-query-limits-b8cdd1b)、[4.7.1節](#ch17-screen-verify-15-06-a-section) |
+| ページングなしの検索の最終結果 | 結果が返っても、件数の上限で途中までしか得られなかったか | `ldp.exe` または `[adsisearcher]`（PageSize 未指定と指定の比較） | [3.3.2節](#ch17-query-limits-b8cdd1b)、[4.7.1節](#ch17-screen-verify-15-06-a-section) |
 | `member;range=…` の終端 | 属性の値をどこまで受け取ったか。終端が `*` なら最後の範囲 | `DirectorySearcher` / `LdapConnection` での `member` 取得 | [2.9.6節](#ch17-paging-and-range-54acf63)、[4.8.1節](#ch17-screen-verify-15-09-section) |
 | `Visited entries`・`Returned entries`・`Used indexes` | サーバーが調べた件数と返した件数、および候補の選択に使ったインデックス | Directory Service ログのイベント 1644（`Get-WinEvent`） | [2.11節](#ch17-search-plans-ac97b93)、[4.13.2節](#ch17-diagnosis-a0398b7) |
 
@@ -1625,7 +1625,7 @@ DC は、LDAP のクエリポリシーによって、ページングを使わな
 
 結果が1000件で止まるからといって、サーバーの上限を引き上げるのは、最初に取るべき対処ではありません。上限は1回の要求が DC のリソースを使い尽くさないためのもので、引き上げると、すべてのクライアントの要求について1回に扱う量が増えます。全件を毎回取得する処理、必要以上に広い subtree の検索、候補を絞れないフィルター、際限のない並列の要求がそのままなら、上限を広げても DC の負荷が増えるだけです。先に、基本 DN と要求する属性を絞り、ページングを使い、結果をキャッシュし、変わった分だけを取り出す方法（[2.10.4節](#ch17-application-design-0832ea5)）に変えられないかを見直します。
 
-実機で確かめる：[4.7.1 PowerShell で非ページ検索とページ検索の件数の違いを確認する](#ch17-screen-verify-15-06-a-section)
+実機で確かめる：[4.7.1 PowerShell でページングなしの検索とページングありの検索の件数の違いを確認する](#ch17-screen-verify-15-06-a-section)
 
 <a id="ch17-query-limits-d43e7be" name="ch17-query-limits-d43e7be"></a>
 
@@ -1907,7 +1907,7 @@ Windows Server 2025 の32KB のページに対応したデータベース（[第
 | 通常の LDAP / LDAPS ポート | TCP `389` / `636` | `389`（平文・SASL 署名/暗号化・StartTLS）、`636`（TLS） | DC が保持する完全レプリカを対象にする。UDP `389` は DC Locator の LDAP ping 用 | [2.1.4節](#ch17-observe-adws-vs-ldap-listeners)、[4.12節](#ch17-observe-ldap-sign-only-pktmon) |
 | GC の LDAP / LDAPS ポート | TCP `3268` / `3269` | `3268`（SASL 保護など）、`3269`（TLS） | フォレスト全体の部分属性セット（PAS）を対象にする | [2.1.4節](#ch17-observe-adws-vs-ldap-listeners) |
 | AD Web Services ポート | TCP `9389` | `ADWS` サービス | PowerShell の ActiveDirectory モジュールが接続する経路 | [2.1.4節](#ch17-observe-adws-vs-ldap-listeners) |
-| 1ページ・非ページ返却上限 | `lDAPAdminLimits`: `MaxPageSize` | `1,000` オブジェクト | 非ページ検索の返却上限（超過時は `sizeLimitExceeded`）。超える取得にはページングを使う | [4.7.1節](#ch17-screen-verify-15-06-a-section)、[4.7.2節](#ch17-screen-verify-15-08-section)、[4.8.2節](#ch17-observe-paging-range) |
+| 1ページ・ページングなしの返却上限 | `lDAPAdminLimits`: `MaxPageSize` | `1,000` オブジェクト | ページングなしの検索の返却上限（超過時は `sizeLimitExceeded`）。超える取得にはページングを使う | [4.7.1節](#ch17-screen-verify-15-06-a-section)、[4.7.2節](#ch17-screen-verify-15-08-section)、[4.8.2節](#ch17-observe-paging-range) |
 | 多値属性の1回あたり返却上限 | `lDAPAdminLimits`: `MaxValRange` | `1,500` 値 | 超える場合は `;range=0-1499` のように範囲付き属性名で分割取得する | [4.8.1節](#ch17-screen-verify-15-09-section)、[4.8.2節](#ch17-observe-paging-range) |
 | 検索時間・接続待機の上限 | `MaxQueryDuration` / `InitRecvTimeout` / `MaxConnIdleTime` | `120` 秒 / `120` 秒 / `900` 秒 | 検索の実行時間、初回要求待ち、アイドル接続の切断時間 | [4.7.2節](#ch17-screen-verify-15-08-section) |
 | 同時接続・一時表の上限 | `MaxConnections` / `MaxTempTableSize` | `5,000` 接続 / `10,000` 行 | DC あたりの同時 LDAP 接続数と、途中候補やソートに使う一時表の行数 | [4.7.2節](#ch17-screen-verify-15-08-section) |
@@ -2452,7 +2452,7 @@ try {
 
 <a id="ch17-screen-verify-15-06-a-section" name="ch17-screen-verify-15-06-a-section"></a>
 
-#### 4.7.1 PowerShell で非ページ検索とページ検索の件数の違いを確認する
+#### 4.7.1 PowerShell でページングなしの検索とページングありの検索の件数の違いを確認する
 
 1,000件を超えるオブジェクトがある OU に対して、ページングなしの検索と `PageSize` を指定したページング検索を実行し、`MaxPageSize`（既定 `1000`）による打ち切りと全件取得の違いを確認します（[3.3.2節](#ch17-query-limits-b8cdd1b)）。
 
@@ -2470,17 +2470,17 @@ $r2 = $s2.FindAll(); "Paged (PageSize=500) count: $($r2.Count)"; $r2.Dispose()
 
 <a id="ch17-screen-verify-15-06-a" name="ch17-screen-verify-15-06-a"></a>
 
-![画面17-19 PowerShell で非ページ検索とページ検索の件数を比べる](../images/captures/VERIFY-17-06-a.png)
+![画面17-19 PowerShell でページングなしの検索とページングありの検索の件数を比べる](../images/captures/VERIFY-17-06-a.png)
 
-**画面17-19**　PowerShell で非ページ検索とページ検索の件数を比べる
+**画面17-19**　PowerShell でページングなしの検索とページングありの検索の件数を比べる
 
 連絡先が1,600件ある OU（`OU=Bulk`）を、ページングを使わない検索と使う検索で数えると、[画面17-19](#ch17-screen-verify-15-06-a)と[画面17-20](#ch17-screen-verify-15-06-b)のようになります。[画面17-19](#ch17-screen-verify-15-06-a)は、PowerShell の `[adsisearcher]`（.NET の `DirectorySearcher`）で `(objectClass=contact)` を検索した結果です。`SizeLimit` を 0 にしても `FindAll().Count` は 1000 で止まり、`PageSize` を 500 にしてページングを使うと1,600件すべてが返ります。1000 は、サーバー側の上限 `MaxPageSize` の既定値と同じです（[画面17-21](#ch17-screen-verify-15-08)）。同じ OU を `Get-ADObject` で数えても 1,600 になりますが、これは AD Web Services が内部でページングして集めた結果であり、ページングを使わない LDAP アプリケーションが同じ件数を得られることを意味しません。
 
 <a id="ch17-screen-verify-15-06-b" name="ch17-screen-verify-15-06-b"></a>
 
-![画面17-20 ldp での非ページ検索は1000件で打ち切られる](../images/captures/VERIFY-17-06-b.png)
+![画面17-20 ldp でのページングなしの検索は1000件で打ち切られる](../images/captures/VERIFY-17-06-b.png)
 
-**画面17-20**　ldp での非ページ検索は1000件で打ち切られる
+**画面17-20**　ldp でのページングなしの検索は1000件で打ち切られる
 
 [画面17-20](#ch17-screen-verify-15-06-b)は、`ldp.exe` で Search の Options の Size limit を 0 にし、Scope を `One Level`、Attributes を `1.1` にして、ページングを使わない検索（`ldap_search_s`）を実行した結果です。`Error: Search: Size Limit Exceeded. <4>` と `Result <4>: (null)` に続いて `Getting 1000 entries:` が表示されています。1,000件は受け取れたものの、最終結果は成功ではなく、上限に達して打ち切られたことを示しています。
 
@@ -2488,7 +2488,7 @@ $r2 = $s2.FindAll(); "Paged (PageSize=500) count: $($r2.Count)"; $r2.Dispose()
 
 | ページング制御 | 指定設定 | 返る件数 | 最終ステータス |
 | --- | --- | --- | --- |
-| OFF（非ページ検索） | `PageSize` なし・`SizeLimit = 0` | `1,000` 件で打ち切り | `Size Limit Exceeded (4)`（未取得の600件が欠落） |
+| OFF（ページングなしの検索） | `PageSize` なし・`SizeLimit = 0` | `1,000` 件で打ち切り | `Size Limit Exceeded (4)`（未取得の600件が欠落） |
 | ON（ページング検索） | `PageSize = 500` | **`1,600` 件すべて取得** | 成功（`cookie` を使って 4ページに分けて完走） |
 
 <a id="ch17-screen-verify-15-08-section" name="ch17-screen-verify-15-08-section"></a>
@@ -2561,7 +2561,7 @@ $res2.Properties.PropertyNames | ForEach-Object { "$_ : count=$($res2.Properties
 
 #### 4.8.2 System.DirectoryServices.Protocols でページング cookie・MaxPageSize・SizeLimit・range 取得を確認する
 
-`System.DirectoryServices.Protocols` でスキーマ NC の属性定義を検索し、ページサイズ `500` での cookie の推移と、`2000` を指定してもサーバー側の `MaxPageSize`（`1000`）で丸められる動作を確認します。続けて、非ページ検索で `SizeLimit = 5` を超えたときの例外と、`member;range=0-1` 指定時の応答属性名も確かめます（[2.9.1節](#ch17-paging-and-range-f0dbeaf)、[2.9.5節](#ch17-paging-and-range-b6664af)）。
+`System.DirectoryServices.Protocols` でスキーマ NC の属性定義を検索し、ページサイズ `500` での cookie の推移と、`2000` を指定してもサーバー側の `MaxPageSize`（`1000`）で丸められる動作を確認します。続けて、ページングなしの検索で `SizeLimit = 5` を超えたときの例外と、`member;range=0-1` 指定時の応答属性名も確かめます（[2.9.1節](#ch17-paging-and-range-f0dbeaf)、[2.9.5節](#ch17-paging-and-range-b6664af)）。
 
 ```powershell
 Add-Type -AssemblyName System.DirectoryServices.Protocols
