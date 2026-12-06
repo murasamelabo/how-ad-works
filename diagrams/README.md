@@ -1716,7 +1716,7 @@
 | [図66-5](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-22) | 攻撃者の追い出しプロジェクトの時系列と24時間切替の流れ | [PNG](../images/66-post-compromise-forest-recovery-22.png) |
 | [図66-6](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-17) | 準備中・切替日・再接続後の判断（前倒し・中止と延期・再発時） | [PNG](../images/66-post-compromise-forest-recovery-17.png) |
 | [図66-7](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-15) | 部分的な対処と、切断まで伏せて一斉に行う追い出し | [PNG](../images/66-post-compromise-forest-recovery-15.png) |
-| [図66-8](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-13) | 追い出しの前にそろえるものと退路 | [PNG](../images/66-post-compromise-forest-recovery-13.png) |
+| [図66-8](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-13) | 追い出しの前にそろえるものと切り戻し手段 | [PNG](../images/66-post-compromise-forest-recovery-13.png) |
 | [図66-9](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-14) | 追い出しの切替日からの作業順序（段階3〜段階10） | [PNG](../images/66-post-compromise-forest-recovery-14.png) |
 | [図66-10](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-27) | 切断の主な手段はネットワーク機器、ホストの規則は補助 | [PNG](../images/66-post-compromise-forest-recovery-27.png) |
 | [図66-11](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-23) | 古い DC に新しい資格情報を渡さない DC 入れ替えの手順（段階4） | [PNG](../images/66-post-compromise-forest-recovery-23.png) |
@@ -1728,7 +1728,7 @@
 | [図66-17](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-11) | CA の侵害の2つの場合と対処 | [PNG](../images/66-post-compromise-forest-recovery-11.png) |
 | [図66-18](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-12) | Entra Connect とクラウドの回復の順序 | [PNG](../images/66-post-compromise-forest-recovery-12.png) |
 | [図66-19](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-25) | 段階9：一時アカウント削除から段階的な再接続までの順序 | [PNG](../images/66-post-compromise-forest-recovery-25.png) |
-| [図66-20](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-26) | 段階10：復帰直後の正規エラーと再侵入兆候の切り分け | [PNG](../images/66-post-compromise-forest-recovery-26.png) |
+| [図66-20](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-26) | 段階10：復帰直後の想定内のエラーと再侵入兆候の切り分け | [PNG](../images/66-post-compromise-forest-recovery-26.png) |
 | [図66-21](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-03) | バックアップ、隔離した回復環境、再接続する本番のネットワークの位置関係 | [PNG](../images/66-post-compromise-forest-recovery-03.png) |
 | [図66-22](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-18) | 復元の起点で変わる不正なプログラムの扱い | [PNG](../images/66-post-compromise-forest-recovery-18.png) |
 | [図66-23](../articles/66-post-compromise-forest-recovery.md#figure-66-post-compromise-forest-recovery-02) | 隔離環境での1台復元から信頼再確立までの順序 | [PNG](../images/66-post-compromise-forest-recovery-02.png) |

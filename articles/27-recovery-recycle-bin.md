@@ -517,7 +517,7 @@ System State 以外の手段で戻した DC では、回復前の相対識別子
 
 侵害ではなく運用事故などで、複数ドメインフォレストのうち1つのドメインだけをバックアップ時点へ戻し、残りのドメインをそのまま維持する場合は、追加の作業が要ります。他ドメインのグローバルカタログ（GC）が持つ当該ドメインの読み取り専用パーティションに、残留オブジェクトが残らないようにするためです。厳密な複製整合性（`Strict Replication Consistency`）を有効にしたうえで、`repadmin /unhost` と `repadmin /rehost` で GC の部分[レプリカ](../GLOSSARY.md#term-replica)を再構築するか、`repadmin /removelingeringobjects` で清掃します[[4]](#ch27-ref-4)。
 
-侵害からの回復の場合は、この1台目の DC の上で、管理の足場づくりと最小の [Tier 0](../GLOSSARY.md#term-tier-model) 制限、永続化の除去、`krbtgt` の2回のリセットを含むすべての資格情報の更新、1台だけになった DC の `Reset-ComputerMachinePassword` の2回実行、[AD CS](../GLOSSARY.md#term-ad-cs) とクラウド信頼の再構築まで終えます（[第66章 2.5節](66-post-compromise-forest-recovery.md#ch66-post-recovery-hardening)〜[2.8節](66-post-compromise-forest-recovery.md#ch66-pki-hybrid-recovery)）。そのうえで、隔離環境で安定したフォレストの新しいフルサーバーバックアップを取得してから、次の再展開へ進みます[[32]](#ch27-ref-32)。
+侵害からの回復の場合は、この1台目の DC の上で、管理環境の作り直しと最小の [Tier 0](../GLOSSARY.md#term-tier-model) 制限、永続化の除去、`krbtgt` の2回のリセットを含むすべての資格情報の更新、1台だけになった DC の `Reset-ComputerMachinePassword` の2回実行、[AD CS](../GLOSSARY.md#term-ad-cs) とクラウド信頼の再構築まで終えます（[第66章 2.5節](66-post-compromise-forest-recovery.md#ch66-post-recovery-hardening)〜[2.8節](66-post-compromise-forest-recovery.md#ch66-pki-hybrid-recovery)）。そのうえで、隔離環境で安定したフォレストの新しいフルサーバーバックアップを取得してから、次の再展開へ進みます[[32]](#ch27-ref-32)。
 
 実機で確かめる：[4.12 フォレスト回復の確認：最初の DC の復元後に役割と複製の状態を確認する](#ch27-observe-first-dc-restore)、[4.13 フォレスト回復の確認：SYSVOL Subscription の msDFSR-Options と DFSR 同期イベントを確認する](#ch27-observe-sysvol-auth-sync-and-events)、[4.14 フォレスト回復の確認：DC の rIDSet と System ログの RID イベントを確認する](#ch27-observe-rid-set-pools-and-16654)
 

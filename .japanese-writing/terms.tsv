@@ -18,6 +18,7 @@
 境界層	replace	境界の項目	tech	Microsoft Learn ではどの形も 0。「層」の比喩をやめ、対の構成層も構成の項目に。表の列名は分類に。依頼者が選択	user	2026-12-06
 外向き	replace	送信	tech	Microsoft Learn：送信接続 2,245 対 外向きの接続 5、送信の規則 258 対 0、送信 NTLM 6 対 0。GPO 名「リモート サーバーに対する送信 NTLM トラフィック」。依頼者が選択	user	2026-12-05
 外部の主体	replace	外部のセキュリティプリンシパル	tech	Microsoft Learn 0 対 2。ドメインの主体と同じ決定。依頼者が選択	user	2026-12-06
+帯域外連絡	replace	帯域外の連絡	tech	「帯域外」は定着した語。「の」を補う	第66章の書き直し（依頼者が全体を了承）	2026-12-06
 広告ショートカット	replace	アドバタイズされたショートカット	tech	MSI の advertise。Microsoft Learn：広告ショートカット 0、アドバタイズされたショートカット 10、アドバタイズ 2,338。第49章の「広告」全体をアドバタイズに。依頼者が選択	user	2026-12-06
 強制取得	replace	強制転送	tech	Microsoft KB 255504 の題。6 章 177 か所（本全体の語。依頼者の判断待ち）	依頼者	2026-12-05
 強制認証	keep		tech	認証の強制は「認証を必須にする」意味と取り違えられる。各章の初出と見出しで「強制認証（coerced authentication）」と併記する	依頼者	2026-12-05
@@ -35,6 +36,7 @@
 歴史的機構	replace	rendom による名前変更	tech	Microsoft Learn ではどの候補も 0。指すものを書く形。依頼者が選択	user	2026-12-06
 残っている前提	replace	侵害を想定して（Assume Breach）	tech	Microsoft Learn 侵害を想定 174 対 侵害を前提 39	依頼者	2026-12-05
 注意シーケンス	replace	SAS	tech	Microsoft Learn: 注意シーケンス 2 件。Windows の資料は Secure Attention Sequence（SAS）	user	2026-12-06
+特権必須	replace	特権が必要な	tech	名詞をつないだ造語。「特権が必要なサービス アカウント」と言い換える	第66章の書き直し（依頼者が全体を了承）	2026-12-06
 特権衛生	replace	特権の継続的な見直し	tech	判断	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 特権除外	replace	特権の削除	tech	Microsoft Learn 0	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 発火操作	ask	イベントを発生させた操作	tech	Microsoft Learn 0 対 13（イベントを発生させた操作）。fire の直訳で、日本語では見慣れない。（全章の検査 2026-12-05）		2026-12-05
