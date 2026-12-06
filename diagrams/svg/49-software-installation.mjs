@@ -32,8 +32,8 @@ export const figures = [
       { id: 'la', title: 'コンピューターに割り当てる', icon: 'monitor', nodes: [
         { id: 'a1', title: '起動時に導入', detail: '端末の起動時\nサインインの前に', icon: 'power' },
         { id: 'a3', title: '利用者の初回実行', detail: '利用者の操作時\n利用者ごとの部分を完成', icon: 'user' }] },
-      { id: 'lb', title: 'ユーザーに割り当てる（広告）', icon: 'user-check', nodes: [
-        { id: 'b2', title: 'サインイン時に広告', detail: 'サインイン時\nショートカットを登録', icon: 'log-in' },
+      { id: 'lb', title: 'ユーザーに割り当てる（アドバタイズ）', icon: 'user-check', nodes: [
+        { id: 'b2', title: 'サインイン時にアドバタイズ', detail: 'サインイン時\nショートカットを登録', icon: 'log-in' },
         { id: 'b3', title: '利用者の初回起動', detail: '利用者の操作時\n配布元から導入する', icon: 'play' }] },
       { id: 'lc', title: 'ユーザーに公開する', icon: 'user', nodes: [
         { id: 'c2', title: '候補として提示', detail: 'サインイン時\n導入はしない', icon: 'list' },
@@ -136,10 +136,10 @@ export const figures = [
       { from: 'A', to: 'B' }, { from: 'B', to: 'C' }, { from: 'C', to: 'D' },
       { from: 'A', to: 'A2', dash: true }, { from: 'B', to: 'B2', dash: true }, { from: 'C', to: 'C2', dash: true }, { from: 'D', to: 'D2', dash: true }] }] },
 
-  { id: '49-software-installation-07', title: '広告ショートカットから修復まで', message: 'リソースが欠けていれば修復してから起動し、Application ログに1001と1004が残る',
+  { id: '49-software-installation-07', title: 'アドバタイズされたショートカットから修復まで', message: 'リソースが欠けていれば修復してから起動し、Application ログに1001と1004が残る',
     blocks: [{ type: 'topology', gap: 150, groups: [
-      { id: 'g0', title: '広告ショートカットの起動', icon: 'play', nodes: [
-        { id: 's1', title: '広告ショートカット', detail: 'DemoApp.lnk', icon: 'link' },
+      { id: 'g0', title: 'アドバタイズされたショートカットの起動', icon: 'play', nodes: [
+        { id: 's1', title: 'アドバタイズされたショートカット', detail: 'DemoApp.lnk', icon: 'link' },
         { id: 's2', title: 'リソースを検出する', detail: 'InstallerがKeyPathの\nリソースを調べる', icon: 'search' },
         { id: 'dc', title: 'KeyPath の\nリソースはあるか', icon: 'circle-help' }] },
       { id: 'g1', title: '起動までの処理', icon: 'route', nodes: [

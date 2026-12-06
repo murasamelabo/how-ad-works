@@ -24,7 +24,7 @@
   - [1.3 全体像](#ch49-overview-03fbf1c)
 - [2. 基本：グループポリシーによるソフトウェア配布を成り立たせる仕組み](#ch49-basics)
   - [2.1 配布機能が解決する問題と適用範囲](#ch49-distribution-purpose)
-  - [2.2 割り当て、公開、広告の違い](#ch49-assignment-publication)
+  - [2.2 割り当て、公開、アドバタイズの違い](#ch49-assignment-publication)
   - [2.3 登録情報とアプリケーション本体の2つの経路](#ch49-registration-source)
   - [2.4 導入コンテキストと GPO の対象単位](#ch49-install-context)
   - [2.5 配布元の UNC、権限、ソースの保持](#ch49-source-access)
@@ -60,7 +60,7 @@ GPSI には、次の4つの特徴があります[[1]](#ch49-ref-1)[[2]](#ch49-re
 | 特徴 | 内容 |
 | --- | --- |
 | 登録情報と MSI 本体の分離 | GPO に保存するのはパッケージの登録情報だけであり、MSI 本体は外部の Universal Naming Convention（UNC）共有に置いて Windows Installer が Server Message Block（SMB）で取得する |
-| 割り当て・公開・広告の使い分け | コンピューター割り当ては起動時に導入し、ユーザー割り当ては広告ショートカットの初回起動時またはサインイン時に導入、公開は利用者の選択や拡張子起動で導入する |
+| 割り当て・公開・アドバタイズの使い分け | コンピューター割り当ては起動時に導入し、ユーザー割り当てはアドバタイズされたショートカットの初回起動時またはサインイン時に導入、公開は利用者の選択や拡張子起動で導入する |
 | 同期フォアグラウンド処理での導入 | 定期のバックグラウンド更新では変更検出のみ行い、実際の導入は次回の起動またはサインイン時の同期フォアグラウンド処理へ先送りする |
 | 配布元と SourceList による保守 | 導入後の端末に配布元 UNC が `SourceList` として残り、自己修復や機能追加、アンインストール時にも再利用される |
 
@@ -88,7 +88,7 @@ GPSI は、MSI 本体を外部共有へ分離し、起動・サインイン時�
 
 | 課題 | 求められること | 主な仕組み |
 | --- | --- | --- |
-| 配布対象ごとの導入タイミングと削除・再展開の制御 | コンピューター割り当て、ユーザー割り当て（広告／サインイン時導入）、公開の違いと解除・再展開の影響を管理する | Assigned／Published、広告（Advertisement）、範囲外アンインストール設定 |
+| 配布対象ごとの導入タイミングと削除・再展開の制御 | コンピューター割り当て、ユーザー割り当て（アドバタイズ／サインイン時導入）、公開の違いと解除・再展開の影響を管理する | Assigned／Published、アドバタイズ（Advertisement）、範囲外アンインストール設定 |
 | GPC・GPT・配布元共有の3箇所の整合と複製 | [AD 複製](../GLOSSARY.md#term-ad-replication)、分散ファイルシステム複製（[DFSR](../GLOSSARY.md#term-dfsr)）、ファイルサーバー配置の3系統のずれを防ぐ | `packageRegistration`、`.aas`、Software Installation CSE と `AppMgmt` サービス |
 | per-machine／per-user と 32/64ビット配置の境界 | GPO の対象単位と MSI の `ALLUSERS`・フォルダープロパティの違いを混同せずに設計する | 導入コンテキストの分離、`ProgramFilesFolder`／`ProgramFiles64Folder` |
 | 実行主体別の共有権限と導入後の保守ソース維持 | 起動時のコンピューターアカウントとユーザー別の読み取り権限、導入後の修復用ソースを保つ | 完全 UNC 登録、共有・NTFS 権限分離、`SourceList`、DFS 名前空間の冗長設計 |
@@ -157,7 +157,7 @@ Get-ChildItem C:\Windows\System32\GroupPolicy -Force -ErrorAction SilentlyContin
 
 <a id="ch49-assignment-publication" name="ch49-assignment-publication"></a>
 
-### 2.2 割り当て、公開、広告の違い
+### 2.2 割り当て、公開、アドバタイズの違い
 
 GPO にパッケージを登録するときは、割り当て（Assigned）か公開（Published）かを選びます。この選択と、GPO のコンピューターの構成とユーザーの構成のどちらに登録するかによって、製品の本体がいつ導入されるか、だれの操作で導入が始まるかが変わります。
 
@@ -185,15 +185,15 @@ Get-Service msiserver | Format-Table Name,Status,StartType,DisplayName -AutoSize
 
 **画面49-2**　クライアント端末の msiserver サービス状態（Manual 要求時起動）
 
-[画面49-2](#ch49-screen-verify-43-20)では、`msiserver` の `StartType` が `Manual`、平常時の `Status` が `Stopped` となっています。Windows Installer サービスは常駐サービスではなく、GPSI CSE からのインストール要求、広告ショートカットからの初回導入・自己修復、再展開・アップグレード・アンインストールなど、Installer の処理が発生するたびに要求時起動（オンデマンド起動）されるため、待機中に `Stopped` であるのは正常です。`StartType` が `Disabled` に変更されていると、Installer の処理を要求してもサービスが起動できないので、導入が失敗します。
+[画面49-2](#ch49-screen-verify-43-20)では、`msiserver` の `StartType` が `Manual`、平常時の `Status` が `Stopped` となっています。Windows Installer サービスは常駐サービスではなく、GPSI CSE からのインストール要求、アドバタイズされたショートカットからの初回導入・自己修復、再展開・アップグレード・アンインストールなど、Installer の処理が発生するたびに要求時起動（オンデマンド起動）されるため、待機中に `Stopped` であるのは正常です。`StartType` が `Disabled` に変更されていると、Installer の処理を要求してもサービスが起動できないので、導入が失敗します。
 
 <a id="ch49-assignment-publication-78e7e0d" name="ch49-assignment-publication-78e7e0d"></a>
 
 #### 2.2.3 ユーザーへの割り当て
 
-ユーザーへの割り当てではサインイン時にアプリケーションの広告情報を登録し、ショートカットやファイル関連付けなどの起動経路を用意する形が基本となります。広告は「バナーを表示すること」ではありません。Windows Installer に対して、この製品・機能がこのユーザーに利用可能であると登録することです。ユーザーが広告されたショートカットなどを起動すると、その時点で必要な製品本体または機能のインストールが始まり、利用者が初めて実行したときに導入が完了します[[1]](#ch49-ref-1)。
+ユーザーへの割り当てではサインイン時にアプリケーションのアドバタイズ情報を登録し、ショートカットやファイル関連付けなどの起動経路を用意する形が基本となります。アドバタイズは「バナーを表示すること」ではありません。Windows Installer に対して、この製品・機能がこのユーザーに利用可能であると登録することです。ユーザーがアドバタイズされたショートカットなどを起動すると、その時点で必要な製品本体または機能のインストールが始まり、利用者が初めて実行したときに導入が完了します[[1]](#ch49-ref-1)。
 
-パッケージの Deployment タブにある「Install this application at logon」を選ぶと、ユーザーサインイン時に製品全体をインストールする方式も選べます。この選択肢は、ユーザーへの割り当てでのみ選べます。広告だけにする方式は初回配布の負荷を抑えられる一方、ユーザーが初めて業務機能を使う瞬間に配布元へアクセスするため、ネットワーク不通がそのまま利用不能になります。完全インストール方式はサインイン時間を長くしますが、最初の業務実行をネットワーク取得から切り離せます。どちらが適切かは、端末容量だけでなく、移動利用と配布元到達性によって決まります。[[1]](#ch49-ref-1)[[2]](#ch49-ref-2)
+パッケージの Deployment タブにある「Install this application at logon」を選ぶと、ユーザーサインイン時に製品全体をインストールする方式も選べます。この選択肢は、ユーザーへの割り当てでのみ選べます。アドバタイズだけにする方式は初回配布の負荷を抑えられる一方、ユーザーが初めて業務機能を使う瞬間に配布元へアクセスするため、ネットワーク不通がそのまま利用不能になります。完全インストール方式はサインイン時間を長くしますが、最初の業務実行をネットワーク取得から切り離せます。どちらが適切かは、端末容量だけでなく、移動利用と配布元到達性によって決まります。[[1]](#ch49-ref-1)[[2]](#ch49-ref-2)
 
 実機で確かめる：[4.2.1 サインイン直後の状態（未導入で、ショートカットだけがある）](#ch49-screen-verify-43-01-a-section)
 
@@ -225,15 +225,15 @@ Deployment タブの選択肢の違いは、[画面49-15c](#ch49-screen-verify-4
 
 **図49-3**　ソフトウェアの割り当てと公開で導入が始まる時点
 
-[図49-3](#figure-49-software-installation-03)のとおり、ソフトウェアの導入が始まる時点は配布方法によって異なります。通常のコンピューター割り当てでは端末の起動時に導入され、広告を使うユーザー割り当てでは利用者が初めて起動したときに、ユーザー公開では利用者が選ぶか関連付けで操作したときに導入が始まります。なお、サインイン時に製品全体をインストールするオプションはユーザー割り当て専用の別の設定であり、公開では使えません。
+[図49-3](#figure-49-software-installation-03)のとおり、ソフトウェアの導入が始まる時点は配布方法によって異なります。通常のコンピューター割り当てでは端末の起動時に導入され、アドバタイズを使うユーザー割り当てでは利用者が初めて起動したときに、ユーザー公開では利用者が選ぶか関連付けで操作したときに導入が始まります。なお、サインイン時に製品全体をインストールするオプションはユーザー割り当て専用の別の設定であり、公開では使えません。
 
 実機で確かめる：[4.2.2 コンピューターの構成の Deploy Software ダイアログ](#ch49-screen-verify-43-02-a-section)
 
 <a id="ch49-assignment-publication-a602881" name="ch49-assignment-publication-a602881"></a>
 
-#### 2.2.5 アンインストールと再広告
+#### 2.2.5 アンインストールと再アドバタイズ
 
-割り当ては「常に必要」という管理上の関連付けです。ユーザー割り当てのアプリケーションを利用者が削除しても、割り当てが継続していれば次の適切なポリシー処理で広告が再作成され、次回の使用時に再インストールされ得ます。一方、公開は利用者の選択を基本とするので、公開が残っていれば削除後に利用者が再導入できます。なお、Learn の資料は、公開パッケージが GPO から削除した後も表示される場合について、利用者が導入したものの使っていないときに起こり、最初に起動すると導入が完了して、グループポリシーがプログラムを削除すると説明しています。「導入した」状態が広告だけの段階か導入の途中かは、この資料では区別されていません。[[1]](#ch49-ref-1)
+割り当ては「常に必要」という管理上の関連付けです。ユーザー割り当てのアプリケーションを利用者が削除しても、割り当てが継続していれば次の適切なポリシー処理でアドバタイズが再作成され、次回の使用時に再インストールされ得ます。一方、公開は利用者の選択を基本とするので、公開が残っていれば削除後に利用者が再導入できます。なお、Learn の資料は、公開パッケージが GPO から削除した後も表示される場合について、利用者が導入したものの使っていないときに起こり、最初に起動すると導入が完了して、グループポリシーがプログラムを削除すると説明しています。「導入した」状態がアドバタイズだけの段階か導入の途中かは、この資料では区別されていません。[[1]](#ch49-ref-1)
 
 コンピューター割り当てで導入した製品を標準ユーザーが通常の操作で削除できないこと[[2]](#ch49-ref-2)は、製品が改ざんから保護されることを意味しません。ローカル管理者による削除、MSI の破損、製品独自のアンインストーラーの動作まで防ぐ仕組みではありません。
 
@@ -253,7 +253,7 @@ Deployment タブの選択肢の違いは、[画面49-15c](#ch49-screen-verify-4
 
 [2.2節](#ch49-assignment-publication)のどの配り方を選んでも、GPO に登録されるのはパッケージの情報だけで、MSI の本体は別の場所から端末へ届きます（全体像は[図49-1](#figure-49-software-installation-01)）。GPO の登録情報を読む主体と、MSI 本体を読む主体は別です。管理者の端末で共有上の MSI を開けても、それは管理者のアカウントで評価された結果であり、コンピューター起動時に端末のコンピューターアカウントで同じ共有を読み取れることの証明にはなりません。
 
-管理者は GPO の Software installation ノードで MSI を UNC パスで指定します。CSE は MSI から広告情報を取り出します。保存する管理データにはパッケージ名と配布元、割り当てか公開かを示す値に加え、関連付けと変換情報が含まれます。[[2]](#ch49-ref-2) GPO の [AD DS 側（GPC）](42-core-group-policy.md#ch42-gpc-links)では、`CN=Machine` または `CN=User` の下の `CN=Class Store` にある `CN=Packages` に、登録ごとの `packageRegistration` オブジェクトが作られます。クラスストアはユーザーとコンピューターに配布方針を提供し、アクセスはコンテナーの ACL で決まります。[[10]](#ch49-ref-10) [SYSVOL 側（GPT）](42-core-group-policy.md#ch42-gpt-versions)には、`msiScriptPath` 属性が指す Application Advertisement Script（拡張子 `.aas`）を `Machine\Applications` または `User\Applications` の下に保存します。[[11]](#ch49-ref-11) Windows Server 2025 の DC でコンピューター側だけを登録したときの `packageRegistration` と `.aas` は、[画面49-16a](#ch49-screen-verify-43-03-a)に写っています（[4.3.1節](#ch49-screen-verify-43-03-a-section)）。
+管理者は GPO の Software installation ノードで MSI を UNC パスで指定します。CSE は MSI からアドバタイズ情報を取り出します。保存する管理データにはパッケージ名と配布元、割り当てか公開かを示す値に加え、関連付けと変換情報が含まれます。[[2]](#ch49-ref-2) GPO の [AD DS 側（GPC）](42-core-group-policy.md#ch42-gpc-links)では、`CN=Machine` または `CN=User` の下の `CN=Class Store` にある `CN=Packages` に、登録ごとの `packageRegistration` オブジェクトが作られます。クラスストアはユーザーとコンピューターに配布方針を提供し、アクセスはコンテナーの ACL で決まります。[[10]](#ch49-ref-10) [SYSVOL 側（GPT）](42-core-group-policy.md#ch42-gpt-versions)には、`msiScriptPath` 属性が指す Application Advertisement Script（拡張子 `.aas`）を `Machine\Applications` または `User\Applications` の下に保存します。[[11]](#ch49-ref-11) Windows Server 2025 の DC でコンピューター側だけを登録したときの `packageRegistration` と `.aas` は、[画面49-16a](#ch49-screen-verify-43-03-a)に写っています（[4.3.1節](#ch49-screen-verify-43-03-a-section)）。
 
 登録情報と MSI 本体がどこに保存され、どの経路で届くのかを[図49-4](#figure-49-software-installation-05)に示します。
 
@@ -267,11 +267,11 @@ Deployment タブの選択肢の違いは、[画面49-15c](#ch49-screen-verify-4
 
 `packageRegistration` の属性は割り当てと公開を区別し、アプリケーションを特定する情報を持ちます。識別には COM のクラスを表す名前（ProgID）や GUID（CLSID）、ファイル拡張子が使われます。[[2]](#ch49-ref-2) これらは配布方針やインストール開始の契機を表す情報で、MSI 本体は AD のオブジェクトに入りません。MSI が参照する外部 CAB やファイルツリーも配布元に置きます。
 
-COM のクラスやファイルの関連付けから公開アプリケーションを特定する場合は、製品名ではなく、識別子に対応する登録を使います。広告された COM クラスのインスタンスの作成や、ファイルの関連付けから導入が始まるのは、アプリケーションと OS が、その経路でインストールを要求できる組み合わせに限られます。[[2]](#ch49-ref-2) COM を呼び出したり文書を開いたりする操作が、すべて自動導入につながるわけではありません。パッケージが持つファイル拡張子とその優先度の一覧は、`packageRegistration` の `fileExtPriority` 属性に記録されます。[[24]](#ch49-ref-24)
+COM のクラスやファイルの関連付けから公開アプリケーションを特定する場合は、製品名ではなく、識別子に対応する登録を使います。アドバタイズされた COM クラスのインスタンスの作成や、ファイルの関連付けから導入が始まるのは、アプリケーションと OS が、その経路でインストールを要求できる組み合わせに限られます。[[2]](#ch49-ref-2) COM を呼び出したり文書を開いたりする操作が、すべて自動導入につながるわけではありません。パッケージが持つファイル拡張子とその優先度の一覧は、`packageRegistration` の `fileExtPriority` 属性に記録されます。[[24]](#ch49-ref-24)
 
 クライアントでは、グループポリシーが適用する GPO を決め、Software Installation の[クライアント側拡張（CSE）](42-core-group-policy.md#ch42-cse-processing)が、新規・変更・削除された割り当てを既存の状態と比較します。拡張の識別子は `{c6dc5466-785a-11d2-84d0-00c04fb169f7}` です[[16]](#ch49-ref-16)。配布した製品の導入、削除、列挙の要求は、Application Management（AppMgmt）サービスが処理し、拡張とサービスの双方が `appmgmts.dll` を参照します（[2.3.1節](#ch49-observe-swi-cse-slowlink-flags)）。サービスが無効な場合、利用者はそれらの操作を行えません[[12]](#ch49-ref-12)。配布が成功したかは DLL の有無ではなく、拡張のイベントと、端末に実際に導入された製品の記録で確認します。
 
-GPC と GPT は異なる複製系で DC 間に到達します。`packageRegistration` を含む GPC は AD の複製で、`.aas` を含む GPT は SYSVOL の DFSR（[第13章](13-sysvol-dfsr.md#ch13-sysvol-role)、[第42章の2つの独立した転送](42-core-group-policy.md#ch42-gpo-replication-cdb355a)）で届きます。したがって、ある DC で新しい登録が見えても、その DC の SYSVOL に `.aas` が届いているとは限りません。MSI と CAB は、さらに別の手段で配布元に置かれます。そのため、GPO の新しいバージョンが AD DS にあるが `.aas` が取得先 DC へ到達していない、または広告は取得できるが配布元の CAB が不足する、といった不整合が起こります。配布は、管理メタデータ、広告ファイル、アプリケーションコンテンツ、クライアントのインストール状態が整合する必要のあるプロセスです。
+GPC と GPT は異なる複製系で DC 間に到達します。`packageRegistration` を含む GPC は AD の複製で、`.aas` を含む GPT は SYSVOL の DFSR（[第13章](13-sysvol-dfsr.md#ch13-sysvol-role)、[第42章の2つの独立した転送](42-core-group-policy.md#ch42-gpo-replication-cdb355a)）で届きます。したがって、ある DC で新しい登録が見えても、その DC の SYSVOL に `.aas` が届いているとは限りません。MSI と CAB は、さらに別の手段で配布元に置かれます。そのため、GPO の新しいバージョンが AD DS にあるが `.aas` が取得先 DC へ到達していない、またはアドバタイズは取得できるが配布元の CAB が不足する、といった不整合が起こります。配布は、管理メタデータ、アドバタイズ ファイル、アプリケーションコンテンツ、クライアントのインストール状態が整合する必要のあるプロセスです。
 
 現行の Windows クライアントおよびサーバーでは、端末側の管理状態はレジストリの `HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Group Policy\AppMgmt` キーなどで追跡されます（2.3.1節）。`%SystemRoot%\AppMgmt\AppMgmt.ini` は作成されません。運用時はファイル有無ではなく、適用された GPO、拡張のイベント、インストール済みの製品を照合します。
 
@@ -328,7 +328,7 @@ MSI がコンピューター全体に導入されるか、特定の利用者に�
 
 #### 2.4.1 per-machine と per-user の導入
 
-Windows Installer には per-machine と per-user の導入コンテキストがあります。per-machine はコンピューター全体、per-user は特定利用者の登録と位置を使います。この区別は、GPSI の GPO がコンピューター側かユーザー側かという対象単位と関連しますが、同じ意味の単語ではありません。一般には、MSI 自身の設計と ALLUSERS、対応する MSIINSTALLPERUSER などのプロパティが、実際のコンテキストを決めます[[3]](#ch49-ref-3)。そのうえで、ユーザーのグループポリシーで配布したアプリケーションは、そのコンピューターのほかの利用者には見えません[[8]](#ch49-ref-8)。たとえば `ALLUSERS=1`（per-machine 指定）のパッケージをユーザーの構成で割り当てた場合、広告ショートカットは利用者のプロファイル配下に作られる一方、導入後の実行ファイルは `C:\Program Files` 配下に配置されます。資料は per-machine のショートカットが All Users のプロファイルに置かれると説明しますが[[3]](#ch49-ref-3)、ユーザーの構成で広告した場合の動作は、この画面のとおり利用者のプロファイルです（[4.2.1節](#ch49-screen-verify-43-01-a-section)）。`msiexec` で直接導入した per-machine の製品は、共通の Start メニューに置かれます（[4.6.2節](#ch49-screen-verify-43-09-a-section)）。したがって、GPO の対象単位と MSI のプロパティは、どちらも結果に関わりますが、同じものではありません。
+Windows Installer には per-machine と per-user の導入コンテキストがあります。per-machine はコンピューター全体、per-user は特定利用者の登録と位置を使います。この区別は、GPSI の GPO がコンピューター側かユーザー側かという対象単位と関連しますが、同じ意味の単語ではありません。一般には、MSI 自身の設計と ALLUSERS、対応する MSIINSTALLPERUSER などのプロパティが、実際のコンテキストを決めます[[3]](#ch49-ref-3)。そのうえで、ユーザーのグループポリシーで配布したアプリケーションは、そのコンピューターのほかの利用者には見えません[[8]](#ch49-ref-8)。たとえば `ALLUSERS=1`（per-machine 指定）のパッケージをユーザーの構成で割り当てた場合、アドバタイズされたショートカットは利用者のプロファイル配下に作られる一方、導入後の実行ファイルは `C:\Program Files` 配下に配置されます。資料は per-machine のショートカットが All Users のプロファイルに置かれると説明しますが[[3]](#ch49-ref-3)、ユーザーの構成でアドバタイズした場合の動作は、この画面のとおり利用者のプロファイルです（[4.2.1節](#ch49-screen-verify-43-01-a-section)）。`msiexec` で直接導入した per-machine の製品は、共通の Start メニューに置かれます（[4.6.2節](#ch49-screen-verify-43-09-a-section)）。したがって、GPO の対象単位と MSI のプロパティは、どちらも結果に関わりますが、同じものではありません。
 
 per-machine の導入は全ユーザー向けのショートカット、HKLM のクラス登録、コンピューター全体の製品登録へ作用します。per-user の導入はその利用者のプロファイルと HKCU などへ作用します。そのため、ユーザー A が導入した製品がユーザー B の画面に見えないというだけで製品が存在しないとは判断できません。インベントリや保守も導入コンテキストを区別する必要があります。
 
@@ -580,14 +580,14 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\CurrentVersion\Wi
 | Software Installation CSE の 4016 と 5016 | CSE が処理を開始し、完了した時刻を Installer 側の記録と突き合わせられます。| GroupPolicy Operational ログ（[画面49-22a](#ch49-screen-verify-43-08-b)） | [4.7.2 確認する記録と突き合わせ方](#ch49-install-diagnosis-7921dfb)、[4.7 ソフトウェアの配布が失敗した段階を確認する](#ch49-install-diagnosis) |
 | MsiInstaller の 1040 と 1042 | Installer のトランザクションの開始と終了です。この組だけでは導入成功を示しません。| Application ログ（[画面49-22b](#ch49-screen-verify-43-08-c)） | [4.7.2 確認する記録と突き合わせ方](#ch49-install-diagnosis-7921dfb)、[4.7 ソフトウェアの配布が失敗した段階を確認する](#ch49-install-diagnosis) |
 | 配布した製品の有無 | 対象端末で導入が確認できるかを、拡張や Installer のログと照合できます。| Get-Package（[画面49-17a](#ch49-screen-verify-43-05-e)、[画面49-17c](#ch49-screen-verify-43-05-i)） | [2.5.1 完全な UNC と共有の権限](#ch49-source-access-0d9c5c7)、[4.4.1 Read を外した後の起動（未導入のまま）](#ch49-screen-verify-43-05-e-section) |
-| RSoP の配布の記録 | 配布したアプリケーションごとに、適用・削除の別と、その契機や理由を確認できます。| Windows Management Instrumentation（WMI）の `RSOP_ApplicationManagementPolicySetting`（コンピューター側は `root\rsop\computer`、ユーザー側は `root\rsop\user` の下の利用者ごとの名前空間） | [2.2.5 アンインストールと再広告](#ch49-assignment-publication-a602881)、[第45章 2.3.2節](45-rsop.md#ch45-observe-rsop-wmi) |
+| RSoP の配布の記録 | 配布したアプリケーションごとに、適用・削除の別と、その契機や理由を確認できます。| Windows Management Instrumentation（WMI）の `RSOP_ApplicationManagementPolicySetting`（コンピューター側は `root\rsop\computer`、ユーザー側は `root\rsop\user` の下の利用者ごとの名前空間） | [2.2.5 アンインストールと再アドバタイズ](#ch49-assignment-publication-a602881)、[第45章 2.3.2節](45-rsop.md#ch45-observe-rsop-wmi) |
 
 RSoP のログ記録モードでは、Software Installation CSE が処理したアプリケーションが `RSOP_ApplicationManagementPolicySetting` クラスのインスタンスとして記録されます。適用されたアプリケーションの導入の契機、削除されたアプリケーションの削除の契機と形、優先の判定の理由は、次のプロパティで読めます。[[22]](#ch49-ref-22)
 
 | プロパティ | 記録される内容 | 値 |
 | --- | --- | --- |
 | `EntryType` | インスタンスの種類 | `1` 適用、`2` 削除、`3` コントロールパネルのプログラムの一覧の項目 |
-| `DeploymentType`・`AssignmentType` | 割り当てか公開か、割り当てなら広告か完全導入か | `DeploymentType`：`1` 割り当て、`2` 公開。`AssignmentType`：`1` 割り当てではない、`2` 広告、`3` サインイン時に完全導入 |
+| `DeploymentType`・`AssignmentType` | 割り当てか公開か、割り当てならアドバタイズか完全導入か | `DeploymentType`：`1` 割り当て、`2` 公開。`AssignmentType`：`1` 割り当てではない、`2` アドバタイズ、`3` サインイン時に完全導入 |
 | `ApplyCause` | 導入の契機（`EntryType` が適用のときだけ） | `1` 割り当て、`2` 利用者がコントロールパネルから導入、`3` ユーザープロファイルへの導入、`4` 拡張子による起動、`5` CLSID による起動、`6` サインイン時の強制アップグレード、`7` ProgID による起動、`8` 再展開 |
 | `RemovalCause` | 削除の契機 | `1` 削除されていない、`2` アップグレード、`3` 管理者による削除、`4` 利用者による削除、`5` 管理の範囲外、`6` 変換ファイルの競合、`7` 製品の競合、`8` 移動プロファイルを使う別の端末で削除 |
 | `RemovalType` | 適用されなくなった形 | `1` 削除されていない、`2` アップグレード、`3` アンインストール、`4` 管理外 |
@@ -595,7 +595,7 @@ RSoP のログ記録モードでは、Software Installation CSE が処理した�
 | `PrecedenceReason` | ほかのアプリケーションとの優先の判定の理由 | `1` 言語、`2` 製品コードの競合、`3` 時刻（資料に説明なし）、`4` アップグレード、`5` 最優先、`6` 任意のアップグレード |
 | `LanguageMatch`・`IgnoreLanguage` | パッケージの言語と端末の言語の一致の仕方 | `LanguageMatch`：`1` システムの言語、`2` 英語、`3` 言語を無視（`IgnoreLanguage` が `TRUE`）、`4` 言語に依存しない、`5` 一致しない |
 | `OnDemandFileExtension`・`OnDemandClsid`・`OnDemandProgId` | オンデマンド導入の契機になった拡張子、CLSID、ProgID | 文字列 |
-| `ScriptFile` | 広告スクリプト（`.aas`）の完全なパス | 文字列 |
+| `ScriptFile` | アドバタイズ スクリプト（`.aas`）の完全なパス | 文字列 |
 | `RedeployCount` | 再展開の回数 | 整数 |
 
 さらに詳しく：[3.2 設定値・既定値・上限の一覧](#ch49-values)
@@ -608,7 +608,7 @@ RSoP のログ記録モードでは、Software Installation CSE が処理した�
 
 ### 3.1 Windows Installer のデータ構造と処理
 
-前提：[2.2 割り当て、公開、広告の違い](#ch49-assignment-publication)、[2.3 登録情報とアプリケーション本体の2つの経路](#ch49-registration-source)、[2.4 導入コンテキストと GPO の対象単位](#ch49-install-context)
+前提：[2.2 割り当て、公開、アドバタイズの違い](#ch49-assignment-publication)、[2.3 登録情報とアプリケーション本体の2つの経路](#ch49-registration-source)、[2.4 導入コンテキストと GPO の対象単位](#ch49-install-context)
 
 [2.3節](#ch49-registration-source)で説明したように、GPSI が行うのは登録と導入の要求までで、実際に製品を導入するのは Windows Installer です。配布の結果は、MSI の中の識別子や、修復、ロールバック、変換、パッチの動きに左右されます。
 
@@ -636,23 +636,23 @@ MSI 内部の階層構造と各層を識別する GUID の対応を[図49-9](#fi
 
 #### 3.1.2 自己修復と KeyPath の検出
 
-Windows Installer の自己修復が検出するのは、パッケージの Component テーブルにある KeyPath のリソースだけです。機能の広告ショートカットが呼ばれたとき、必要なコンポーネントのファイルまたはレジストリキーが欠けていれば、Installer は修復または再導入を要求します[[5]](#ch49-ref-5)。
+Windows Installer の自己修復が検出するのは、パッケージの Component テーブルにある KeyPath のリソースだけです。機能のアドバタイズされたショートカットが呼ばれたとき、必要なコンポーネントのファイルまたはレジストリキーが欠けていれば、Installer は修復または再導入を要求します[[5]](#ch49-ref-5)。
 
-この検出が働くのは、広告ショートカットのように Installer に対応した起動経路から呼ばれたときです。何を検出できるかは、パッケージの設計で決まります。不足が見つかったときの修復は、Installer が登録されたコンポーネントの状態を使って、パッケージが登録したリソースを戻す操作です。アプリケーションが独自の方法で保存するデータは MSI の自己修復の対象外であるため[[2]](#ch49-ref-2)、利用者が作成した文書や外部データベースが壊れても MSI の修復では元に戻りません。業務データや外部データベースの保護には、パッケージの自己修復とは別にバックアップを用意してください。
+この検出が働くのは、アドバタイズされたショートカットのように Installer に対応した起動経路から呼ばれたときです。何を検出できるかは、パッケージの設計で決まります。不足が見つかったときの修復は、Installer が登録されたコンポーネントの状態を使って、パッケージが登録したリソースを戻す操作です。アプリケーションが独自の方法で保存するデータは MSI の自己修復の対象外であるため[[2]](#ch49-ref-2)、利用者が作成した文書や外部データベースが壊れても MSI の修復では元に戻りません。業務データや外部データベースの保護には、パッケージの自己修復とは別にバックアップを用意してください。
 
 ショートカットをクリックするたびに MSI が起動する場合、「GPO が同じアプリケーションを毎回新規配布している」という原因とは限りません。KeyPath の指定が誤っている、導入先で KeyPath を作成できない、別の処理がそのリソースを削除する、ソース内の対象リソースが破損している、といった場合にも繰り返し検出が失敗します。GPO の対象判定の問題か、Installer の状態検出の問題かを分けて調べる必要があります。
 
-Windows のイベントは、広告ショートカットが要求したコンポーネントと、実際に検出に失敗したコンポーネントを区別して記録します[[5]](#ch49-ref-5)。1つ目のメッセージ（「… failed during request for component …」）には導入しようとしていたコンポーネント（Shortcut テーブルの `Component_` 列のもの）が、2つ目（「…, component … failed」）には、KeyPath が欠けたか壊れて検出に失敗したコンポーネントが出ます。この2つが異なる場合、起動元のファイルだけを修復しても原因リソースは残ります。製品、機能、要求コンポーネント、失敗コンポーネント、KeyPath を対応付けて、どのリソースが欠けるのかを確認します。[[5]](#ch49-ref-5)
+Windows のイベントは、アドバタイズされたショートカットが要求したコンポーネントと、実際に検出に失敗したコンポーネントを区別して記録します[[5]](#ch49-ref-5)。1つ目のメッセージ（「… failed during request for component …」）には導入しようとしていたコンポーネント（Shortcut テーブルの `Component_` 列のもの）が、2つ目（「…, component … failed」）には、KeyPath が欠けたか壊れて検出に失敗したコンポーネントが出ます。この2つが異なる場合、起動元のファイルだけを修復しても原因リソースは残ります。製品、機能、要求コンポーネント、失敗コンポーネント、KeyPath を対応付けて、どのリソースが欠けるのかを確認します。[[5]](#ch49-ref-5)
 
-広告ショートカットの起動から自動修復が実行されるまでの流れを[図49-10](#figure-49-software-installation-07)に示します。
+アドバタイズされたショートカットの起動から自動修復が実行されるまでの流れを[図49-10](#figure-49-software-installation-07)に示します。
 
 <a id="figure-49-software-installation-07" name="figure-49-software-installation-07"></a>
 
-![図49-10 広告ショートカットから修復まで](../images/49-software-installation-07.png)
+![図49-10 アドバタイズされたショートカットから修復まで](../images/49-software-installation-07.png)
 
-**図49-10**　広告ショートカットから修復まで
+**図49-10**　アドバタイズされたショートカットから修復まで
 
-[図49-10](#figure-49-software-installation-07)のとおり、広告ショートカットからアプリを起動すると Windows Installer が KeyPath のリソースを確認し、揃っていればそのまま起動します。欠けている場合は修復を要求し、リソースが戻ったあとに起動します。修復の経過は Application ログに記録され、イベント ID 1001 が修復を要求したコンポーネント、イベント ID 1004 が失敗したコンポーネントと欠けたリソースを示します。実際の記録は[画面49-21a](#ch49-screen-verify-43-09-a)〜[画面49-21d](#ch49-screen-verify-43-09-d)で確認できます。
+[図49-10](#figure-49-software-installation-07)のとおり、アドバタイズされたショートカットからアプリを起動すると Windows Installer が KeyPath のリソースを確認し、揃っていればそのまま起動します。欠けている場合は修復を要求し、リソースが戻ったあとに起動します。修復の経過は Application ログに記録され、イベント ID 1001 が修復を要求したコンポーネント、イベント ID 1004 が失敗したコンポーネントと欠けたリソースを示します。実際の記録は[画面49-21a](#ch49-screen-verify-43-09-a)〜[画面49-21d](#ch49-screen-verify-43-09-d)で確認できます。
 
 実機で確かめる：[4.6.2 Shortcut・Component・File などのテーブル](#ch49-screen-verify-43-09-a-section)
 
@@ -690,7 +690,7 @@ GPSI の「インストールを要求した」という事実と、MSI の「�
 
 MST は基本 MSI へ適用するデータベース変更の集合です。部署ごとの機能選択、既定値、組織用設定を別の変換として持つことで、基本 MSI を不用意に編集せずに配布を分けられます。MST はインストール後の GPO レジストリ設定とは異なり、インストールの解釈時に作用します。
 
-Installer は、導入のときに、その製品が必要とする変換の一覧を登録し[[13]](#ch49-ref-13)、導入、広告、オンデマンド導入、保守のたびに、一覧の変換をすべて適用します。導入後は一覧を変えられず、外すにはアンインストールするしかありません[[14]](#ch49-ref-14)。1つのパッケージに適用できる変換は255個までです[[14]](#ch49-ref-14)。一覧の変換が手に入らず、回復もできなければ、処理は失敗します[[13]](#ch49-ref-13)。したがって、配布元の MST を差し替えても、導入済みの端末がその内容へ自動で変わるわけではありません。修復や機能の追加は、配布元の元の MST がなくても、導入のときに保存された変換を取得できれば進みます。per-machine の導入では、変換は `%WINDOWS%\Installer\{ProductCode}` に、per-user の導入では利用者のプロファイルの `Microsoft\Installer\{ProductCode GUID}` に保存されます[[3]](#ch49-ref-3)。保存された変換からも回復できなければ失敗します。
+Installer は、導入のときに、その製品が必要とする変換の一覧を登録し[[13]](#ch49-ref-13)、導入、アドバタイズ、オンデマンド導入、保守のたびに、一覧の変換をすべて適用します。導入後は一覧を変えられず、外すにはアンインストールするしかありません[[14]](#ch49-ref-14)。1つのパッケージに適用できる変換は255個までです[[14]](#ch49-ref-14)。一覧の変換が手に入らず、回復もできなければ、処理は失敗します[[13]](#ch49-ref-13)。したがって、配布元の MST を差し替えても、導入済みの端末がその内容へ自動で変わるわけではありません。修復や機能の追加は、配布元の元の MST がなくても、導入のときに保存された変換を取得できれば進みます。per-machine の導入では、変換は `%WINDOWS%\Installer\{ProductCode}` に、per-user の導入では利用者のプロファイルの `Microsoft\Installer\{ProductCode GUID}` に保存されます[[3]](#ch49-ref-3)。保存された変換からも回復できなければ失敗します。
 
 変換の選択と順序は、配布登録の一部として管理します。MST は MSI と同じ期間保ち、基本 MSI と合わせてバージョン管理して、ベンダーの更新方式に従います。MST にもカスタムアクションやセキュリティに影響するプロパティが入り得るため、配布元の書き込み権限は MSI と同じように厳格にします。
 
@@ -789,7 +789,7 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Installer' -ErrorAct
 | 試験用共有 `\\srv01.ad.example.com\Software` の `Domain Computers` Read 権限 | SMB 共有アクセス許可 | [4.4.1節](#ch49-screen-verify-43-05-e-section)（一時剥奪して起動失敗を確認） | [4.4.1節](#ch49-screen-verify-43-05-e-section)（`Grant-SmbShareAccess` で `Read` を復元） |
 | `HKLM\SOFTWARE\Policies\Microsoft\Windows\Installer` の `Logging` 値 | Windows Installer 詳細ログ設定 | [4.7.2節](#ch49-install-diagnosis-7921dfb)（既存値を退避して一時有効化） | [4.7.2節](#ch49-install-diagnosis-7921dfb)（元の値に戻すか削除） |
 
-第4部の確認を始める前に、ファイルサーバー（`srv01`）で配布元共有 `Software` を作成して `Domain Users` と `Domain Computers` に読み取り権限を与え、検証用の軽量な per-machine MSI パッケージ（本章の例では `ALLUSERS=1`・導入先 `C:\Program Files\DemoApp\DemoApp.cmd`・広告ショートカットを持つ `DemoApp.msi`）を配置します。サイレント導入 `/qn` に対応した検証用の MSI であれば、別のパッケージに読み替えられますが、[4.2.1節](#ch49-screen-verify-43-01-a-section)と[4.6.2節](#ch49-screen-verify-43-09-a-section)のオンデマンド導入・自己修復には広告ショートカットを含む MSI が必要です。
+第4部の確認を始める前に、ファイルサーバー（`srv01`）で配布元共有 `Software` を作成して `Domain Users` と `Domain Computers` に読み取り権限を与え、検証用の軽量な per-machine MSI パッケージ（本章の例では `ALLUSERS=1`・導入先 `C:\Program Files\DemoApp\DemoApp.cmd`・アドバタイズされたショートカットを持つ `DemoApp.msi`）を配置します。サイレント導入 `/qn` に対応した検証用の MSI であれば、別のパッケージに読み替えられますが、[4.2.1節](#ch49-screen-verify-43-01-a-section)と[4.6.2節](#ch49-screen-verify-43-09-a-section)のオンデマンド導入・自己修復にはアドバタイズされたショートカットを含む MSI が必要です。
 
 ```powershell
 # ファイル サーバー（srv01）：配布元フォルダーと SMB 共有の準備
@@ -809,7 +809,7 @@ Remove-Item -LiteralPath 'C:\Shares\Software' -Recurse -Force -ErrorAction Silen
 |---|---|---|
 | ソフトウェア配布 GPO の作成・パッケージ登録・適用 | 設定次第で対象端末に製品のインストールやアンインストールが実行され、再起動が必要になる場合があります。| 試験用 OU と試験用パッケージ（`DemoApp.msi`）に限定してください。確認後は GPO リンクの解除またはパッケージ削除を実施し、対象端末のインストール状態を `Get-Package` で確認してください。|
 | 配布元共有（`Software`）の `Domain Computers` 読み取り許可の剥奪・再付与 | 剥奪中はコンピューター割り当ての起動時インストールが `0x80030005`（アクセス拒否）で失敗します。| 試験用の共有に限定し、確認後は `Grant-SmbShareAccess` で `Read` を戻して `Get-SmbShareAccess` で復元を確認してください。|
-| KeyPath ファイルの削除による自己修復の確認 | 対象コンポーネントのファイルが一時的に失われ、広告ショートカット起動時に Installer の修復処理が実行されます。| 試験用製品（`DemoApp`）のファイルに限定し、修復完了後に `Test-Path` が `True` に戻ったことを確認してください。単体試験後は `msiexec.exe /x` でアンインストールしてください。|
+| KeyPath ファイルの削除による自己修復の確認 | 対象コンポーネントのファイルが一時的に失われ、アドバタイズされたショートカット起動時に Installer の修復処理が実行されます。| 試験用製品（`DemoApp`）のファイルに限定し、修復完了後に `Test-Path` が `True` に戻ったことを確認してください。単体試験後は `msiexec.exe /x` でアンインストールしてください。|
 | Windows Installer 詳細ログ（`Logging`）の設定 | インストールのたびに `%SystemRoot%\SystemTemp` などへ詳細ログが書き出され、ディスクと性能に負荷がかかります。| 調査完了後に退避しておいた元の値へ戻すか値を削除し、`reg query` で残っていないことを確認してください。|
 
 <a id="ch49-observe-assignment-publication" name="ch49-observe-assignment-publication"></a>
@@ -819,7 +819,7 @@ Remove-Item -LiteralPath 'C:\Shares\Software' -Recurse -Force -ErrorAction Silen
 > [!WARNING]
 > この手順は試験用 GPO をユーザー OU にリンクし、クライアント端末へ `DemoApp.msi` を導入します。GPO 作成・リンク権限と検証用 OU を使い、確認後は GPO のリンクを外して削除し、導入した製品をアンインストールしてください。
 
-[ユーザーへの割り当て](#ch49-assignment-publication)では、サインイン直後にはスタートメニューの広告ショートカットだけが作られ、初回起動の時点で製品本体が導入されます。本節では初回起動前後の `Get-Package` とインストール先フォルダーの変化、およびグループポリシー管理エディターで割り当てと公開を選ぶ画面を確認します。
+[ユーザーへの割り当て](#ch49-assignment-publication)では、サインイン直後にはスタートメニューのアドバタイズされたショートカットだけが作られ、初回起動の時点で製品本体が導入されます。本節では初回起動前後の `Get-Package` とインストール先フォルダーの変化、およびグループポリシー管理エディターで割り当てと公開を選ぶ画面を確認します。
 
 <a id="ch49-screen-verify-43-01-a-section" name="ch49-screen-verify-43-01-a-section"></a>
 
@@ -858,9 +858,9 @@ gpresult /r /scope user
 
 **画面49-14**　初回起動の前後の比較
 
-試験用パッケージ `DemoApp.msi`（小さなコマンドファイル `DemoApp.cmd` 1つと広告ショートカットだけを持つパッケージ）を配布元 `\\srv01.ad.example.com\Software` に置き、利用者の OU にリンクした GPO のユーザーの構成で Assigned として登録します（Install this application at logon はチェックなし）。対象ユーザーで Windows 11 のクライアントにサインインし、直後に状態を調べると、[画面49-11](#ch49-screen-verify-43-01-a)のようになります。`Get-Package -Name 'DemoApp*'` は何も返さず、`Test-Path 'C:\Program Files\DemoApp'` は False で、製品はまだ導入されていません。それでも、利用者のプロファイルの `$env:APPDATA\Microsoft\Windows\Start Menu\Programs` には `DemoApp.lnk` があり（20:41:08）、共通の `C:\ProgramData\Microsoft\Windows\Start Menu\Programs` にはありません。`gpresult /r /scope user` では、その直前（20:41:02）に GPO が適用され、Applied Group Policy Objects に `User Software` が並んでいることがわかります。つまり、サインイン時の処理で広告（起動経路の登録）だけが行われています。ショートカットが利用者のプロファイルにあるので、この広告はほかの利用者には見えません[[8]](#ch49-ref-8)。[画面49-12](#ch49-screen-verify-43-01-start)〜[画面49-14](#ch49-screen-verify-43-01-c)は、同じ GPO が適用される一般ユーザー（ローカル管理者ではないアカウント）の画面です。Start メニューの Recommended にも `DemoApp`（Recently added）が現れています（[画面49-12](#ch49-screen-verify-43-01-start)）。
+試験用パッケージ `DemoApp.msi`（小さなコマンドファイル `DemoApp.cmd` 1つとアドバタイズされたショートカットだけを持つパッケージ）を配布元 `\\srv01.ad.example.com\Software` に置き、利用者の OU にリンクした GPO のユーザーの構成で Assigned として登録します（Install this application at logon はチェックなし）。対象ユーザーで Windows 11 のクライアントにサインインし、直後に状態を調べると、[画面49-11](#ch49-screen-verify-43-01-a)のようになります。`Get-Package -Name 'DemoApp*'` は何も返さず、`Test-Path 'C:\Program Files\DemoApp'` は False で、製品はまだ導入されていません。それでも、利用者のプロファイルの `$env:APPDATA\Microsoft\Windows\Start Menu\Programs` には `DemoApp.lnk` があり（20:41:08）、共通の `C:\ProgramData\Microsoft\Windows\Start Menu\Programs` にはありません。`gpresult /r /scope user` では、その直前（20:41:02）に GPO が適用され、Applied Group Policy Objects に `User Software` が並んでいることがわかります。つまり、サインイン時の処理でアドバタイズ（起動経路の登録）だけが行われています。ショートカットが利用者のプロファイルにあるので、このアドバタイズはほかの利用者には見えません[[8]](#ch49-ref-8)。[画面49-12](#ch49-screen-verify-43-01-start)〜[画面49-14](#ch49-screen-verify-43-01-c)は、同じ GPO が適用される一般ユーザー（ローカル管理者ではないアカウント）の画面です。Start メニューの Recommended にも `DemoApp`（Recently added）が現れています（[画面49-12](#ch49-screen-verify-43-01-start)）。
 
-この一般ユーザーが、自分のプロファイルにある `DemoApp.lnk` を起動すると、[画面49-13](#ch49-screen-verify-43-01-launch)のように「Please wait while Windows configures ...」というメッセージと進行バー、Cancel ボタンを持つダイアログが出て、数秒で消えます。[画面49-14](#ch49-screen-verify-43-01-c)は、同じ一般ユーザーのウィンドウで起動の前後を比べたもので、起動前は `Get-Package` が空で `Test-Path` が False、起動後は `DemoApp 1.0.0`（`msi`）が現れて `Test-Path` が True になっています。したがって、製品本体は最初の起動で Installer が配布元から導入したことがわかります。ローカルの管理者ではない一般ユーザーが `C:\Program Files` の下へ導入できたのは、管理されたアプリケーションを Installer が昇格した権限で導入するためです[[7]](#ch49-ref-7)。Install this application at logon にチェックを入れると、広告だけでなく、サインイン時に製品全体をインストールします。
+この一般ユーザーが、自分のプロファイルにある `DemoApp.lnk` を起動すると、[画面49-13](#ch49-screen-verify-43-01-launch)のように「Please wait while Windows configures ...」というメッセージと進行バー、Cancel ボタンを持つダイアログが出て、数秒で消えます。[画面49-14](#ch49-screen-verify-43-01-c)は、同じ一般ユーザーのウィンドウで起動の前後を比べたもので、起動前は `Get-Package` が空で `Test-Path` が False、起動後は `DemoApp 1.0.0`（`msi`）が現れて `Test-Path` が True になっています。したがって、製品本体は最初の起動で Installer が配布元から導入したことがわかります。ローカルの管理者ではない一般ユーザーが `C:\Program Files` の下へ導入できたのは、管理されたアプリケーションを Installer が昇格した権限で導入するためです[[7]](#ch49-ref-7)。Install this application at logon にチェックを入れると、アドバタイズだけでなく、サインイン時に製品全体をインストールします。
 
 <a id="ch49-screen-verify-43-02-a-section" name="ch49-screen-verify-43-02-a-section"></a>
 
@@ -906,7 +906,7 @@ gpmc.msc
 | 構成・オプション | 導入されるタイミング | 利用者への見え方・特徴 |
 |---|---|---|
 | コンピューターへの割り当て（`Assigned`） | 端末の起動時（同期フォアグラウンド処理） | 利用者の操作を待たず自動で導入され、全利用者で使える |
-| ユーザーへの割り当て（`Assigned`・既定） | 広告ショートカットまたは関連拡張子の初回起動時 | サインイン直後は未導入でショートカットのみ現れ、初回起動で本体を導入する |
+| ユーザーへの割り当て（`Assigned`・既定） | アドバタイズされたショートカットまたは関連拡張子の初回起動時 | サインイン直後は未導入でショートカットのみ現れ、初回起動で本体を導入する |
 | ユーザーへの割り当て（`Install this application at logon` チェックあり） | サインイン時（同期フォアグラウンド処理） | 初回起動を待たずサインイン時に本体まで導入する |
 | ユーザーへの公開（`Published`） | 利用者がコントロールパネルなどから選択、または関連拡張子を開いたとき | ショートカットは作られず、利用者の要求で導入が始まる |
 
@@ -982,7 +982,7 @@ Get-ChildItem "\\ad.example.com\SysVol\ad.example.com\Policies\$gpoId" -Recurse 
 | `0x00000010` | Windows 2000 の Beta 3 より後に配置したパッケージ | ○ | ○ |
 | `0x00000020` | コントロールパネル（Get Programs）から導入できる | ○ | ○ |
 | `0x00000040` | 要求時に自動導入できる | ○ | ○ |
-| `0x00000400` | 割り当てたアプリケーション（利用者が削除しても再広告される） | ○ | — |
+| `0x00000400` | 割り当てたアプリケーション（利用者が削除しても再アドバタイズされる） | ○ | — |
 | `0x00000800` | 配布のポリシーを削除すると管理外になり、導入済みの製品は動き続ける | ○ | ○ |
 | `0x00001000` | 配布のポリシーを削除するとアンインストールされる | — | — |
 | `0x00002000` | ユーザーへの割り当てを完全導入する | — | — |
@@ -1230,7 +1230,7 @@ Windows Installer の COM オブジェクト（`WindowsInstaller.Installer`）�
 > [!WARNING]
 > この手順は検証用パッケージ `DemoApp.msi` を導入して KeyPath ファイルを削除し、自己修復後にアンインストールします。クライアント端末のローカル管理者権限を使い、検証用パッケージに限定して実行し、`finally` ブロックの `msiexec.exe /x` で片付けてください。
 
-配布 GPO をリンクしていないクライアント端末の管理者 PowerShell で、前節の `Show-MsiQuery` 関数を使って試験用パッケージ `DemoApp.msi` の Shortcut・Component・File・Directory テーブルを確認したうえで、KeyPath のファイルを削除して広告ショートカットを起動し、[自己修復による復元](#ch49-installer-internals-4394667)とイベント `1001`・`1004` を確かめます（別端末で実行する場合は、4.6.1節の `function Show-MsiQuery { ... }` を先に同じ PowerShell セッションへ定義してください）。ファイルを削除する操作を含むため試験用パッケージに限定し、修復完了後にファイルが戻ったことを `Test-Path` で確かめたあと、単体試験で導入した製品を `msiexec.exe /x` でアンインストールして片付けてください。
+配布 GPO をリンクしていないクライアント端末の管理者 PowerShell で、前節の `Show-MsiQuery` 関数を使って試験用パッケージ `DemoApp.msi` の Shortcut・Component・File・Directory テーブルを確認したうえで、KeyPath のファイルを削除してアドバタイズされたショートカットを起動し、[自己修復による復元](#ch49-installer-internals-4394667)とイベント `1001`・`1004` を確かめます（別端末で実行する場合は、4.6.1節の `function Show-MsiQuery { ... }` を先に同じ PowerShell セッションへ定義してください）。ファイルを削除する操作を含むため試験用パッケージに限定し、修復完了後にファイルが戻ったことを `Test-Path` で確かめたあと、単体試験で導入した製品を `msiexec.exe /x` でアンインストールして片付けてください。
 
 ```powershell
 $msiPath = '\\srv01.ad.example.com\Software\DemoApp.msi'
@@ -1279,7 +1279,7 @@ try {
 
 **画面49-21d**　もう一度起動しても件数が増えない
 
-試験用パッケージをクライアントで `msiexec /i DemoApp.msi /qn` により導入し、[画面49-20a](#ch49-screen-verify-43-04-a)と同じ方法でテーブルを表示すると、[画面49-21a](#ch49-screen-verify-43-09-a)のようになります。Shortcut テーブルの `DemoAppShortcut` の `Target` は `DemoAppFeature` で、ファイルではなく機能を指す広告ショートカットです。Component`DemoAppMain` の KeyPath は `DemoApp.cmd`、File テーブルにも `DemoApp.cmd` があり、`INSTALLDIR` は `ProgramFiles64Folder` の下の `DemoApp` です。この状態で `C:\Program Files\DemoApp\DemoApp.cmd` を消し（`Test-Path` が `False`）、Start メニューの `DemoApp.lnk` を起動すると、[画面49-21b](#ch49-screen-verify-43-09-b)のように、20秒後には `True` に戻ります。広告ショートカットの起動で Installer が KeyPath を調べ、欠けていたので修復したためです。
+試験用パッケージをクライアントで `msiexec /i DemoApp.msi /qn` により導入し、[画面49-20a](#ch49-screen-verify-43-04-a)と同じ方法でテーブルを表示すると、[画面49-21a](#ch49-screen-verify-43-09-a)のようになります。Shortcut テーブルの `DemoAppShortcut` の `Target` は `DemoAppFeature` で、ファイルではなく機能を指すアドバタイズされたショートカットです。Component`DemoAppMain` の KeyPath は `DemoApp.cmd`、File テーブルにも `DemoApp.cmd` があり、`INSTALLDIR` は `ProgramFiles64Folder` の下の `DemoApp` です。この状態で `C:\Program Files\DemoApp\DemoApp.cmd` を消し（`Test-Path` が `False`）、Start メニューの `DemoApp.lnk` を起動すると、[画面49-21b](#ch49-screen-verify-43-09-b)のように、20秒後には `True` に戻ります。アドバタイズされたショートカットの起動で Installer が KeyPath を調べ、欠けていたので修復したためです。
 
 このとき、Application ログには、[画面49-21c](#ch49-screen-verify-43-09-c)のように `Detection of product` で始まる2つのイベントが同じ 9:01:34 に記録されます。Id 1001 は `feature 'LabAppFeature' failed during request for component ''` で、Id 1004 は `feature 'LabAppFeature'` とコンポーネントの GUID を示し、`The resource 'C:\Program Files\LabApp\LabApp.cmd' does not exist.` と欠けたリソースのパスを示します。画面の製品名 `LabApp` は、本文の例の `DemoApp` に当たります。コンポーネントは名前ではなく ComponentId の GUID で表示されます（[画面49-20b](#ch49-screen-verify-43-04-b)）。[[5]](#ch49-ref-5)の2つ目のメッセージに当たる 1004 が、原因のリソースを示しています。[画面49-21d](#ch49-screen-verify-43-09-d)は、ショートカットをもう一度起動して20秒待った結果で、`Detection of product` の件数は 8 のまま増えません。修復で KeyPath が戻ったため、検出に失敗しなくなっています。
 
@@ -1410,7 +1410,7 @@ if ($createdKey) { Remove-Item -Path $instPol }
 
 | 問い | 答え | 詳しい節 |
 | --- | --- | --- |
-| コンピューターへの割り当て、ユーザーへの割り当て（広告）、ユーザーへの公開では、本体が導入される時点はどう違うか | コンピューターへの割り当ては端末の起動時、広告を使うユーザーへの割り当ては初回起動時（オプション有効時はサインイン時）、公開は利用者が選択または関連付けファイルを開いた時点です。| [2.2 割り当て、公開、広告の違い](#ch49-assignment-publication)、[4.2 割り当てと公開で利用者に見える状態を確認する](#ch49-observe-assignment-publication) |
+| コンピューターへの割り当て、ユーザーへの割り当て（アドバタイズ）、ユーザーへの公開では、本体が導入される時点はどう違うか | コンピューターへの割り当ては端末の起動時、アドバタイズを使うユーザーへの割り当ては初回起動時（オプション有効時はサインイン時）、公開は利用者が選択または関連付けファイルを開いた時点です。| [2.2 割り当て、公開、アドバタイズの違い](#ch49-assignment-publication)、[4.2 割り当てと公開で利用者に見える状態を確認する](#ch49-observe-assignment-publication) |
 | GPO の登録情報と MSI 本体はどこに保存され、どの経路で端末へ届くか | AD DS（GPC）の `packageRegistration` と SYSVOL（GPT）の `.aas` はそれぞれ AD 複製と DFSR で届き、MSI 本体は外部の配布元共有から Windows Installer が SMB で直接取得します。| [2.3 登録情報とアプリケーション本体の2つの経路](#ch49-registration-source)、[4.3 AD DS と SYSVOL に保存された登録を確認する](#ch49-observe-registration-source) |
 | GPO の対象単位（Computer／User）と MSI の導入コンテキスト（per-machine／per-user）はどう関係するか | 両者は関連しますが別軸です。導入先のフォルダーは 32/64ビットの定義（`ProgramFilesFolder`／`ProgramFiles64Folder`）で決まり、登録の場所（HKLM／HKCU）は `ALLUSERS` などの導入コンテキストで決まります。GPO の対象単位は、導入コンテキストとの組み合わせで実際の導入先に関わりますが、登録の場所を直接は決めません。| [2.4 導入コンテキストと GPO の対象単位](#ch49-install-context) |
 | 配布元の共有を読み取るアカウントと、初回導入後も配布元・MST を残すべき理由は何か | コンピューター割り当てはコンピューターアカウント、ユーザー向け配布は利用者が共有を読みます。導入後も自己修復・機能追加・削除で `SourceList` の配布元と登録済み MST が再び参照されるため、製品が残る間は保持します。| [2.5 配布元の UNC、権限、ソースの保持](#ch49-source-access)、[4.4 配布元へのアクセスと導入後の参照先を確認する](#ch49-observe-source-access) |

@@ -1324,7 +1324,7 @@
 | [図49-7](../articles/49-software-installation.md#figure-49-software-installation-02) | バックグラウンド更新とフォアグラウンドでの導入 | [PNG](../images/49-software-installation-02.png) |
 | [図49-8](../articles/49-software-installation.md#figure-49-software-installation-11) | 変更の適用に必要なログオンの回数 | [PNG](../images/49-software-installation-11.png) |
 | [図49-9](../articles/49-software-installation.md#figure-49-software-installation-06) | MSI の階層と識別子 | [PNG](../images/49-software-installation-06.png) |
-| [図49-10](../articles/49-software-installation.md#figure-49-software-installation-07) | 広告ショートカットから修復まで | [PNG](../images/49-software-installation-07.png) |
+| [図49-10](../articles/49-software-installation.md#figure-49-software-installation-07) | アドバタイズされたショートカットから修復まで | [PNG](../images/49-software-installation-07.png) |
 | [図49-11](../articles/49-software-installation.md#figure-49-software-installation-08) | トランザクションとロールバック | [PNG](../images/49-software-installation-08.png) |
 | [図49-12](../articles/49-software-installation.md#figure-49-software-installation-12) | 障害を調べる順序と各段の記録 | [PNG](../images/49-software-installation-12.png) |
 
