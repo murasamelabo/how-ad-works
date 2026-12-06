@@ -117,7 +117,7 @@ export const figures = [
     blocks: [{ type: 'grid', groups: [{ title: '旧ドメイン名が入る場所の6つの種類', cols: 3, rowHeight: 120, items: [
       { name: '認証名', detail: 'SPN・UPN\nNetBIOS 名', icon: 'key-round' },
       { name: '所在名', detail: 'SRV・A/AAAA・GUID CNAME\nアプリが固定する LDAP ホスト', icon: 'map-pin' },
-      { name: 'ディレクトリ位置', detail: '保存済みの DN\n起点コンテナー・検索の基本 DN', icon: 'folder-tree' },
+      { name: 'ディレクトリ位置', detail: '保存済みの DN\n起点コンテナー・検索のベース DN', icon: 'folder-tree' },
       { name: 'ファイルパス', detail: 'SYSVOL・ホームディレクトリ\nプロファイル・配布共有', icon: 'folder' },
       { name: '証明書に署名された名前', detail: '主体名・SAN\nAIA・CDP', icon: 'badge-check' },
       { name: '外部製品が保存した識別', detail: '監視・バックアップ・ID 同期\nアプリ内のユーザー表', icon: 'package' }] }] }],

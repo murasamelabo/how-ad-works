@@ -1415,7 +1415,7 @@ $c.Dispose()
 
 **画面1-3**　構成 NC とスキーマ NC の検索結果と参照
 
-[画面1-3](#ch01-screen-verify-01-08)では、構成 NC を起点にした検索の `Entries` は 0 で、`References` に `CN=Schema,CN=Configuration,…` を指す LDAP URI が返っています。一方、スキーマ NC を起点にすると属性定義が1,514件返り、参照は空です。この件数は Windows Server 2025 の既定スキーマ（`objectVersion` 91）での属性定義の数であり、スキーマを拡張した環境では変わります。DN では配下に見えても、スキーマ NC は構成 NC の subtree 検索の結果に含まれず、独立した検索の起点として扱われることが分かります。
+[画面1-3](#ch01-screen-verify-01-08)では、構成 NC を起点にした検索の `Entries` は 0 で、`References` に `CN=Schema,CN=Configuration,…` を指す LDAP URI が返っています。一方、スキーマ NC を起点にすると属性定義が1,514件返り、参照は空です。この件数は Windows Server 2025 の既定スキーマ（`objectVersion` 91）での属性定義の数であり、スキーマを拡張した環境では変わります。DN では配下に見えても、スキーマ NC は構成 NC の subtree 検索の結果に含まれず、独立した検索のベース DN として扱われることが分かります。
 
 SearchBase とリフェラル自動追跡（`ReferralChasing`）のオン／オフによって、同じフィルター `(objectClass=attributeSchema)` でも返ってくる結果は次のように変わります。
 

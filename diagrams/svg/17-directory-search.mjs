@@ -6,7 +6,7 @@ export const figures = [
     blocks: [{ type: 'steps', numbered: true, responsesTitle: '止まると', steps: [
       { title: 'DC の探索', detail: '接続先の DC を決める' },
       { title: '接続と認証', detail: 'TCP 接続\n必要なら TLS の確立\nバインド（接続の認証）' },
-      { title: '検索の実行', detail: '基本 DN とスコープの決定\nフィルターの評価\n属性ごとのアクセス判定\n結果の分割\n参照先の追跡\n終了処理' }],
+      { title: '検索の実行', detail: 'ベース DN とスコープの決定\nフィルターの評価\n属性ごとのアクセス判定\n結果の分割\n参照先の追跡\n終了処理' }],
       responses: [{ title: 'DC が\n見つからない', tone: 'ng' }, { title: '接続や認証で失敗', tone: 'ng' }, { title: '検索は動くが\n属性が見えない', tone: 'ng' }] }],
     footer: '同じ「検索できない」でも、止まる段階で原因が違う', footerStrong: true },
 
@@ -73,23 +73,23 @@ export const figures = [
       { name: 'DC ごとに違う値', detail: 'dnsHostName\nhighestCommittedUSN', icon: S }] }] }],
     footer: 'namingContexts と crossRef は別。namingContexts は接続した DC が持つ NC、crossRef はフォレストにある NC。', footerStrong: true },
 
-  { id: '17-directory-search-05', title: 'LDAP 検索の起点と3つのスコープ', message: 'base は起点自身、one level は直下の子、subtree は配下全体を対象にする',
+  { id: '17-directory-search-05', title: 'LDAP 検索のベース DN と3つのスコープ', message: 'base は起点自身、one level は直下の子、subtree は配下全体を対象にする',
     blocks: [{ type: 'topology', gap: 150, groups: [
-      { id: 'base', title: 'base：起点だけ（1件）', icon: 'folder', nodes: [n('root', 'OU=People', '検索の起点（基本 DN）')] },
+      { id: 'base', title: 'base：起点だけ（1件）', icon: 'folder', nodes: [n('root', 'OU=People', 'ベース DN')] },
       { id: 'one', title: 'one level：直下の子（3件）', icon: 'folder-tree', nodes: [n('k1', 'CN=Aoi', 'ユーザー'), n('k2', 'OU=Osaka', 'OU'), n('k3', 'OU=Tokyo', 'OU')] },
       { id: 'deep', title: 'さらに下の子', icon: 'folder-tree', nodes: [n('gk', 'CN=Ren', 'Tokyo の下')] }
     ], links: [{ from: 'root', to: 'k1', label: '親子', dash: true }, { from: 'root', to: 'k2', label: '親子', dash: true }, { from: 'root', to: 'k3', label: '親子', dash: true }, { from: 'k3', to: 'gk', label: '親子', dash: true }] }],
     footer: 'subtree：起点と配下のすべて（5件）。スコープは深さを決める。何を選ぶかはフィルターで指定する。' },
 
-  { id: '17-directory-search-14', title: '範囲、行、列を決める3つの指定', message: '基本 DN とスコープは範囲を、フィルターは行を、要求する属性は列を決める',
+  { id: '17-directory-search-14', title: '範囲、行、列を決める3つの指定', message: 'ベース DN とスコープは範囲を、フィルターは行を、要求する属性は列を決める',
     blocks: [{ type: 'matrix', labelWidth: 150, columns: [{ title: 'department', icon: 'filter' }, { title: 'telephoneNumber', icon: 'phone' }], rows: [
       { title: '', cells: [{ title: 'Engineering', tone: 'ok' }, { title: '番号', tone: 'ok' }] },
       { title: '', cells: ['Sales', '番号'] },
       { title: '', cells: [{ title: 'Engineering', tone: 'ok' }, { title: '番号', tone: 'ok' }] }
     ] },
       { type: 'grid', groups: [{ cols: 3, rowHeight: 110, items: [
-        { name: '基本 DN とスコープ', detail: '表に入る範囲を決める', icon: 'folder-tree' }, { name: 'フィルター', detail: '(department=Engineering)\nで行を選ぶ', icon: 'list-filter' }, { name: '要求する属性', detail: 'telephoneNumber だけを返す\n列を選ぶ', icon: 'table' }] }] }],
-    footer: '基本 DN とスコープが決める範囲が表全体。department 列は条件に使う列、telephoneNumber 列は要求する属性（返す列）。\n結果は、選ばれた行と要求した列が重なる、色付きの値。部門は条件に使っても、要求しなければ結果には出ない。' },
+        { name: 'ベース DN とスコープ', detail: '表に入る範囲を決める', icon: 'folder-tree' }, { name: 'フィルター', detail: '(department=Engineering)\nで行を選ぶ', icon: 'list-filter' }, { name: '要求する属性', detail: 'telephoneNumber だけを返す\n列を選ぶ', icon: 'table' }] }] }],
+    footer: 'ベース DN とスコープが決める範囲が表全体。department 列は条件に使う列、telephoneNumber 列は要求する属性（返す列）。\n結果は、選ばれた行と要求した列が重なる、色付きの値。部門は条件に使っても、要求しなければ結果には出ない。' },
 
   { id: '17-directory-search-15', title: '検索の応答の3種類のメッセージ', message: 'DC は同じ MessageID で、エントリー、参照、最終結果の順に応答する',
     blocks: [{ type: 'lanes', lanes: [{ id: 'cl', title: 'クライアント', icon: 'monitor' }, { id: 'dc', title: 'DC', icon: S }],
@@ -185,18 +185,18 @@ export const figures = [
 
   { id: '17-directory-search-23', title: 'リフェラルが返る2つの形', message: '持たない NC が起点なら referral（10）で0件、途中に別の NC があれば継続参照が返る',
     blocks: [{ type: 'compare', panels: [
-      { title: '基本 DN が持たない NC にある', flow: [
-        { title: '検索の起点', detail: '基本 DN が子ドメインの NC にある', icon: 'folder' }, { title: 'DC の判断', detail: '起点の NC のレプリカを持たない', icon: S },
+      { title: 'ベース DN が持たない NC にある', flow: [
+        { title: '検索のベース DN', detail: 'ベース DN が子ドメインの NC にある', icon: 'folder' }, { title: 'DC の判断', detail: '起点の NC のレプリカを持たない', icon: S },
         { title: 'DC の応答', detail: '最終結果 referral（10）、0件', icon: 'arrow-right' }, { title: '追跡しない場合', detail: '検索は参照のエラーで終わる', icon: 'circle-x', tone: 'ng' }] },
-      { title: '基本 DN は持つ NC の中、途中に別の NC', flow: [
-        { title: '検索の起点', detail: '基本 DN は親ドメインの NC（subtree）', icon: 'folder' }, { title: 'DC の判断', detail: '範囲の途中に別の NC がある', icon: S },
+      { title: 'ベース DN は持つ NC の中、途中に別の NC', flow: [
+        { title: '検索のベース DN', detail: 'ベース DN は親ドメインの NC（subtree）', icon: 'folder' }, { title: 'DC の判断', detail: '範囲の途中に別の NC がある', icon: S },
         { title: 'DC の応答', detail: '持つ部分の結果と継続参照', icon: 'arrow-right' }, { title: '追跡しない場合', detail: 'DC が持つ部分だけの結果で終わる', icon: 'circle-alert', tone: 'warn' }] }
     ] }] },
 
-  { id: '17-directory-search-24', title: '基本 DN に応じて DC が返す応答', message: 'DC は基本 DN を調べて、検索するか、referral（10）か、上位の参照かを決める',
+  { id: '17-directory-search-24', title: 'ベース DN に応じて DC が返す応答', message: 'DC はベース DN を調べて、検索するか、referral（10）か、上位の参照かを決める',
     blocks: [{ type: 'steps', numbered: true, steps: [
-      { title: 'DC に届いた検索', detail: '基本 DN を調べる' },
-      { title: '基本 DN は持つ NC の中か', detail: 'はい：この DC で検索する\nいいえ：crossRef を調べる' },
+      { title: 'DC に届いた検索', detail: 'ベース DN を調べる' },
+      { title: 'ベース DN は持つ NC の中か', detail: 'はい：この DC で検索する\nいいえ：crossRef を調べる' },
       { title: 'crossRef がある NC か', detail: 'はい：referral（10）を返す\nいいえ：上位の参照を返す' }] },
       { type: 'verdicts', head: ['条件', '応答'], rowHeight: 104, rows: [
         { cause: '持つ NC の中', detail: '「持つ NC の中か」に はい', icon: 'database', ok: true, verdict: 'この DC で検索する', vdetail: '範囲の途中に別の NC があれば\n継続参照を返す' },
@@ -227,12 +227,12 @@ export const figures = [
       links: [{ from: 'k0', to: 'g0', label: '候補検索', n: 1, dy: -14 }, { from: 'g0', to: 'k0', label: '候補の DN', n: 2, dy: 14 }, { from: 'k1', to: 'd1', label: '詳細要求', n: 3, dy: -14 }, { from: 'd1', to: 'k1', label: '許可属性', n: 4, dy: 14 }, { from: 'k0', to: 'k1' }] }],
     footer: '詳細の取得は GC とは別の接続：対象の DC でも、通信の保護と ACL の判定が改めて働く', footerStrong: true },
 
-  { id: '17-directory-search-27', title: '空の基本 DN の意味は組み合わせで変わる', message: '基本 DN を空にしても、ポート、スコープ、制御の組み合わせで意味が変わる',
-    blocks: [{ type: 'verdicts', head: ['ポートとスコープ', '基本 DN を空にすると'], rowHeight: 104, rows: [
-      { cause: '389番・base', detail: '基本 DN を空にする', icon: 'plug', ok: true, verdict: 'rootDSE を読む', vdetail: '接続した DC 自身の情報' },
-      { cause: '389番・one-level／subtree', detail: '基本 DN を空にする', icon: 'plug', ok: false, verdict: 'フォレスト全体は対象外', vdetail: '通常の LDAP のポートの検索' },
-      { cause: '3268番（GC）・subtree', detail: '基本 DN を空にする', icon: 'globe', ok: true, verdict: '全ドメイン NC＋構成・スキーマ NC', vdetail: 'フォレスト横断検索\n（PAS の属性、アプリ NC 除く）' },
-      { cause: '389番＋PHANTOM_ROOT 制御', detail: '基本 DN を空にする', icon: 'layers', ok: true, verdict: 'DC が持つすべての NC', vdetail: 'AD DS はアプリケーション\nパーティションを除く（AD LDS は含む）' }] }] },
+  { id: '17-directory-search-27', title: '空のベース DN の意味は組み合わせで変わる', message: 'ベース DN を空にしても、ポート、スコープ、制御の組み合わせで意味が変わる',
+    blocks: [{ type: 'verdicts', head: ['ポートとスコープ', 'ベース DN を空にすると'], rowHeight: 104, rows: [
+      { cause: '389番・base', detail: 'ベース DN を空にする', icon: 'plug', ok: true, verdict: 'rootDSE を読む', vdetail: '接続した DC 自身の情報' },
+      { cause: '389番・one-level／subtree', detail: 'ベース DN を空にする', icon: 'plug', ok: false, verdict: 'フォレスト全体は対象外', vdetail: '通常の LDAP のポートの検索' },
+      { cause: '3268番（GC）・subtree', detail: 'ベース DN を空にする', icon: 'globe', ok: true, verdict: '全ドメイン NC＋構成・スキーマ NC', vdetail: 'フォレスト横断検索\n（PAS の属性、アプリ NC 除く）' },
+      { cause: '389番＋PHANTOM_ROOT 制御', detail: 'ベース DN を空にする', icon: 'layers', ok: true, verdict: 'DC が持つすべての NC', vdetail: 'AD DS はアプリケーション\nパーティションを除く（AD LDS は含む）' }] }] },
 
   { id: '17-directory-search-40', title: 'forward リンクと back リンクの関係', message: 'member に DN を入れると、DC が逆向きに memberOf を組み立てる。memberOf には直接書けない',
     blocks: [{ type: 'topology', gap: 190, groups: [
@@ -303,7 +303,7 @@ export const figures = [
 
   { id: '17-directory-search-38', title: '「見つからない」に含まれる7つの状態', message: '0件に見えても、オブジェクトがないとは限らず、原因が6つ考えられる',
     blocks: [{ type: 'grid', groups: [{ title: '結果が0件や「見つからない」に見えるときの7つの状態', cols: 4, rowHeight: 140, items: [
-      { name: '本当にない', detail: '検索は正常に終わり\n一致するものがない', icon: 'circle-check' }, { name: '基本 DN がない', detail: '起点の DN そのものが\n存在しない', icon: 'map-pin-off' },
+      { name: '本当にない', detail: '検索は正常に終わり\n一致するものがない', icon: 'circle-check' }, { name: 'ベース DN がない', detail: '起点の DN そのものが\n存在しない', icon: 'map-pin-off' },
       { name: '上限で打ち切り', detail: '件数、時間、\n管理上の上限に\n達した', icon: 'gauge' }, { name: '権限がない', detail: '権限がなくて\n見えない', icon: 'lock' },
       { name: '参照を追わない', detail: '参照を追跡\nしなかった', icon: 'external-link' }, { name: '接続が切れた', detail: '途中で切れて\n最終結果が返らない', icon: 'unplug' },
       { name: '認証の失敗', detail: 'TLS やバインドで\n失敗した', icon: 'key-round' }] }] }],
@@ -356,9 +356,9 @@ export const figures = [
         { name: '応答に入るもの', detail: 'targetPosition、contentCount（見積もり）\nvirtualListViewResult、contextID', icon: 'arrow-left' }] }] }],
     footer: 'cn の降順に並べた1,600件のうち801番目をターゲットにした例（画面17-24）' },
 
-  { id: '17-directory-search-36', title: 'ASQ の検索範囲', message: 'ASQ は、基本 DN のグループの member が指す先を検索の範囲にし、フィルターを当てる',
+  { id: '17-directory-search-36', title: 'ASQ の検索範囲', message: 'ASQ は、ベース DN のグループの member が指す先を検索の範囲にし、フィルターを当てる',
     blocks: [{ type: 'topology', gap: 150, groups: [
-      { id: 'gp', title: '検索の基本 DN', icon: 'users', nodes: [n('g', 'G-Parent', '検索の基本 DN\nスコープ：base\nsourceAttribute：member\n\nmember の値は\nAoi と G-Child')] },
+      { id: 'gp', title: '検索のベース DN', icon: 'users', nodes: [n('g', 'G-Parent', '検索のベース DN\nスコープ：base\nsourceAttribute：member\n\nmember の値は\nAoi と G-Child')] },
       { id: 'sc', title: 'member が指す1段が検索の範囲', icon: 'list-checks', nodes: [n('a', 'CN=Aoi', 'ユーザー', 'user'), n('c', 'CN=G-Child', 'グループ', 'users')] },
       { id: 'gr', title: '1段しかたどらない', icon: 'ban', nodes: [n('r', 'CN=Ren', 'G-Child の\nメンバー')] }
     ], links: [{ from: 'g', to: 'a', label: 'member' }, { from: 'g', to: 'c', label: 'member' }, { from: 'c', to: 'r', label: 'たどらない', dash: true }] },

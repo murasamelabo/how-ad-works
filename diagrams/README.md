@@ -564,7 +564,7 @@
 | [図17-7](../articles/17-directory-search.md#figure-17-directory-search-06) | DN をオブジェクトから親へ読む | [PNG](../images/17-directory-search-06.png) |
 | [図17-8](../articles/17-directory-search.md#figure-17-directory-search-12) | OU の移動で変わるものと変わらないもの | [PNG](../images/17-directory-search-12.png) |
 | [図17-9](../articles/17-directory-search.md#figure-17-directory-search-13) | rootDSE が答える内容 | [PNG](../images/17-directory-search-13.png) |
-| [図17-10](../articles/17-directory-search.md#figure-17-directory-search-05) | LDAP 検索の起点と3つのスコープ | [PNG](../images/17-directory-search-05.png) |
+| [図17-10](../articles/17-directory-search.md#figure-17-directory-search-05) | LDAP 検索のベース DN と3つのスコープ | [PNG](../images/17-directory-search-05.png) |
 | [図17-11](../articles/17-directory-search.md#figure-17-directory-search-14) | 範囲、行、列を決める3つの指定 | [PNG](../images/17-directory-search-14.png) |
 | [図17-12](../articles/17-directory-search.md#figure-17-directory-search-15) | 検索の応答の3種類のメッセージ | [PNG](../images/17-directory-search-15.png) |
 | [図17-13](../articles/17-directory-search.md#figure-17-directory-search-16) | 処理できない制御の扱い | [PNG](../images/17-directory-search-16.png) |
@@ -577,11 +577,11 @@
 | [図17-20](../articles/17-directory-search.md#figure-17-directory-search-20) | 通常のバインドと高速バインド（Fast Bind）の違い | [PNG](../images/17-directory-search-20.png) |
 | [図17-21](../articles/17-directory-search.md#figure-17-directory-search-21) | LDAP に関わるポートと用途 | [PNG](../images/17-directory-search-21.png) |
 | [図17-22](../articles/17-directory-search.md#figure-17-directory-search-23) | リフェラルが返る2つの形 | [PNG](../images/17-directory-search-23.png) |
-| [図17-23](../articles/17-directory-search.md#figure-17-directory-search-24) | 基本 DN に応じて DC が返す応答 | [PNG](../images/17-directory-search-24.png) |
+| [図17-23](../articles/17-directory-search.md#figure-17-directory-search-24) | ベース DN に応じて DC が返す応答 | [PNG](../images/17-directory-search-24.png) |
 | [図17-24](../articles/17-directory-search.md#figure-17-directory-search-25) | 参照を追跡する手順 | [PNG](../images/17-directory-search-25.png) |
 | [図17-25](../articles/17-directory-search.md#figure-17-directory-search-26) | GC の部分レプリカ | [PNG](../images/17-directory-search-26.png) |
 | [図17-26](../articles/17-directory-search.md#figure-17-directory-search-02) | GC とドメイン完全レプリカ | [PNG](../images/17-directory-search-02.png) |
-| [図17-27](../articles/17-directory-search.md#figure-17-directory-search-27) | 空の基本 DN の意味は組み合わせで変わる | [PNG](../images/17-directory-search-27.png) |
+| [図17-27](../articles/17-directory-search.md#figure-17-directory-search-27) | 空のベース DN の意味は組み合わせで変わる | [PNG](../images/17-directory-search-27.png) |
 | [図17-28](../articles/17-directory-search.md#figure-17-directory-search-40) | forward リンクと back リンクの関係 | [PNG](../images/17-directory-search-40.png) |
 | [図17-29](../articles/17-directory-search.md#figure-17-directory-search-28) | 接続先で変わる memberOf | [PNG](../images/17-directory-search-28.png) |
 | [図17-30](../articles/17-directory-search.md#figure-17-directory-search-31) | 候補が結果になるまでの ACL の判定 | [PNG](../images/17-directory-search-31.png) |

@@ -77,7 +77,7 @@ export const figures = [
         { title: 'サービス名', cells: ['ADAM_Instance1', 'OS が起動と停止に使う名前'] },
         { title: 'ホスト名とポート', cells: ['（サーバーのホスト名）:50000', 'ネットワークで接続する宛先'] },
         { title: '構成パーティションの DN', cells: ['CN=Configuration,CN={BF964F64-…}', 'インスタンスが属する\n構成セットを表す'] },
-        { title: 'アプリケーション パーティション', cells: ['DC=app,DC=example,DC=com', '検索の起点になる'] },
+        { title: 'アプリケーション パーティション', cells: ['DC=app,DC=example,DC=com', '検索のベース DN になる'] },
         { title: 'DSA GUID', cells: ['NTDS Settings の objectGUID\nホストのコンピューター GUID とは別', { title: '複製の相手が識別する名前', detail: 'SCP の名前にも使う\n作り直すと新しくなる' }] }
       ] }] },
 
@@ -119,10 +119,10 @@ export const figures = [
         { title: 'できるもの', cells: [{ title: '新しい構成セット', detail: 'このインスタンスが最初のメンバー', tone: 'acc' }, { title: '既存の構成セットに加わる', detail: '加わる操作によってだけ\n構成セットは広がる' }] }
       ] }] },
 
-  { id: '21-ad-lds-14', title: 'rootDSE から読めること', message: '基本 DN を空にした base 検索で rootDSE を読むと、インスタンスの情報がわかる',
+  { id: '21-ad-lds-14', title: 'rootDSE から読めること', message: 'ベース DN を空にした base 検索で rootDSE を読むと、インスタンスの情報がわかる',
     blocks: [{ type: 'topology', groups: [
       { id: 'gc', title: 'クライアント', icon: 'monitor', nodes: [{ id: 'cl', title: 'クライアント', icon: 'monitor' }] },
-      { id: 'gr', title: 'rootDSE', icon: 'database', nodes: [{ id: 'rd', title: 'rootDSE', detail: '基本 DN が空で範囲が base の\n検索で読む\n接続先のインスタンスが\nその場で返す情報\n複製されないので\nインスタンスごとに違う\n認証の前でも読める' }] },
+      { id: 'gr', title: 'rootDSE', icon: 'database', nodes: [{ id: 'rd', title: 'rootDSE', detail: 'ベース DN が空で範囲が base の\n検索で読む\n接続先のインスタンスが\nその場で返す情報\n複製されないので\nインスタンスごとに違う\n認証の前でも読める' }] },
       { id: 'gt', title: '読み取れること', icon: 'file-text', nodes: [
         { id: 'rc0', title: 'namingContexts', detail: '持っているパーティション\n（構成セット全体とは限らない）' },
         { id: 'rc1', title: 'supportedSASLMechanisms', detail: '使える SASL の方式と、\nsupportedControl の制御' },

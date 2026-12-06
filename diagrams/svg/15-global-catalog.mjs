@@ -95,7 +95,7 @@ export const figures = [
       { from: 'cl10', to: 'p389' }, { from: 'cl10', to: 'p3268' },
       { from: 'p389', to: 'q1', label: '全属性' }, { from: 'p389', to: 'q2', label: '全属性', dy: -14 },
       { from: 'p3268', to: 'q2', label: 'PAS の属性だけ', dy: 14 }, { from: 'p3268', to: 'q3', label: 'PAS の属性だけ' }] }],
-    footer: '結果は、検索の起点・範囲・条件と、呼び出し元の ACL でも絞られる\nGC でない DC は 3268 / 3269 で待ち受けないので、そこには接続できない' },
+    footer: '結果は、検索のベース DN・範囲・条件と、呼び出し元の ACL でも絞られる\nGC でない DC は 3268 / 3269 で待ち受けないので、そこには接続できない' },
 
   { id: '15-global-catalog-11', title: 'PAS にない属性を条件にすると0件になる', message: 'info のように PAS にない属性を条件にすると、GC だけが0件を返す',
     blocks: [{ type: 'topology', gap: 170, groups: [

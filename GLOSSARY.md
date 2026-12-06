@@ -558,7 +558,7 @@ DFSR で複製する SYSVOL を作り直す2つの方法です。権限のない
 ### LDAP（Lightweight Directory Access Protocol）
 <!-- aliases: Lightweight Directory Access Protocol | LDAP -->
 
-ディレクトリの情報を検索し、権限があれば追加・変更・削除も行うプロトコル。接続先、検索の起点、範囲、条件によって検索結果が変わる。
+ディレクトリの情報を検索し、権限があれば追加・変更・削除も行うプロトコル。接続先、検索のベース DN、範囲、条件によって検索結果が変わる。
 
 詳しく読む：[第17章 2.1節 検索の全体像と構成要素](articles/17-directory-search.md#ch17-search-workflow)
 

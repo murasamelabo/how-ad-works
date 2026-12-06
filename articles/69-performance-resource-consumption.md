@@ -255,7 +255,7 @@ LDAP の検索が DC の中でどれだけのページを読むかは、スキ�
 
 タプルインデックスは、たとえば「Active Directory」という値を「Active Dir」「ctive Dire」…「ory」のような部分文字列に分けて登録します。そのため、値ごとに多くの断片が作られ、データベースが大きくなり、値の更新も遅くなります[[18]](#ch69-ref-18)。前方一致の検索には通常のインデックスで足り、タプルインデックスが必要になるのは中間一致と後方一致の検索です[[13]](#ch69-ref-13)。
 
-`sAMAccountName` や `displayName`・`mail` には既定で単一属性インデックス（`0x1`）が付いていますが、人事システム連携で検索キーになりやすい `employeeID` や `employeeNumber`、自由記述の `description` には既定でインデックスのビットが立っていません。これらの属性をフィルターの条件にした検索はインデックスを使えず、検索の起点の下のオブジェクトを1件ずつ調べる走査になります（[2.3.3節](#ch69-ldap-search-cost-1b7df05)）。
+`sAMAccountName` や `displayName`・`mail` には既定で単一属性インデックス（`0x1`）が付いていますが、人事システム連携で検索キーになりやすい `employeeID` や `employeeNumber`、自由記述の `description` には既定でインデックスのビットが立っていません。これらの属性をフィルターの条件にした検索はインデックスを使えず、検索のベース DN の下のオブジェクトを1件ずつ調べる走査になります（[2.3.3節](#ch69-ldap-search-cost-1b7df05)）。
 
 <a id="ch69-observe-ldap-search-cost" name="ch69-observe-ldap-search-cost"></a>
 <a id="ch69-screen-verify-56-01-a-section" name="ch69-screen-verify-56-01-a-section"></a>
@@ -309,7 +309,7 @@ Get-ADObject -SearchBase $sch -LDAPFilter '(|(lDAPDisplayName=sAMAccountName)(lD
 
 #### 2.3.3 インデックスが使われない検索の例
 
-属性に `0x1` のインデックスが付いていても、検索の書き方によってはインデックスが使われず、検索の起点（SearchBase）の下のオブジェクトを1件ずつ調べることになります。このときイベント 1644 には、使ったインデックスとして `Ancestors_index` や `DNT_index` が記録されます（[2.3.4節](#ch69-ldap-search-cost-event1644)、[3.2節](#ch69-ldap-event-1644)、[第17章 4.13.2節](17-directory-search.md#ch17-diagnosis-a0398b7)）。`(objectClass=*)` 以外のフィルターで `Ancestors_index` を使っている検索は、インデックスの追加を検討する目安になります[[13]](#ch69-ref-13)。DC の CPU 使用率を急に上げる検索には、[図69-6](#figure-69-performance-resource-consumption-08)の4つの型がよく見られます。
+属性に `0x1` のインデックスが付いていても、検索の書き方によってはインデックスが使われず、検索のベース DN（SearchBase）の下のオブジェクトを1件ずつ調べることになります。このときイベント 1644 には、使ったインデックスとして `Ancestors_index` や `DNT_index` が記録されます（[2.3.4節](#ch69-ldap-search-cost-event1644)、[3.2節](#ch69-ldap-event-1644)、[第17章 4.13.2節](17-directory-search.md#ch17-diagnosis-a0398b7)）。`(objectClass=*)` 以外のフィルターで `Ancestors_index` を使っている検索は、インデックスの追加を検討する目安になります[[13]](#ch69-ref-13)。DC の CPU 使用率を急に上げる検索には、[図69-6](#figure-69-performance-resource-consumption-08)の4つの型がよく見られます。
 
 <a id="figure-69-performance-resource-consumption-08" name="figure-69-performance-resource-consumption-08"></a>
 
@@ -579,9 +579,9 @@ $c | Select-String 'LDAP|ATQ|DRA' | Select-Object -First 12
 | 項目 | 内容 |
 | --- | --- |
 | `Client` | 検索を送ったクライアントの IP アドレスとポート番号 |
-| `Starting node`／`Filter`／`Search scope` | 検索の起点の識別名（[DN](../GLOSSARY.md#term-dn)）、DC が評価した LDAP フィルター、スコープ（base、onelevel、subtree）。この後に、要求した属性（`Attribute selection`）とサーバー制御（`Server controls`）が続きます |
+| `Starting node`／`Filter`／`Search scope` | 検索のベース [DN](../GLOSSARY.md#term-dn)、DC が評価した LDAP フィルター、スコープ（base、onelevel、subtree）。この後に、要求した属性（`Attribute selection`）とサーバー制御（`Server controls`）が続きます |
 | `Visited entries` と `Returned entries` | DC が調べたエントリの数（調べた件数）と、条件に一致して返したエントリの数（返した件数）。たとえば `Visited entries` が85,000で `Returned entries` が1なら、1件を得るために85,000件を調べたことになります |
-| `Used indexes` | DC が使ったインデックスの名前と、それで候補にした数。`Ancestors_index` や `DNT_index` は、検索の起点の下のオブジェクトをたどるときに使われるインデックスです。名前だけで非効率と決めず、調べた件数と返した件数を併せて確認してください。属性のインデックスを使った例が `idx_objectClass:71:N;` です（[第17章の画面17-33b](17-directory-search.md#ch17-screen-verify-15-07-b)） |
+| `Used indexes` | DC が使ったインデックスの名前と、それで候補にした数。`Ancestors_index` や `DNT_index` は、検索のベース DN の下のオブジェクトをたどるときに使われるインデックスです。名前だけで非効率と決めず、調べた件数と返した件数を併せて確認してください。属性のインデックスを使った例が `idx_objectClass:71:N;` です（[第17章の画面17-33b](17-directory-search.md#ch17-screen-verify-15-07-b)） |
 | `Pages referenced` などのページの数と `Search time` | `Pages referenced` はページの参照回数で、ディスクから読んだ回数とは別の値です。ディスクからの読み取りが増えているときは、[2.2.1節](#ch69-ese-cache-io-e627015)のキャッシュと I/O の指標も見てください |
 | `Attributes Preventing Optimization` | 最適化を妨げた属性。インデックスのない属性の条件がここに出ます |
 
@@ -724,7 +724,7 @@ DC の性能とリソース消費の監視・調査で扱う主な設定値、�
 
 [画面69-4a](#ch69-screen-verify-56-05-a)〜[画面69-4d](#ch69-screen-verify-56-05-d)は、`Active Directory Diagnostics` を 300秒実行し、生成されたレポートを `Reports` > `System` > `Active Directory Diagnostics` の下から開いたものです。この採取では、クライアントからの LDAP の検索（インデックスのない `description=*admin*` を含む）と SMB の接続が続いていました。[画面69-4a](#ch69-screen-verify-56-05-a)の先頭には `Computer`、`Collected`、`Duration`（300 Seconds）が並び、その下の `Diagnostic Results` に警告と `Resource Overview` の表が表示されます。`Resource Overview` は CPU が 10%、ネットワークが 0%、ディスクが毎秒 86回、メモリーが 58%（1,684 MB 空き）で、いずれも `Idle` か `Normal` です。警告欄は、ディレクトリ サーバーでは `Ntds.dit` と `Edb.log` が最も I/O の多いファイルのはずなのに、この採取では `C:\$Mft` が最も多い（毎秒 38,620回）と指摘しています。この警告が、次に調べる箇所の手がかりになります。
 
-[画面69-4b](#ch69-screen-verify-56-05-b)は、`Active Directory` の節の `Search` です。`Unique Searches` の表は、検索ごとに `Client`（送信元の IP アドレスとポート。DC 内部のコンポーネントは `KCC`（知識整合性チェッカー）や `LSA` のように名前で出ます）、`Scope`、`Object Name`（検索の起点）、`Filter Name`（フィルター）、`Index`（使われたインデックス）を並べます。メンバーサーバーからの `ms-DFSR-LocalSettings` を探す検索は `Ancestors_index`（起点配下の走査）を使っており、`KCC` の検索は `idx_objectCategory` を使っています。どのフィルターがどのインデックスで処理されたかを送信元ごとに確認できます。
+[画面69-4b](#ch69-screen-verify-56-05-b)は、`Active Directory` の節の `Search` です。`Unique Searches` の表は、検索ごとに `Client`（送信元の IP アドレスとポート。DC 内部のコンポーネントは `KCC`（知識整合性チェッカー）や `LSA` のように名前で出ます）、`Scope`、`Object Name`（検索のベース DN）、`Filter Name`（フィルター）、`Index`（使われたインデックス）を並べます。メンバーサーバーからの `ms-DFSR-LocalSettings` を探す検索は `Ancestors_index`（起点配下の走査）を使っており、`KCC` の検索は `idx_objectCategory` を使っています。どのフィルターがどのインデックスで処理されたかを送信元ごとに確認できます。
 
 [画面69-4c](#ch69-screen-verify-56-05-c)は、`CPU` の節の `Process` です。`Image Statistics` には採取中に CPU を使った上位プロセス（`Idle` 90.0%、`dfsrs.exe` 0.8%、`icacls.exe` 0.6%）が並び、`Exclusive Activity Statistics` には DC 内部の処理ごとの件数（`LdapRequest` 毎秒 1.1件、`DsDirSearch` 0.5件、`DsDirMod` 0.0件）が表示されます。負荷のかかった DC なら、LDAP 要求やディレクトリ検索が CPU のどのくらいを占めるかをここで確認できます。
 
@@ -1040,7 +1040,7 @@ DC でイベントビューアー（`eventvwr.msc`）を開き、左ツリーか
 | ログ名 / ソース | `Directory Service` / `ActiveDirectory_DomainService` | AD DS のディレクトリ運用ログ |
 | イベント ID / タスク | **`1644`** / `Field Engineering`（`Information`） | しきい値を超えた LDAP 検索の診断記録 |
 | `Client` | `[::1]:61590`（別端末からならクライアント IP:ポート） | 検索を送ってきた接続元ホスト |
-| `Starting node` / `Search scope` | `DC=ad,DC=example,DC=com` / `subtree` | 検索の起点 DN と探索範囲 |
+| `Starting node` / `Search scope` | `DC=ad,DC=example,DC=com` / `subtree` | 検索のベース DN と探索範囲 |
 | `Filter` | `(description=*OnOffTest1644On*)` | DC が実際に評価した LDAP フィルター（先頭ワイルドカード＋インデックスのない属性） |
 | `Attribute selection` | `name,objectClass,objectGUID` | クライアントが要求した取得属性 |
 | `Visited entries` / `Returned entries` / `Used indexes`（詳細下部） | 調べた件数・返した件数・使用インデックス・所要時間 | 返した件数が 0〜1件でも調べた件数とページ参照が大きければ走査負荷の原因と特定できる |
