@@ -13,7 +13,7 @@ export const figures = [
     blocks: [{ type: 'topology', gap: 200, groups: [
       { id: 'gad', title: 'Active Directory 側（DC）に作られる状態', icon: S, nodes: [
         { id: 'a1', title: 'computer オブジェクトを作る', detail: 'userAccountControl = 0x1000\n（WORKSTATION_TRUST_ACCOUNT）', icon: 'monitor' },
-        { id: 'a2', title: 'SPN と暗号型を登録する', detail: 'HOST/・RestrictedKrbHost/\nmsDS-SupportedEncryptionTypes', icon: 'tag' },
+        { id: 'a2', title: 'SPN と暗号化の種類を登録する', detail: 'HOST/・RestrictedKrbHost/\nmsDS-SupportedEncryptionTypes', icon: 'tag' },
         { id: 'a3', title: 'コンピューター アカウントのパスワードを保存する', detail: 'unicodePwd と pwdLastSet\n現在・前回の 2世代を保持', icon: 'key-round' }] },
       { id: 'gloc', title: 'ローカル端末側（参加先 OS）に作られる状態', icon: 'monitor', nodes: [
         { id: 'l1', title: 'ローカル SAM グループを更新する', detail: 'Administrators ← Domain Admins\nUsers ← Domain Users', icon: 'users' },
@@ -26,7 +26,7 @@ export const figures = [
       { title: 'DC を探す', detail: 'DNS SRV と LDAP Ping で\nDC を決める' },
       { title: '資格を認証する', detail: '管理資格で LDAP／RPC の\n接続を確立する' },
       { title: 'オブジェクトを用意する', detail: 'computer を作成する\nまたは検証して再利用する' },
-      { title: '鍵と属性を登録する', detail: '機械鍵を設定し\nSPN・暗号型・DNS を登録する' },
+      { title: '鍵と属性を登録する', detail: '機械鍵を設定し\nSPN・暗号化の種類・DNS を登録する' },
       { title: 'ローカルへ反映する', detail: 'LSA の鍵を保存する\nSAM を変更して再起動する' }] }],
     footer: '各段階の結果とエラーコードは、参加先端末の C:\\Windows\\debug\\NetSetup.LOG に順に記録される' },
 
@@ -120,7 +120,7 @@ export const figures = [
         { id: 'w2', title: '端末側で確かめる項目', detail: 'クォータ 0 での参加\nNetSetup.LOG のコード', icon: 'list-checks' }] },
       { id: 'gd', title: 'ドメイン コントローラー（dc01）', icon: S, weight: 1.15, nodes: [
         { id: 'd1', title: 'AD DS・DNS・KDC・Netlogon', detail: 'ドメイン：ad.example.com\nWindows Server 2025', icon: S },
-        { id: 'd2', title: 'DC 側で確かめる項目', detail: 'ms-DS-MachineAccountQuota\n（既定 10、一時的に 0）\nSRV01 の UAC・暗号型・更新日時\ndjoin /provision（ODJ-TMP01）', icon: 'list-checks' }] },
+        { id: 'd2', title: 'DC 側で確かめる項目', detail: 'ms-DS-MachineAccountQuota\n（既定 10、一時的に 0）\nSRV01 の UAC・\n暗号化の種類・更新日時\ndjoin /provision（ODJ-TMP01）', icon: 'list-checks' }] },
       { id: 'gm', title: 'メンバー サーバー（srv01）', icon: 'monitor', nodes: [
         { id: 'm1', title: '参加済みのサーバー', detail: 'srv01.ad.example.com\nWindows Server 2025', icon: S },
         { id: 'm2', title: 'メンバー側で確かめる項目', detail: 'Test-ComputerSecureChannel\nnltest /sc_query・/sc_verify\nNetlogon\\Parameters', icon: 'list-checks' }] }

@@ -382,14 +382,14 @@ export const figures = [
         { id: 'c0', lane: 'g', row: 0, title: '参照先の最新の情報', detail: '他のドメインの\nオブジェクトを持つ' },
         { id: 'i0', lane: 'i', row: 0, title: '情報を比べる', detail: '自分のファントムと\nGC の情報を比べる' },
         { id: 'i1', lane: 'i', row: 1, title: '更新を作る', detail: '参照先が変わっていれば\ninfrastructureUpdate を\n作ってすぐに削除する' },
-        { id: 'o1', lane: 'o', row: 1, title: 'ファントムを更新する', detail: '削除標識を複製で\n受け取り、その内容で\n自分のファントムを更新' }],
+        { id: 'o1', lane: 'o', row: 1, title: 'ファントムを更新する', detail: 'tombstone を複製で\n受け取り、その内容で\n自分のファントムを更新' }],
       links: [{ from: 'c0', to: 'i0', label: '最新の情報', n: '1' }, { from: 'i0', to: 'i1', n: '2' }, { from: 'i1', to: 'o1', label: '複製', n: '3' }] }],
     footer: 'インフラストラクチャマスターが GC でもあると、ファントムが古いまま残る\nファントムを作らず更新の要否にも気づかないので、GC でない DC のファントムが更新されない' },
 
   { id: '03-data-store-34', title: '回収した空間はファイルの中に残る', message: 'ガベージコレクションでもファイルは縮まず、縮むのはオフラインのデフラグの後',
     blocks: [
       { type: 'topology', groups: [
-        { id: 'k1', title: 'ガベージコレクションの前', icon: 'database', nodes: [{ id: 's1a', title: '使用中のデータ' }, { id: 's1b', title: '寿命が過ぎた削除標識' }] },
+        { id: 'k1', title: 'ガベージコレクションの前', icon: 'database', nodes: [{ id: 's1a', title: '使用中のデータ' }, { id: 's1b', title: '寿命が過ぎた tombstone' }] },
         { id: 'k2', title: 'ガベージコレクションと\nオンラインのデフラグの後', icon: 'database', nodes: [{ id: 's2a', title: '使用中のデータ' }, { id: 's2b', title: '内部の空き' }] },
         { id: 'k3', title: 'オフラインのデフラグの後', icon: 'database', nodes: [{ id: 's3a', title: '使用中のデータ' }] }
       ], links: [{ from: 's1b', to: 's2b', label: 'ガベージコレクション' }, { from: 's2a', to: 's3a', label: 'オフラインのデフラグ' }] },

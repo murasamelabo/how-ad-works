@@ -117,7 +117,7 @@ export const figures = [
         { title: '相手の確認', cells: [{ title: 'クライアントだけを認証', detail: '補う手段：署名（間接の確認）' }, { title: 'AP_REP で相互認証', detail: 'サービスの鍵を確かめる' }] },
         { title: '資格情報', cells: [{ title: 'NT ハッシュで応答を作れる', detail: '補う手段：Credential Guard' }, { title: 'チケットを提示する', detail: 'チケットと短期鍵で証明' }] },
         { title: '接続先への結び付き', cells: [{ title: '設定したときだけ効く', detail: '補う手段：拡張保護（EPA）' }, { title: 'SPN 宛てのチケット', detail: 'サービスの鍵で保護' }] },
-        { title: '暗号', cells: [{ title: 'MD4・MD5・RC4', detail: '補う手段：LM・NTLMv1 の排除' }, { title: 'AES を選べる', detail: '暗号型を交渉する' }] },
+        { title: '暗号', cells: [{ title: 'MD4・MD5・RC4', detail: '補う手段：LM・NTLMv1 の排除' }, { title: 'AES を選べる', detail: '暗号化の種類を交渉する' }] },
         { title: 'DC への問い合わせ', cells: [{ title: '認証のたびに DC へ', detail: 'パススルー認証' }, { title: 'チケットを再利用', detail: 'KDC を毎回は呼ばない' }] }] }],
     footer: '補う手段は弱さを減らすもので、追加の設定かアプリケーションの対応が要る。LM・NTLMv1 を排除しても MD4・MD5・RC4 は残る' },
 

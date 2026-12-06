@@ -357,13 +357,13 @@ export const figures = [
         { title: '許可を置く場所', cells: ['前段のアカウントの\nuserAccountControl\nTRUSTED_FOR_DELEGATION', '前段のアカウントの\nmsDS-AllowedToDelegateTo\n許可する後段の SPN', '後段のアカウントの\nセキュリティ記述子\n許可する前段の主体'] }
       ] }] },
 
-  { id: '31-kerberos-33', title: '暗号型を決める3つの条件と、イベントの項目', message: 'チケット本体の暗号型は KDC の許可と対象の能力、セッション鍵の暗号型は 3つの条件で決まる',
+  { id: '31-kerberos-33', title: '暗号化の種類を決める3つの条件と、イベントの項目', message: 'チケット本体の暗号化の種類は KDC の許可と対象の能力、セッション鍵の暗号化の種類は 3つの条件で決まる',
     blocks: [{ type: 'topology', groups: [
-      { id: 'gi', title: '暗号型を決める条件', icon: 'settings', nodes: [
-        { id: 'a1', title: 'クライアントの要求', detail: 'Advertized Etypes\nクライアントが申告する暗号型', icon: M },
-        { id: 'a2', title: 'KDC が許す暗号型', detail: 'DC の Kerberos 暗号ポリシー\n（許可する暗号化の種類）', icon: S },
+      { id: 'gi', title: '暗号化の種類を決める条件', icon: 'settings', nodes: [
+        { id: 'a1', title: 'クライアントの要求', detail: 'Advertized Etypes\nクライアントが申告する暗号化の種類', icon: M },
+        { id: 'a2', title: 'KDC が許す暗号化の種類', detail: 'DC の Kerberos 暗号ポリシー\n（許可する暗号化の種類）', icon: S },
         { id: 'a3', title: '対象のアカウントとサービス', detail: 'MSDS-SupportedEncryptionTypes\n（未設定・0なら DefaultDomain\nSupportedEncTypes）／Available Keys', icon: 'user' }] },
-      { id: 'go', title: 'KDC が選んだ暗号型（イベント 4769）', icon: 'ticket', nodes: [
+      { id: 'go', title: 'KDC が選んだ暗号化の種類（イベント 4769）', icon: 'ticket', nodes: [
         { id: 't', title: 'Ticket Encryption Type', detail: 'サービス チケット本体の暗号：\n既定ではクライアントの申告は使わない' },
         { id: 's', title: 'Session Encryption Type', detail: 'セッション鍵の暗号：\n3つの共通部分から選ぶ\n（対象の能力には0x20の AES-SK を含む）' }] }
     ], links: [
@@ -481,7 +481,7 @@ export const figures = [
       { title: 'メンバー サーバー', cols: 3, rowHeight: 110, items: [
         { name: '受け入れ側のログオン記録', detail: 'Security イベント 4624\nKerberos か NTLM かを見分ける', icon: 'file-text' }, { name: 'KDC は動かない', detail: 'kdc サービスは停止・無効\n4769は記録されない', icon: 'circle-x' }, { name: 'ファイル共有と ACL', detail: '共有フォルダーのアクセス可否\nPAC から作ったトークンで判定', icon: 'folder' }] },
       { title: 'ドメイン コントローラー', cols: 3, rowHeight: 110, items: [
-        { name: 'KDC サービスと発行記録', detail: 'lsass.exe 内の Kdc・NTDS\nSecurity 4768・4769・4771', icon: 'key-round' }, { name: 'AD 属性・ポリシー・証明書', detail: 'SPN・kvno・暗号型・委任\nポリシー・System 29と32', icon: 'database' }, { name: '複数 DC・別サイト・RODC', detail: '別 DC（dc02）・別サイト dc03\n子ドメイン（eu-dc01）', icon: S }] }
+        { name: 'KDC サービスと発行記録', detail: 'lsass.exe 内の Kdc・NTDS\nSecurity 4768・4769・4771', icon: 'key-round' }, { name: 'AD 属性・ポリシー・証明書', detail: 'SPN・kvno・暗号化の種類・委任\nポリシー・System 29と32', icon: 'database' }, { name: '複数 DC・別サイト・RODC', detail: '別 DC（dc02）・別サイト dc03\n子ドメイン（eu-dc01）', icon: S }] }
     ] }],
     footer: 'コマンド例はドメインを ad.example.com、役割を dc01・srv01・client01 で表す' },
 

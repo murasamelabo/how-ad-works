@@ -182,7 +182,7 @@ export const figures = [
         { id: 'cf2', title: '負けた版を退避する', detail: '競合を解決したメンバーの\nConflictAndDeleted へ移す', icon: 'archive' },
         { id: 'cf3', title: '時刻がずれていると', detail: '意図しない版が勝つことがある', icon: 'triangle-alert', tone: 'warn' }] },
       { id: 'tb', title: '削除：ファイルを消す', icon: 'trash', nodes: [
-        { id: 'tb1', title: '削除標識（tombstone）', detail: 'なくなったことを\n記録して他へ伝える', icon: 'flag' },
+        { id: 'tb1', title: 'tombstone', detail: 'なくなったことを\n記録して他へ伝える', icon: 'flag' },
         { id: 'tb2', title: '削除が戻らない', detail: '古い版のメンバーが\n戻っても復活しない', icon: 'ban' },
         { id: 'tb3', title: 'AD DS の仕組みとは別', detail: '削除済みオブジェクトとは\n別の管理状態', icon: 'database' }] },
       { id: 'fr', title: '長く切断していたメンバー', icon: 'unplug', nodes: [
@@ -424,7 +424,7 @@ export const figures = [
         { id: 'b2', title: 'バージョンの知識を出す', detail: 'B は Y を削除済み' },
         { id: 'b3', title: 'X は更新済み\nY は削除済み', tone: 'ok' }] }
     ], links: [{ from: 'a1', to: 'a2' }, { from: 'a2', to: 'a3' }, { from: 'b1', to: 'b2' }, { from: 'b2', to: 'b3' },
-      { from: 'a2', to: 'b2', label: 'バージョンの知識を交換', bi: true }, { from: 'a3', to: 'b3', label: 'X の新しい内容', dy: -14 }, { from: 'b3', to: 'a3', label: 'Y の削除標識', dy: 14 }] }],
+      { from: 'a2', to: 'b2', label: 'バージョンの知識を交換', bi: true }, { from: 'a3', to: 'b3', label: 'X の新しい内容', dy: -14 }, { from: 'b3', to: 'a3', label: 'Y の tombstone', dy: 14 }] }],
     footer: '回線が切れている間の例。B に Y がないのを「未受信」と読んで Y を送り返すと、B の削除が取り消される。\n削除の履歴が必要なのはこのためで、削除したファイルを取り出して戻しても「修復」にはならない' },
 
   { id: '13-sysvol-dfsr-45', title: '競合と名前の競合の違い', message: '競合は UID が同じで GVSN が別々、名前の競合はパスが同じで UID が違う別のファイルである',
@@ -436,7 +436,7 @@ export const figures = [
       { id: 'nc', title: '同じ名前のファイルを別々に作る名前の競合', icon: 'files', nodes: [
         { id: 'n1', title: 'A と B が同じ名前の X を作る', detail: '切断中に別々に作る\nパスは同じ、UID は違う' },
         { id: 'n2', title: 'DFSR には別のファイル', detail: '同じファイルのバージョン違いとして\n扱うと、識別の仕組みを読み違える' },
-        { id: 'n3', title: '負けたほうに削除標識', detail: 'nameConflict が1の削除標識を作る\n最終的に1つの履歴に収束する', icon: 'flag' }] }
+        { id: 'n3', title: '負けたほうに tombstone', detail: 'nameConflict が1の tombstone を作る\n最終的に1つの履歴に収束する', icon: 'flag' }] }
     ], links: [{ from: 'u1', to: 'u2' }, { from: 'u2', to: 'u3' }, { from: 'n1', to: 'n2' }, { from: 'n2', to: 'n3' }] }] },
 
   { id: '13-sysvol-dfsr-33', title: '旧 FRS の DB にある表と待ち行列', message: '旧 FRS の DB の中には表と変更の待ち行列があり、待ち行列はテキストのログではない',
