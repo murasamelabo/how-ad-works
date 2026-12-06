@@ -24,7 +24,7 @@
 復号権	replace	復号権限	tech	読取権と対で決めた	user	2026-12-05
 必須宛先	replace	必要な宛先	tech	ウィキペディア 0	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 時間割	replace	スケジュール	tech	時間割は学校の時間割の意味が強い。Microsoft Learn 15 対 22,795	第66章の書き直し（依頼者が全体を了承）	2026-12-05
-時間窓	ask	時間枠	tech	Microsoft Learn 18 対 1503（時間枠）。time window の直訳で、window を窓とした作業窓と同じ型。（全章の検査 2026-12-05）		2026-12-05
+時間窓	replace	時間枠	tech	Microsoft Learn 18 対 1,503（時間枠）。本にすでに 34 回。作業窓と同じ型。依頼者が選択	user	2026-12-06
 暗号セット	keep	暗号スイート	tech	IPsec の crypto set。Microsoft Learn：暗号セット 6、暗号化セット 790。依頼者が残すと決めた	user	2026-12-05
 暗号型	replace	暗号化の種類	tech	Microsoft Learn 1 対 984（暗号化の種類）。encryption type の直訳で、読み手が目にする語は「暗号化の種類」や「暗号化タイプ」。（全章の検査 2026-12-05）	依頼者	2026-12-05
 最小発火レベル	ask	最小のログ レベル	tech	Microsoft Learn 0 対 0（最小のログ レベル）。「発火」は fire の直訳で、イベントが記録される意味が取りにくい。（全章の検査 2026-12-05）		2026-12-05
