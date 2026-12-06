@@ -283,3 +283,5 @@ Linux・macOS・LDAP 対応機器などの非 Windows 環境との連携、Micro
 ## 改訂の履歴
 
 - **2026年12月4日**：初版発行。
+- **2026年12月6日**：用語の統一。AI エージェント用の日本語の文章のスキル（[japanese-writing-skills](https://github.com/murasamelabo/japanese-writing-skills)）で用語を点検し、本文62章、図103枚、用語リファレンスの用語をそろえました。そろえるときに使った用語の辞書は [.japanese-writing](.japanese-writing) にあります。
+- **2026年12月6日**：[第17章](articles/17-directory-search.md)に表を追加。DirSync の制約と、DirSync で差分同期を作るときに設計で行うことをまとめました。
