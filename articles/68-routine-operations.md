@@ -15,7 +15,7 @@
 - 点検項目は「異常を放置できる許容時間」と「作業の負荷・影響範囲」に応じて、日次・週次・月次・四半期／年次の4周期に分けて回します。
 - 複数台の[ドメインコントローラー](../GLOSSARY.md#term-dc)（DC）への累積更新プログラム（CU）はリング単位で段階的に適用し、Active Directory（AD）のセキュリティ更新は「導入（Deployment）→ 監査（Audit）→ 強制（Enforcement）」の3段階で依存を解消してから切り替えます。
 - 定常点検の自動化では、ディレクトリの読み取りで足りる点検を、`Domain Admins` を持たないグループ管理サービスアカウント（[gMSA](../GLOSSARY.md#term-gmsa)）で実行します。DC の管理者権限を要する点検は、権限を [Tier 0](../GLOSSARY.md#term-tier-model) として扱って分けます。
-- BloodHound や PingCastle などの評価ツールの結果は、スコアの数値だけで判断せず「Tier 0 到達経路を直接生む項目 → 横展開を許す項目 → 衛生項目」の順に対処します。
+- BloodHound や PingCastle などの評価ツールの結果は、スコアの数値だけで判断せず「Tier 0 到達経路を直接生む項目 → 横展開を許す項目 → 棚卸しの項目」の順に対処します。
 
 **目次**
 
@@ -25,7 +25,7 @@
   - [1.3 全体像](#ch68-ov-flow)
 - [2. 基本：周期ごとの点検項目と判断基準](#ch68-basics)
   - [2.1 日次の運用：複製・DC 状態・重大イベント・バックアップ](#ch68-daily-ops)
-  - [2.2 週次の運用：特権グループ変更とアカウント衛生](#ch68-weekly-ops)
+  - [2.2 週次の運用：特権グループ変更とアカウントの棚卸し](#ch68-weekly-ops)
   - [2.3 月次の運用：更新適用・構成ドリフト・定期ポスチャ評価](#ch68-monthly-ops)
   - [2.4 四半期・年次の運用：回復訓練・krbtgt 更新・証明書・DC 入れ替え](#ch68-quarterly-yearly-ops)
   - [2.5 状態の確認に使う値とコマンド](#ch68-ov-reading)
@@ -86,7 +86,7 @@ Active Directory（AD）は一度構築すると長期間にわたって動き�
 毎日手作業で全項目を確認すると続かず、年1回の棚卸しだけでは重大な異常に気づくのが遅れます。本書では、各項目の点検周期を**「異常を放置できる許容時間」**と**「実施に伴う作業負荷・変更リスク」**の2軸で整理します[[1]](#ch68-ref-1)[[2]](#ch68-ref-2)。
 
 - **日次に置く項目**：複製停止、DC 主要サービスの停止、重大エラーイベント、バックアップの失敗は、数日放置するとサービス停止や回復不能（TSL 超過やバックアップ世代欠損）へ直結します。一方、確認自体は読み取り専用で自動化できるため、日次（または継続監視）に置きます。
-- **週次に置く項目**：特権グループのメンバー変更やアカウント衛生（休眠アカウント、無期限パスワード）は、即時アラートと組み合わせつつ、週単位で一覧の差分を人の目で確認することで承認漏れや例外の定着を防ぎます[[1]](#ch68-ref-1)。
+- **週次に置く項目**：特権グループのメンバー変更やアカウントの棚卸し（休眠アカウント、無期限パスワード）は、即時アラートと組み合わせつつ、週単位で一覧の差分を人の目で確認することで承認漏れや例外の定着を防ぎます[[1]](#ch68-ref-1)。
 - **月次に置く項目**：OS の累積更新プログラム（CU）の適用は月例リリース周期に合わせます。また、GPO や[アクセス制御リスト](../GLOSSARY.md#term-acl)（ACL）の構成ドリフト確認や、BloodHound・PingCastle などの評価ツールによる全体評価は、環境の変化を月ごとに全体で比べる作業に適しています。
 - **四半期・年次に置く項目**：隔離環境での[フォレスト回復](../GLOSSARY.md#term-forest-recovery)訓練、`krbtgt` パスワードの計画的更新、証明書の棚卸し、OS ライフサイクルに沿った DC 入れ替え計画は、事前調整や検証環境を伴うため四半期〜年次の計画作業として組み込みます[[2]](#ch68-ref-2)[[3]](#ch68-ref-3)。
 
@@ -95,7 +95,7 @@ Active Directory（AD）は一度構築すると長期間にわたって動き�
 | 課題 | 運用で維持すること | 主な周期と仕組み |
 |---|---|---|
 | 日次の基盤健全性 | 複製・サービス・重大イベント・バックアップの異常を当日中に捉える | 日次：`repadmin`、`dcdiag`、イベント監視、システム状態／Bare Metal Recovery（BMR）バックアップ確認 |
-| 週次の特権とアカウント衛生 | Tier 0 特権の肥大化と休眠・無期限アカウントの放置を防ぐ | 週次：特権グループ差分監査、90日未ログオン・無期限パスワード・`adminCount=1` 点検 |
+| 週次の特権とアカウントの棚卸し | Tier 0 特権の肥大化と休眠・無期限アカウントの放置を防ぐ | 週次：特権グループ差分監査、90日未ログオン・無期限パスワード・`adminCount=1` 点検 |
 | 月次の更新・ドリフト・定期評価 | セキュリティ更新プログラムの適用漏れ、GPO／ACL のずれ、新たな攻撃経路の出現を抑える | 月次：CU リング展開、ベースライン比較、BloodHound／PingCastle／Microsoft Defender for Identity（MDI）ポスチャ評価 |
 | 四半期・年次の回復力と長期秘密 | 回復手順の実効性、`krbtgt` 鍵の鮮度、証明書期限、DC の OS 世代を保つ | 四半期・年次：隔離回復訓練、`krbtgt` 定期リセット、証明書期限棚卸し、DC 入れ替え計画 |
 | 段階的強制・自動化・評価の運用設計 | 更新による業務停止を避け、自動点検を安全に回し、評価結果を優先順位通りに直す | 共通運用：リング適用と Audit→Enforcement 追跡、gMSA 最小権限自動化、3段階トリアージ |
@@ -188,39 +188,39 @@ DC の基盤サービスの稼働と AD としての広告・共有状態は、`
 
 <a id="ch68-weekly-ops" name="ch68-weekly-ops"></a>
 
-### 2.2 週次の運用：特権グループ変更とアカウント衛生
+### 2.2 週次の運用：特権グループ変更とアカウントの棚卸し
 
 週次運用の目的は、特権グループのメンバーが気づかないうちに増えることや、退職者・休眠アカウント・無期限パスワードの放置によって攻撃面が広がるのを防ぐことです[[1]](#ch68-ref-1)。
 
 週次で確認する主な項目は、次の2領域です。
 
 1. **Tier 0 特権グループの所属変更確認**：`Domain Admins`、`Enterprise Admins`、`Schema Admins`、`Administrators`、`Account Operators`、`Backup Operators`、`DnsAdmins` などのメンバー一覧を取得し、前週のメンバー一覧および変更承認チケットと照合します。セキュリティ監査ログのイベント `4728`・`4732`・`4756`（[第67章 2.4節](67-security-audit-logs.md#ch67-account-group-events)）による即時監視に加えて、週次で実メンバー一覧を棚卸しします。これにより、監視漏れや一時的な作業権限の戻し忘れを防げます。
-2. **アカウント衛生（Account Hygiene）の点検**：
-   - **休眠ユーザー・休眠コンピューター**：`LastLogonDate` が90日以上前の有効アカウントを抽出し、無効化・隔離[組織単位](../GLOSSARY.md#term-ou)（OU）への移動・一定期間後の削除へつなげます。`LastLogonDate` は `lastLogonTimestamp` 属性の変換値で、属性の更新間隔が既定9〜14日のため、値は最大約14日前の時点を指します。なお、90日は一般アカウントを含むアカウント衛生の棚卸し基準であり、MDI の評価による特権グループの休眠アカウント基準（180日）とは目的が異なります（[第63章 2.2.1節](63-ad-hardening.md#ch63-reduce-privilege-members)）。
+2. **アカウントの棚卸し（account hygiene）**：
+   - **休眠ユーザー・休眠コンピューター**：`LastLogonDate` が90日以上前の有効アカウントを抽出し、無効化・隔離[組織単位](../GLOSSARY.md#term-ou)（OU）への移動・一定期間後の削除へつなげます。`LastLogonDate` は `lastLogonTimestamp` 属性の変換値で、属性の更新間隔が既定9〜14日のため、値は最大約14日前の時点を指します。なお、90日は一般アカウントを含むアカウントの棚卸し基準であり、MDI の評価による特権グループの休眠アカウント基準（180日）とは目的が異なります（[第63章 2.2.1節](63-ad-hardening.md#ch63-reduce-privilege-members)）。
    - **パスワード無期限設定（`PasswordNeverExpires`）**：一般ユーザーや管理者アカウントに無期限設定が紛れ込んでいないかを確認します。サービス用途で無期限になっている通常アカウントは、グループ管理サービスアカウント（gMSA）や委任された管理サービスアカウント（[dMSA](../GLOSSARY.md#term-dmsa)）への移行候補として一覧に載せます。
    - **孤立した `adminCount=1` アカウント**：過去に特権グループへ所属して外されたアカウントは、`adminCount=1` と継承無効化が残ったままになります。特権グループに属していないのに `adminCount=1` となっているアカウントを洗い出し、正規の委任と保護状態へ戻します（[第41章 2.6節](41-administrative-delegation.md#ch41-protected-inheritance)）。
 
-週次の特権監査とアカウント衛生のライフサイクルを[図68-4](#figure-68-routine-operations-04)に示します。
+週次の特権監査とアカウントの棚卸しのライフサイクルを[図68-4](#figure-68-routine-operations-04)に示します。
 
 <a id="figure-68-routine-operations-04" name="figure-68-routine-operations-04"></a>
 
-![図68-4 週次の特権グループ監査とアカウント衛生ライフサイクル](../images/68-routine-operations-04.png)
+![図68-4 週次の特権グループ監査とアカウントの棚卸しのライフサイクル](../images/68-routine-operations-04.png)
 
-**図68-4**　週次の特権グループ監査とアカウント衛生ライフサイクル
+**図68-4**　週次の特権グループ監査とアカウントの棚卸しのライフサイクル
 
-[図68-4](#figure-68-routine-operations-04)のとおり、特権グループ監査は承認チケットとの差分照合までを行い、アカウント衛生は休眠・無期限の抽出から、無効化と隔離 OU への移動、猶予期間後の削除へ進みます。
+[図68-4](#figure-68-routine-operations-04)のとおり、特権グループ監査は承認チケットとの差分照合までを行い、アカウントの棚卸しは休眠・無期限の抽出から、無効化と隔離 OU への移動、猶予期間後の削除へ進みます。
 
 <a id="ch68-screen-verify-73-03-section" name="ch68-screen-verify-73-03-section"></a>
 
-#### 2.2.1 Tier 0 特権グループとアカウント衛生サマリーの表示
+#### 2.2.1 Tier 0 特権グループとアカウントの棚卸しのサマリーの表示
 
-Tier 0 の主要4グループの所属メンバー一覧と、ドメイン全体のアカウント衛生サマリーを一度に集計した出力例を[画面68-3](#ch68-screen-verify-73-03)に示します。
+Tier 0 の主要4グループの所属メンバー一覧と、ドメイン全体のアカウントの棚卸しのサマリーを一度に集計した出力例を[画面68-3](#ch68-screen-verify-73-03)に示します。
 
 <a id="ch68-screen-verify-73-03" name="ch68-screen-verify-73-03"></a>
 
-![画面68-3 Tier 0 特権グループ4種のメンバー一覧とアカウント衛生サマリーの表示](../images/captures/VERIFY-65-03.png)
+![画面68-3 Tier 0 特権グループ4種のメンバー一覧とアカウントの棚卸しのサマリーの表示](../images/captures/VERIFY-65-03.png)
 
-**画面68-3**　Tier 0 特権グループ4種のメンバー一覧とアカウント衛生サマリーの表示
+**画面68-3**　Tier 0 特権グループ4種のメンバー一覧とアカウントの棚卸しのサマリーの表示
 
 | 項目 | 画面の値 | 読み方 |
 |---|---|---|
@@ -230,7 +230,7 @@ Tier 0 の主要4グループの所属メンバー一覧と、ドメイン全体
 
 `Domain Admins`、`Enterprise Admins`、`Schema Admins` はいずれも1名（組み込みの `Administrator` のみ）、`Administrators` は3件です。`Administrators` の3件は `Domain Admins`、`Enterprise Admins`、`Administrator` です。運用では、`Enterprise Admins` と `Schema Admins` は平時は0名（作業時のみ一時付与）に保つのが望ましく、`Domain Admins` も最小限の Tier 0 専用管理アカウントだけに限定します。
 
-アカウント衛生のサマリーは、`TotalUsers=30`、`EnabledUsers=19`、`Inactive90d=0`、`PwdNeverExpires=14`、`AdminCount1=6` と集計されています。有効ユーザー19名のうち14名が `PwdNeverExpires=True` になっており、無期限設定の妥当性を1件ずつ精査する必要がある状態です。また、`AdminCount1=6` は、`Domain Admins`、`Enterprise Admins`、`Schema Admins` に所属する `Administrator`（1名）より多くなっています。`krbtgt` やほかの保護対象グループのメンバーに加え、過去に特権グループから外された後も `adminCount=1` が残ったままのアカウントが含まれている可能性があるため、意図しない一般ユーザーが混在していないかを個別に突き合わせて確認します。
+アカウントの棚卸しのサマリーは、`TotalUsers=30`、`EnabledUsers=19`、`Inactive90d=0`、`PwdNeverExpires=14`、`AdminCount1=6` と集計されています。有効ユーザー19名のうち14名が `PwdNeverExpires=True` になっており、無期限設定の妥当性を1件ずつ精査する必要がある状態です。また、`AdminCount1=6` は、`Domain Admins`、`Enterprise Admins`、`Schema Admins` に所属する `Administrator`（1名）より多くなっています。`krbtgt` やほかの保護対象グループのメンバーに加え、過去に特権グループから外された後も `adminCount=1` が残ったままのアカウントが含まれている可能性があるため、意図しない一般ユーザーが混在していないかを個別に突き合わせて確認します。
 
 さらに詳しく：[第60章 2.1節](60-privileged-access.md#ch60-privileged-control-plane)、[第67章 2.4節](67-security-audit-logs.md#ch67-account-group-events)
 
@@ -308,7 +308,7 @@ DC の LDAPS や Kerberos 公開鍵認証（[PKINIT](../GLOSSARY.md#term-pkinit)
 | 日次 | 複製サマリーとパートナー別メタデータ | `repadmin /replsummary`、`Get-ADReplicationPartnerMetadata -Target * -Scope Server` | [第11章 2.10節](11-replication-model.md#ch11-ov-reading) |
 | 日次 | DC 主要サービスと基本診断 | `Get-Service NTDS,DNS,Kdc,Netlogon,W32Time,DFSR,ADWS`、`dcdiag /test:Advertising /test:Services /test:NetLogons /test:FsmoCheck` | [第70章 1.3節](70-troubleshooting-diagnostics.md#ch70-symptom-reference)、[第71章 2.1節](71-ad-operational-event-logs.md#ch71-ds-log) |
 | 日次 | 性能ベースライン（CPU・[Asynchronous Thread Queue](../GLOSSARY.md#term-atq)（ATQ）・Lightweight Directory Access Protocol（LDAP）応答） | パフォーマンスカウンター（`NTDS`、`LSASS`）およびイベント `1644` | [第69章 2.7節](69-performance-resource-consumption.md#ch69-capacity-baseline) |
-| 週次 | Tier 0 特権グループとアカウント衛生 | `Get-ADGroupMember`、`Get-ADUser -Filter * -Properties LastLogonDate,PasswordNeverExpires,adminCount` | [第67章 2.4節](67-security-audit-logs.md#ch67-account-group-events) |
+| 週次 | Tier 0 特権グループとアカウントの棚卸し | `Get-ADGroupMember`、`Get-ADUser -Filter * -Properties LastLogonDate,PasswordNeverExpires,adminCount` | [第67章 2.4節](67-security-audit-logs.md#ch67-account-group-events) |
 | 月次 | 段階的強制設定と監査イベント | レジストリ（`LDAPServerIntegrity`、`LdapEnforceChannelBinding`、`StrongCertificateBindingEnforcement`）と Directory Service ログ（`2886`〜`2889`、`3039`〜`3041`、`3074`・`3075`） | [第18章 2.4節](18-ldap-security.md#ch18-channel-binding)、[第58章 2.2節](58-certificate-account-mapping.md#ch58-candidate-binding) |
 | 四半期・年次 | `krbtgt` 経過日数・バックアップ鮮度・証明書期限 | `Get-ADUser krbtgt -Properties PasswordLastSet`、`repadmin /showbackup`、`Get-ChildItem Cert:\LocalMachine\My` | [第27章 2.1節](27-recovery-recycle-bin.md#ch27-recovery-selection)、[第57章 2.4節](57-certificate-services.md#ch57-enrollment-renewal) |
 
@@ -372,7 +372,7 @@ Microsoft が提供する AD の重大なセキュリティ強化更新の多く
 
 ### 3.2 定常点検の自動化設計
 
-前提：[2.1 日次の運用：複製・DC 状態・重大イベント・バックアップ](#ch68-daily-ops)、[2.2 週次の運用：特権グループ変更とアカウント衛生](#ch68-weekly-ops)
+前提：[2.1 日次の運用：複製・DC 状態・重大イベント・バックアップ](#ch68-daily-ops)、[2.2 週次の運用：特権グループ変更とアカウントの棚卸し](#ch68-weekly-ops)
 
 日次・週次の点検を手作業に頼ると、担当者の不在や繁忙期に抜け漏れが起きます。しかし、自動化スクリプトの設計を誤ると、点検用サーバー自身が Tier 0 の新たな攻撃経路になってしまいます[[1]](#ch68-ref-1)。
 
@@ -406,17 +406,17 @@ PingCastle、BloodHound、Microsoft Defender for Identity（MDI）のセキュ�
 |---|---|---|---|
 | 最優先（P1） | **Tier 0 到達経路を直接生む項目** | 非特権の主体に付与された DCSync 権、`AdminSDHolder` への書き込み権、DC 用 GPO の編集権、[Active Directory Certificate Services](../GLOSSARY.md#term-ad-cs)（AD CS）の ESC1／ESC8（強制認証と NT LAN Manager（[NTLM](../GLOSSARY.md#term-ntlm)）リレー。強制認証は coerced authentication のこと）、非制約委任（Unconstrained Delegation）を持つ非 DC サーバー、保護されない Tier 0 アカウントのセッション露出 | 攻撃者が1回の操作でフォレスト全体を奪える経路。即座に ACL・テンプレート・委任設定を修正し、再計測で経路消滅を確認する |
 | 高優先（P2） | **横展開・権限昇格を許す項目** | 業務用の通常ユーザーに付与された [SPN](../GLOSSARY.md#term-spn)（Kerberoasting 対象）、事前認証不要（AS-REP Roasting 対象）、全端末共通のローカル管理者パスワード（[Windows Local Administrator Password Solution](../GLOSSARY.md#term-windows-laps)（LAPS）未導入）、LDAP・Server Message Block（SMB）の署名を要求しない設定と、NTLM リレーを許す設定、広すぎる委任グループ | 端末侵害から管理権限へ広がる足場。Windows LAPS 導入、gMSA／dMSA 移行、LDAP／SMB 署名と CBT 強制など、計画的に解消する |
-| 通常優先（P3） | **衛生・ライフサイクル項目** | 休眠アカウント・休眠コンピューター、古い OS バージョンの残存、パスワード無期限設定の一般ユーザー、機能レベルの未引き上げ、`krbtgt` の長期未更新 | 運用ルール（週次・四半期サイクル）へ組み込み、継続的に減少させる |
+| 通常優先（P3） | **棚卸し・ライフサイクルの項目** | 休眠アカウント・休眠コンピューター、古い OS バージョンの残存、パスワード無期限設定の一般ユーザー、機能レベルの未引き上げ、`krbtgt` の長期未更新 | 運用ルール（週次・四半期サイクル）へ組み込み、継続的に減少させる |
 
 評価ツール結果の3段階トリアージの流れを[図68-10](#figure-68-routine-operations-10)に示します。
 
 <a id="figure-68-routine-operations-10" name="figure-68-routine-operations-10"></a>
 
-![図68-10 評価ツール結果の3段階トリアージ（Tier 0 到達経路→横展開→衛生項目）](../images/68-routine-operations-10.png)
+![図68-10 評価ツール結果の3段階トリアージ（Tier 0 到達経路→横展開→棚卸しの項目）](../images/68-routine-operations-10.png)
 
-**図68-10**　評価ツール結果の3段階トリアージ（Tier 0 到達経路→横展開→衛生項目）
+**図68-10**　評価ツール結果の3段階トリアージ（Tier 0 到達経路→横展開→棚卸しの項目）
 
-[図68-10](#figure-68-routine-operations-10)のトリアージでは、まず Tier 0 へ直接到達できる最優先項目（P1）を即座に断ち、次に横展開を許す高優先項目（P2）を計画的に是正したうえで、衛生・ライフサイクル項目（P3）を定常運用へ組み込みます。個々の設定をどの順番で強化し、例外をどう管理するかは [Active Directory のハーデニング](63-ad-hardening.md#ch63-bl-waves)の基準に合わせ、本章の月次サイクルでは前月との差分と例外の期限を継続的に追います。
+[図68-10](#figure-68-routine-operations-10)のトリアージでは、まず Tier 0 へ直接到達できる最優先項目（P1）を即座に断ち、次に横展開を許す高優先項目（P2）を計画的に是正したうえで、棚卸し・ライフサイクルの項目（P3）を定常運用へ組み込みます。個々の設定をどの順番で強化し、例外をどう管理するかは [Active Directory のハーデニング](63-ad-hardening.md#ch63-bl-waves)の基準に合わせ、本章の月次サイクルでは前月との差分と例外の期限を継続的に追います。
 
 <a id="ch68-values" name="ch68-values"></a>
 
@@ -551,10 +551,10 @@ Get-ChildItem Cert:\LocalMachine\My |
 | 問い | 答え | 詳しい節 |
 |---|---|---|
 | 日次の運用では何を点検し、どのような状態を正常と判断するか | 複製サマリー（稼働中 DC の失敗0・遅延がサイトリンク間隔内）、DC 主要7サービスと `dcdiag` 基本テスト、重大エラーイベント、およびバックアップの成否と鮮度を毎日点検し、停止中 DC やメタデータ残骸の有無も DC の構成一覧と照合します。 | [2.1節](#ch68-daily-ops) |
-| 週次の特権監査とアカウント衛生では、どの項目に注意するか | Tier 0 特権グループの実メンバー一覧を前週のメンバー一覧と照合し、90日超の休眠アカウント、正当な理由のないパスワード無期限設定、および特権解除後も残った `adminCount=1` アカウントを棚卸しします。 | [2.2節](#ch68-weekly-ops) |
+| 週次の特権監査とアカウントの棚卸しでは、どの項目に注意するか | Tier 0 特権グループの実メンバー一覧を前週のメンバー一覧と照合し、90日超の休眠アカウント、正当な理由のないパスワード無期限設定、および特権解除後も残った `adminCount=1` アカウントを棚卸しします。 | [2.2節](#ch68-weekly-ops) |
 | 月次の更新・構成ドリフト・定期ポスチャ評価はどう進めるか | 累積更新プログラムを検証環境・非 FSMO DC・FSMO DC のリング順で適用しつつ、主要 GPO と ACL のベースライン差分を確認し、BloodHound や PingCastle などの評価ツールで新たな攻撃経路の出現を点検します。 | [2.3節](#ch68-monthly-ops)、[3.1節](#ch68-patching-and-enforcement) |
 | 四半期・年次の運用で、平時の `krbtgt` 更新と侵害時のリセットはどう違うか | 平時も侵害時も、履歴の2世代から古い鍵を入れ替えるため、ユーザー チケットとサービス チケットの最長有効期間のうち長いほう（既定はどちらも10時間）を超える間隔をあけて2回リセットします（RODC の `krbtgt_<番号>` を含む）。違いは起点で、平時は周期（例：180日ごと）に沿って日程を計画し、侵害時は発覚後に直ちに実施します。あわせて隔離回復訓練、証明書期限棚卸し、DC 入れ替え計画を進めます。 | [2.4節](#ch68-quarterly-yearly-ops)、[4.3節](#ch68-ho-long-cycle) |
-| 段階的強制の追跡、自動点検の権限設計、評価結果の優先順位付けはどう設計するか | セキュリティ更新は「導入 → 監査イベント収集と依存解消 → 強制切替」の3段階で進め、自動点検は、ディレクトリの読み取りで足りるものを `Domain Admins` を持たない gMSA で実行し、DC の管理者権限を要するものは Tier 0 として分けて扱い、評価結果は「Tier 0 到達経路 → 横展開 → 衛生項目」の順にトリアージします。 | [3.1節](#ch68-patching-and-enforcement)〜[3.3節](#ch68-assessment-triage)、[4.2節](#ch68-ho-enforcement-audit) |
+| 段階的強制の追跡、自動点検の権限設計、評価結果の優先順位付けはどう設計するか | セキュリティ更新は「導入 → 監査イベント収集と依存解消 → 強制切替」の3段階で進め、自動点検は、ディレクトリの読み取りで足りるものを `Domain Admins` を持たない gMSA で実行し、DC の管理者権限を要するものは Tier 0 として分けて扱い、評価結果は「Tier 0 到達経路 → 横展開 → 棚卸しの項目」の順にトリアージします。 | [3.1節](#ch68-patching-and-enforcement)〜[3.3節](#ch68-assessment-triage)、[4.2節](#ch68-ho-enforcement-audit) |
 
 関係する章を、話題ごとに次の表に示します。
 

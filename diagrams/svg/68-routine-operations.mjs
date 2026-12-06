@@ -36,12 +36,12 @@ export const figures = [
         { id: 't4', title: 'バックアップ欠損・\n鮮度超過', detail: '復元・回復の手順へ', icon: 'triangle-alert', tone: 'ng' }] }
     ], links: [{ from: 'c1', to: 't1', label: '異常時' }, { from: 'c2', to: 't2', label: '異常時' }, { from: 'c3', to: 't3', label: '異常時' }, { from: 'c4', to: 't4', label: '異常時' }] }] },
 
-  { id: '68-routine-operations-04', title: '週次の特権グループ監査とアカウント衛生ライフサイクル', message: '特権グループの実メンバーをベースラインと照合し、休眠アカウントは段階的に処理する',
+  { id: '68-routine-operations-04', title: '週次の特権グループ監査とアカウントの棚卸しのライフサイクル', message: '特権グループの実メンバーをベースラインと照合し、休眠アカウントは段階的に処理する',
     blocks: [{ type: 'topology', gap: 60, groups: [
       { id: 'priv', title: '特権グループ監査', icon: 'shield-check', nodes: [
         { id: 'p1', title: 'Tier 0 グループ抽出', detail: 'Domain/Enterprise/Schema Admins,\nAdministrators 等の実メンバー取得', icon: 'users' },
         { id: 'p2', title: '承認チケット・前週差分照合', detail: '未承認追加の即時削除・イベント4728調査\n孤立adminCount=1の正規化', icon: 'file-search', tone: 'ok' }] },
-      { id: 'hyg', title: 'アカウント衛生ライフサイクル', icon: 'user-cog', nodes: [
+      { id: 'hyg', title: 'アカウントの棚卸しのライフサイクル', icon: 'user-cog', nodes: [
         { id: 'h1', title: '休眠・無期限の抽出', detail: 'LastLogonDate > 90日\nPasswordNeverExpires=True', icon: 'search' },
         { id: 'h2', title: '無効化・隔離 OU 移動', detail: 'サービス用途は\ngMSA/dMSA移行台帳へ', icon: 'folder-input' },
         { id: 'h3', title: '猶予期間後の削除', detail: 'AD Recycle Bin保護下で\n安全に整理', icon: 'trash' }] }
@@ -107,11 +107,11 @@ export const figures = [
     ], links: [{ from: 'sched', to: 'dcs', label: '最小権限で読取' }, { from: 'sched', to: 'diff', label: '結果評価' }, { from: 'diff', to: 'siem', label: '定常ログ転送' }, { from: 'diff', to: 'alert', label: 'しきい値超過時' }] }],
     relabel: { '取得結果評価': '結果評価' },
     footer: '専用の gMSA で実行する：Domain Admins は使わず、LDAP で読める点検の最小権限だけを与える\n差分としきい値超過だけを通知：定常の結果はログとして残し、アラート疲れを防ぐ\nDC の管理者権限を要する点検は Tier 0 として分ける：DC 上のローカル実行か、Tier 0 専用の管理サーバーで行う' },
-  { id: '68-routine-operations-10', title: '評価ツール結果の3段階トリアージ（Tier 0 到達経路→横展開→衛生項目）', message: '指摘は P1・P2・P3 の順に、対処計画へ落とす',
+  { id: '68-routine-operations-10', title: '評価ツール結果の3段階トリアージ（Tier 0 到達経路→横展開→棚卸しの項目）', message: '指摘は P1・P2・P3 の順に、対処計画へ落とす',
     blocks: [{ type: 'topology', gap: 60, groups: [
       { id: 'gp', title: 'PingCastle・BloodHound・MDI の指摘（スコア下げ目的で処理しない）', icon: 'list-checks', nodes: [
         { id: 'p1', title: 'P1 最優先：Tier 0 到達経路を直接生む項目', detail: '非特権DCSync・AdminSDHolder書込・DC GPO編集・\nAD CS ESC1/ESC8・非DC制約なし委任', icon: 'triangle-alert', tone: 'ng' },
         { id: 'p2', title: 'P2 高優先：横展開・権限昇格を許す項目', detail: '通常ユーザーSPN・AS-REP Roasting・LAPS未導入・\nLDAP/SMB署名なし・広すぎる委任グループ', icon: 'triangle-alert', tone: 'warn' },
-        { id: 'p3', title: 'P3 通常優先：衛生・ライフサイクル項目', detail: '休眠アカウント・無期限パスワード・古いOS残存・\n機能レベル未引上げ・krbtgt長期未更新', icon: 'list' }] }
+        { id: 'p3', title: 'P3 通常優先：棚卸し・ライフサイクルの項目', detail: '休眠アカウント・無期限パスワード・古いOS残存・\n機能レベル未引上げ・krbtgt長期未更新', icon: 'list' }] }
     ], links: [{ from: 'p1', to: 'p2', label: '致命経路を遮断後' }, { from: 'p2', to: 'p3', label: '足場を縮小後' }] }] }
 ];

@@ -1763,13 +1763,13 @@
 | [図68-1](../articles/68-routine-operations.md#figure-68-routine-operations-01) | 平時の運用・障害対応・侵害回復の関係と予防サイクル | [PNG](../images/68-routine-operations-01.png) |
 | [図68-2](../articles/68-routine-operations.md#figure-68-routine-operations-02) | 日次・週次・月次・四半期／年次の4周期運用カレンダーと対応フロー | [PNG](../images/68-routine-operations-02.png) |
 | [図68-3](../articles/68-routine-operations.md#figure-68-routine-operations-03) | 日次点検の4領域と異常検知時の一次切り分けフロー | [PNG](../images/68-routine-operations-03.png) |
-| [図68-4](../articles/68-routine-operations.md#figure-68-routine-operations-04) | 週次の特権グループ監査とアカウント衛生ライフサイクル | [PNG](../images/68-routine-operations-04.png) |
+| [図68-4](../articles/68-routine-operations.md#figure-68-routine-operations-04) | 週次の特権グループ監査とアカウントの棚卸しのライフサイクル | [PNG](../images/68-routine-operations-04.png) |
 | [図68-5](../articles/68-routine-operations.md#figure-68-routine-operations-05) | 月次の更新適用・構成ドリフト検出・定期ポスチャ評価サイクル | [PNG](../images/68-routine-operations-05.png) |
 | [図68-6](../articles/68-routine-operations.md#figure-68-routine-operations-06) | 平時と侵害時の krbtgt リセット（どちらも2回）の鍵世代の推移 | [PNG](../images/68-routine-operations-06.png) |
 | [図68-7](../articles/68-routine-operations.md#figure-68-routine-operations-07) | 複数 DC への累積更新プログラムのリング展開順序と再起動分散 | [PNG](../images/68-routine-operations-07.png) |
 | [図68-8](../articles/68-routine-operations.md#figure-68-routine-operations-08) | AD セキュリティ更新の3段階ライフサイクル（Deployment→Audit→Enforcement） | [PNG](../images/68-routine-operations-08.png) |
 | [図68-9](../articles/68-routine-operations.md#figure-68-routine-operations-09) | 最小権限（gMSA）による定常点検の自動化アーキテクチャ | [PNG](../images/68-routine-operations-09.png) |
-| [図68-10](../articles/68-routine-operations.md#figure-68-routine-operations-10) | 評価ツール結果の3段階トリアージ（Tier 0 到達経路→横展開→衛生項目） | [PNG](../images/68-routine-operations-10.png) |
+| [図68-10](../articles/68-routine-operations.md#figure-68-routine-operations-10) | 評価ツール結果の3段階トリアージ（Tier 0 到達経路→横展開→棚卸しの項目） | [PNG](../images/68-routine-operations-10.png) |
 
 ## 第69章　Active Directory パフォーマンスと内部リソース消費の仕組み
 
