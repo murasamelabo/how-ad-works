@@ -18,7 +18,7 @@ const defs = [
       { title: 'DC 自体', note: 'Server Core、リモート接続の接続元、\n更新、サービス', items: [
         { name: 'GPO', detail: 'DC の OS の設定として配る', icon: 'file-cog' },
         { name: 'サービスの構成', detail: '更新、サービス、接続元の制限', icon: 'server-cog' }] },
-      { title: 'DC 以外のコントロール プレーンと信頼', note: 'AD CS、同期基盤、バックアップ、\n信頼', items: [
+      { title: 'DC 以外のコントロール プレーン', note: 'AD CS、同期基盤、バックアップ、\n信頼', items: [
         { name: 'サービスの構成', detail: 'AD CS、同期基盤などの各システム', icon: 'server-cog' },
         { name: 'ディレクトリのオブジェクト', detail: '外部信頼、フォレスト信頼の設定', icon: 'folder-tree' }] },
       { title: '監視と評価', note: '監査、態勢の評価\n（ほかの5つの層の状態を測り続ける）', items: [

@@ -58,7 +58,7 @@ export const figures = [
 
   { id: '62-security-attacks-defense-tier-model-01', title: '資格情報と変更権限からコントロール プレーンへ到達する経路', message: '端末の侵害から、資格情報の悪用、権限の連鎖、コントロール プレーンへの到達、永続化・業務影響へ進む説明用の経路',
     blocks: [{     type: 'chains', rowHeight: 150, gap: 50, rows: [
-      { items: [{ title: '端末の侵害', detail: '初期侵入・秘密の露出', icon: 'monitor' }, { title: '資格情報の悪用', detail: 'ハッシュ・チケット・\n証明書', icon: 'key-round' }, { title: '権限の連鎖', detail: 'ACL・GPO・委任・複製', icon: 'link' }, { title: 'コントロール プレーンへの到達', detail: 'DC・認証用CA・管理基盤', icon: S }, { title: '永続化・業務影響', detail: '偽装・破壊・再侵入', icon: 'skull' }], links: ['露出', '利用', '変更・支配', '影響'] }] }],
+      { items: [{ title: '端末の侵害', detail: '初期侵入・秘密の露出', icon: 'monitor' }, { title: '資格情報の悪用', detail: 'ハッシュ・チケット・\n証明書', icon: 'key-round' }, { title: '権限の連鎖', detail: 'ACL・GPO・委任・複製', icon: 'link' }, { title: 'コントロール プレーン', detail: 'DC・認証用CA・管理基盤\nへの到達', icon: S }, { title: '永続化・業務影響', detail: '偽装・破壊・再侵入', icon: 'skull' }], links: ['露出', '利用', '変更・支配', '影響'] }] }],
     footer: 'すべての攻撃がこの順に進むのではない。途中から始まる場合もある：\n公開サービスの脆弱性から上位サーバーへ入る場合や、広い権限のサービスアカウントが起点になる場合' },
 
   { id: '62-security-attacks-defense-tier-model-31', title: '攻撃の流れと本章が扱う範囲', message: 'Cyber Kill Chain の「目的の実行」の中を ATT&CK の戦術で分け、本章の技法の群を戦術ごとに置く',

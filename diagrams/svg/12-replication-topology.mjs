@@ -225,7 +225,7 @@ export const figures = [
       { id: '12-replication-topology-32', title: 'KCC の1回の実行の6つの処理', message: 'KCC の1回の実行は、MS-ADTS が定める6つの処理を番号の順に進める',
         blocks: [{ type: 'steps', steps: [
           { title: '１．失敗記録の更新', detail: '失敗変数を最新にする\n2.5.5節' }, { title: '２．サイト内の接続', detail: 'リングと短絡を作る\n2.6節' }, { title: '３．サイト間の接続', detail: 'ISTG の DC と RODC だけ\n3.1節・2.7節' },
-          { title: '４．不要な接続の削除', detail: '条件を満たす接続だけ\n2.5.6節' }, { title: '５．複製パートナーへの翻訳', detail: '接続を NC ごとの\n関係に合わせる\n2.5.7節' }, { title: '６．失敗記録の削除', detail: '使われなくなった\n記録を消す' }] }],
+          { title: '４．不要な接続の削除', detail: '条件を満たす接続だけ\n2.5.6節' }, { title: '５．パートナーへの翻訳', detail: '接続を NC ごとの\n関係に合わせる\n2.5.7節' }, { title: '６．失敗記録の削除', detail: '使われなくなった\n記録を消す' }] }],
         footer: 'KCC の1回の実行（この順に処理する）。サイト間の接続を作る処理は、ISTG の DC と自分のための RODC だけが進める。' },
 
       { id: '12-replication-topology-48', title: 'KCC が接続を削除する条件', message: 'どれかの条件を欠けば、その接続は残る',

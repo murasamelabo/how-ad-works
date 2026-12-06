@@ -138,8 +138,8 @@ export const figures = [
 
   { id: '49-software-installation-07', title: 'アドバタイズされたショートカットから修復まで', message: 'リソースが欠けていれば修復してから起動し、Application ログに1001と1004が残る',
     blocks: [{ type: 'topology', gap: 150, groups: [
-      { id: 'g0', title: 'アドバタイズされたショートカットの起動', icon: 'play', nodes: [
-        { id: 's1', title: 'アドバタイズされたショートカット', detail: 'DemoApp.lnk', icon: 'link' },
+      { id: 'g0', title: 'ショートカットからの起動', icon: 'play', nodes: [
+        { id: 's1', title: 'ショートカット', detail: 'アドバタイズされたもの\nDemoApp.lnk', icon: 'link' },
         { id: 's2', title: 'リソースを検出する', detail: 'InstallerがKeyPathの\nリソースを調べる', icon: 'search' },
         { id: 'dc', title: 'KeyPath の\nリソースはあるか', icon: 'circle-help' }] },
       { id: 'g1', title: '起動までの処理', icon: 'route', nodes: [

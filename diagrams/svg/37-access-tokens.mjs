@@ -32,7 +32,7 @@ export const figures = [
         { id: 'cl', title: 'クライアント', detail: '認証済みの利用者', icon: 'user' }] },
       { id: 'svc', title: 'サービスのプロセス', icon: 'cog', nodes: [
         { id: 'pri', title: 'プライマリ トークン', detail: 'サービスの SID と特権\nプロセスが常に持つ', icon: 'id-card' },
-        { id: 'th', title: '処理スレッド', detail: '実効トークン：偽装トークンがあれば\nそれを、なければプライマリ トークンを使う\n偽装を終えるとプライマリ トークンに戻る', icon: 'waypoints' },
+        { id: 'th', title: '処理スレッド', detail: '実効トークン：偽装中は偽装トークン\nそれ以外はプライマリ トークン\n偽装を終えると元に戻る', icon: 'waypoints' },
         { id: 'imp', title: '偽装トークン', detail: 'クライアントの SID と特権\nレベルで用途が変わる', icon: 'id-card' }] },
       { id: 'gr', title: '対象のリソース', icon: 'file-lock', nodes: [
         { id: 'res', title: '対象のリソース', detail: 'ACL で判定', icon: 'file-lock' }] }

@@ -47,9 +47,9 @@ export const figures = [
   { id: '25-domain-join-secure-channel-06', title: 'オフラインドメイン参加（ODJ）の二段階フロー', message: 'オンライン側で BLOB を作って搬送し、オフライン側で適用して、再起動後の初回接続でセキュア チャネルを確立する',
     blocks: [{ type: 'lanes', lanes: [{ id: 'on', title: 'オンライン環境（DC と通信可能）', icon: S }, { id: 'off', title: 'オフライン環境（展開対象の端末）', icon: 'monitor' }],
       steps: [
-        { id: 'd1', lane: 'on', row: 0, title: 'djoin /provision を実行', detail: 'AD に computer オブジェクトを作り\n初期のコンピューター アカウントのパスワードを生成して\nODJ BLOB のファイルへ書き出す' },
+        { id: 'd1', lane: 'on', row: 0, title: 'djoin /provision を実行', detail: 'AD に computer オブジェクトを作り\n初期のパスワードを生成して\nODJ BLOB のファイルへ書き出す' },
         { id: 'c1', lane: 'off', row: 0, title: 'djoin /requestodj を実行', detail: 'BLOB をオフラインイメージ\nまたは /localos へ注入する' },
-        { id: 'd2', lane: 'on', row: 1, title: 'ODJ BLOB を機密として扱う', detail: '平文相当の初期のコンピューター アカウントのパスワードを含む\n暗号化した経路で搬送し\n適用後はすぐ削除する', tone: 'warn' },
+        { id: 'd2', lane: 'on', row: 1, title: 'ODJ BLOB を機密として扱う', detail: '平文相当の初期のパスワードを含む\n暗号化した経路で搬送し\n適用後はすぐ削除する', tone: 'warn' },
         { id: 'c2', lane: 'off', row: 1, title: '再起動して初回接続', detail: 'ローカルの LSA へ参加状態を反映する\n接続後にセキュア チャネルを確立する', tone: 'ok' }],
       links: [{ from: 'd1', to: 'c1', label: 'BLOB 搬送', n: '1' }, { from: 'c1', to: 'c2', n: '2' }] }] },
 
