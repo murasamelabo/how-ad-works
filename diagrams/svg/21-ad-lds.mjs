@@ -135,11 +135,11 @@ export const figures = [
       steps: [
         { id: 'c0', lane: 'c', row: 0, title: '検索する', detail: 'DC=app,DC=example,\nDC=com を Base で' },
         { id: 'l0', lane: 'l', row: 0, title: 'リフェラルを返す', detail: 'レプリカを持たない\nパーティションの案内' },
-        { id: 'c1', lane: 'c', row: 1, title: '案内先へ接続する', detail: '1台目のサーバーの\n50100 へ\n新しく接続する' },
+        { id: 'c1', lane: 'c', row: 1, title: 'リフェラル先へ接続する', detail: '1台目のサーバーの\n50100 へ\n新しく接続する' },
         { id: 'r1', lane: 's', row: 1, title: '検索に答える', detail: 'ルートのエントリー\n1件を返す', tone: 'ok' }],
       links: [{ from: 'c0', to: 'l0', label: '検索', n: '1', dy: -14 }, { from: 'l0', to: 'c0', label: 'リフェラル', n: '2', dy: 14 }, { from: 'c0', to: 'c1' },
         { from: 'c1', to: 'r1', label: '認証と検索', n: '3', dy: -14 }, { from: 'r1', to: 'c1', label: '結果', n: '4', dy: 14 }] }],
-    footer: 'リフェラルは案内であり、案内先の結果までは保証しない。案内先でも認証の失敗や別のリフェラルが起こる。たどらない設定なら、データを返さずに終わる' },
+    footer: 'リフェラルは案内であり、リフェラル先の結果までは保証しない。リフェラル先でも認証の失敗や別のリフェラルが起こる。たどらない設定なら、データを返さずに終わる' },
 
   { id: '21-ad-lds-16', title: 'SCP でインスタンスの所在を探す流れ', message: 'クライアントは AD DS の SCP から接続先を知り、インスタンスへ直接接続する',
     blocks: [{ type: 'lanes', rowHeight: 150, lanes: [{ id: 'i', title: 'インスタンス', icon: 'database' }, { id: 's', title: 'AD DS（ドメインに参加したホストの\nコンピューター オブジェクトの下）', icon: S }, { id: 'c', title: 'クライアント', icon: 'monitor' }],

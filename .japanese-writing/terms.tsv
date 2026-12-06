@@ -28,7 +28,7 @@
 暗号セット	keep	暗号スイート	tech	IPsec の crypto set。Microsoft Learn：暗号セット 6、暗号化セット 790。依頼者が残すと決めた	user	2026-12-05
 暗号型	replace	暗号化の種類	tech	Microsoft Learn 1 対 984（暗号化の種類）。encryption type の直訳で、読み手が目にする語は「暗号化の種類」や「暗号化タイプ」。（全章の検査 2026-12-05）	依頼者	2026-12-05
 最小発火レベル	ask	最小のログ レベル	tech	Microsoft Learn 0 対 0（最小のログ レベル）。「発火」は fire の直訳で、イベントが記録される意味が取りにくい。（全章の検査 2026-12-05）		2026-12-05
-案内先	ask	リフェラル先	tech	Microsoft Learn 8 対 0（リフェラル先）。referral の訳で、リフェラルの章の見出しにあり、公式の語と違う。（全章の検査 2026-12-05）		2026-12-05
+案内先	replace	リフェラル先	tech	LDAP のリフェラルが指す接続先。Microsoft Learn：案内先 8、リフェラル先 0。依頼者がリフェラルにそろえると決めた。第54章の Home URL の案内先は別の意味で対象外	user	2026-12-06
 検索起点	replace	SearchBase	tech	LDAP の search base。Microsoft Learn：検索起点 0、検索ベース 87。コードの -SearchBase に合わせる。依頼者が選択	user	2026-12-05
 機械パスワード	replace	コンピューター アカウントのパスワード	tech	Microsoft Learn 0 対 —（コンピューター アカウントのパスワード）。machine password の直訳で、AD の資料ではコンピューター（マシン）アカウントのパスワードと言う。（全章の検査 2026-12-05）	依頼者	2026-12-05
 正規エラー	replace	想定内のエラー	tech	判断	第66章の書き直し（依頼者が全体を了承）	2026-12-05
