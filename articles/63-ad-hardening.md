@@ -13,7 +13,7 @@
 
 - ハーデニングは、既定のまま残っている互換性のための設定と、たまった特権を減らして、攻撃の流れ（第62章）の段を断つ作業です。
 - 対象は6つの層です。特権、ディレクトリの構成、認証プロトコル、[ドメイン コントローラー](../GLOSSARY.md#term-dc)（DC）自体、DC 以外のコントロール プレーンと信頼、監視と評価に分かれます。
-- Microsoft のセキュリティ ベースラインは DC の OS の設定を強化しますが、ディレクトリの中の設定（コンピューター アカウントの作成枠、委任、アカウント フラグなど）は含みません。両方が要ります。
+- Microsoft のセキュリティ ベースラインは DC の OS の設定を強化しますが、ディレクトリの中の設定（MachineAccountQuota、委任、アカウント フラグなど）は含みません。両方が要ります。
 - どの項目も、現状を測り、監査で影響を調べ、一部で試してから強制します。新しいリスクが増えるのを先に止め、たまったものは後から片付けます。
 - 特権グループのログオン先を制限する設定を、資産の層と管理端末まで広げて体系にしたものが、[次の章](64-tier-model.md#ch64-overview)の [Tier モデル](../GLOSSARY.md#term-tier-model)です。
 
@@ -78,7 +78,7 @@
 | 資格情報へのアクセス：強制認証（coerced authentication） | [3.3.1節](62-security-attacks-defense-tier-model.md#ch62-ntlm-coercion) | DC の Print Spooler の無効化、プリンターのリモート プロシージャ コール（[RPC](../GLOSSARY.md#term-rpc)）の設定 | [2.6節](#ch63-dc-protection) |
 | 資格情報へのアクセス：NTLM リレー | [3.3.2節](62-security-attacks-defense-tier-model.md#ch62-ntlm-relay-protocols) | Server Message Block（SMB）の署名、[Lightweight Directory Access Protocol](../GLOSSARY.md#term-ldap)（LDAP）の署名とチャネル バインディング、NTLM の制限 | 2.5節 |
 | 権限昇格：[アクセス制御リスト](../GLOSSARY.md#term-acl)（ACL）、グループ、[グループ ポリシー オブジェクト](../GLOSSARY.md#term-gpo)（GPO）の変更権限 | [3.4.1節](62-security-attacks-defense-tier-model.md#ch62-delegation-and-policy-38f3c5f) | 特権グループの変更権、委任、GPO の編集権の整理 | 2.2節、2.4節 |
-| 権限昇格：委任の悪用 | [3.4.2節](62-security-attacks-defense-tier-model.md#ch62-delegation-and-policy-c832a20) | コンピューター アカウントの作成枠を 0 にする、非制約委任をなくす | 2.4節 |
+| 権限昇格：委任の悪用 | [3.4.2節](62-security-attacks-defense-tier-model.md#ch62-delegation-and-policy-c832a20) | MachineAccountQuota を 0 にする、非制約委任をなくす | 2.4節 |
 | 資格情報へのアクセス：複製の権利の濫用 | [3.5.1節](62-security-attacks-defense-tier-model.md#ch62-replication-and-pki-d354d55) | 複製の権利を DC と必要な主体に限る | 2.4節 |
 | 権限昇格・永続化：DCShadow | [3.5.2節](62-security-attacks-defense-tier-model.md#ch62-replication-and-pki-a31bc52) | 特権の削減、サイトとサービスの変更権限の限定、複製・オブジェクト変更の監視 | 2.2節、2.4節、[2.8節](#ch63-monitoring) |
 | 権限昇格：[Active Directory 証明書サービス](../GLOSSARY.md#term-ad-cs)（AD CS）の発行と認証の許可の悪用 | [3.5.3節](62-security-attacks-defense-tier-model.md#ch62-replication-and-pki-568b1bb) | AD CS の役割の権限と[証明書テンプレート](../GLOSSARY.md#term-certificate-template)の整理、証明書の強い対応付け | 2.5節、[2.7節](#ch63-control-plane-trust) |
@@ -104,7 +104,7 @@ Windows Server 2025 では、[LDAP 署名](../GLOSSARY.md#term-ldap-signing)の�
 
 既定を一度に厳しくすると、署名に対応しないクライアントや、RC4 しか使えない機器が止まります。RC4 しか使えない機器は、Windows Server 2025 の DC では [Kerberos](../GLOSSARY.md#term-kerberos) で認証できません[[4]](#ch63-ref-4)。Microsoft の手順も、NTLM を拒否する前に同じ項目の監査設定で利用状況を調べ、例外の一覧を作る順になっています[[5]](#ch63-ref-5)。一方で、互換モードは移行期間のための設定であり、更新による強制の段階が進むと使えなくなるため恒久の対処にはなりません（[第62章 2.1.4節](62-security-attacks-defense-tier-model.md#ch62-hardening-rollout)）。
 
-このため、項目ごとに監査で影響を調べてから強制します。順番は、新しいリスクが増えるのを先に止め、たまったものを後から片付ける順です。コンピューター アカウントの作成枠を 0 にすると、これから作られるアカウントの経路が止まります。すでにあるコンピューター アカウント、特権グループの古いメンバー、長く使われていないアカウントは、所有者に確かめながら後から整理します。この方針から、次の課題が生じます。
+このため、項目ごとに監査で影響を調べてから強制します。順番は、新しいリスクが増えるのを先に止め、たまったものを後から片付ける順です。MachineAccountQuota を 0 にすると、これから作られるアカウントの経路が止まります。すでにあるコンピューター アカウント、特権グループの古いメンバー、長く使われていないアカウントは、所有者に確かめながら後から整理します。この方針から、次の課題が生じます。
 
 | 課題 | 答える仕組み |
 | --- | --- |
@@ -154,7 +154,7 @@ Windows Server 2025 では、[LDAP 署名](../GLOSSARY.md#term-ldap-signing)の�
 | セキュリティ ベースライン（Security Compliance Toolkit（SCT）の GPO、OSConfig） | DC の OS に当てる設定値（ユーザー権利、セキュリティ オプション、サービス、監査のサブカテゴリなど） | 認証プロトコル、DC 自体 | 配るのは OS の設定。ディレクトリの中のオブジェクトと属性は直さない |
 | MDI の態勢の評価（security posture assessments） | ディレクトリの中の不備の検出と、是正の手順 | 特権、ディレクトリの構成、DC 以外のコントロール プレーン | 評価ごとに、センサーの導入などの前提が違う |
 
-ベスト プラクティスの文書は、特権と DC の保護の考え方を与えます。ベースラインは、その一部を設定値にして配る手段です。たとえば、DC 用の OSConfig のシナリオは347の設定を持ちます[[6]](#ch63-ref-6)。それでも、特権グループのメンバー、コンピューター アカウントの作成枠、アカウント フラグは、GPO で配る値ではなく、ディレクトリの中にある値です。この部分の不備を見つけるのが MDI の態勢の評価です。評価は Hybrid security、Identity infrastructure、Certificates、Group policy、Accounts、Cloud identities の6つのカテゴリに分かれます[[7]](#ch63-ref-7)。本章は、オンプレミスの [AD DS](../GLOSSARY.md#term-ad-ds) に当たる評価を取り上げ、項目に評価の名前を英語の表記のまま添えます。
+ベスト プラクティスの文書は、特権と DC の保護の考え方を与えます。ベースラインは、その一部を設定値にして配る手段です。たとえば、DC 用の OSConfig のシナリオは347の設定を持ちます[[6]](#ch63-ref-6)。それでも、特権グループのメンバー、MachineAccountQuota、アカウント フラグは、GPO で配る値ではなく、ディレクトリの中にある値です。この部分の不備を見つけるのが MDI の態勢の評価です。評価は Hybrid security、Identity infrastructure、Certificates、Group policy、Accounts、Cloud identities の6つのカテゴリに分かれます[[7]](#ch63-ref-7)。本章は、オンプレミスの [AD DS](../GLOSSARY.md#term-ad-ds) に当たる評価を取り上げ、項目に評価の名前を英語の表記のまま添えます。
 
 項目は、次の基準で選びます。
 
@@ -302,7 +302,7 @@ Tier モデルは、資産を3つの層に分け、拒否の対象を層ごと�
 
 ### 2.4 ディレクトリの構成を強化する
 
-ディレクトリの中に保存されている設定は、GPO では配れないので、項目ごとに点検して直します。セキュリティ ベースラインの GPO が強化するのは、DC の OS の設定（ユーザー権利、セキュリティ オプション、監査、サービス）です。ドメインのルート オブジェクトの属性、アカウント フラグ、グループの所属、ACL は、その対象に入りません。たとえば、OSConfig の DC 用の一覧には、コンピューター アカウントの作成枠にあたる設定も、ユーザー権利「ワークステーションをドメインに追加する」の行もありません[[25]](#ch63-ref-25)。
+ディレクトリの中に保存されている設定は、GPO では配れないので、項目ごとに点検して直します。セキュリティ ベースラインの GPO が強化するのは、DC の OS の設定（ユーザー権利、セキュリティ オプション、監査、サービス）です。ドメインのルート オブジェクトの属性、アカウント フラグ、グループの所属、ACL は、その対象に入りません。たとえば、OSConfig の DC 用の一覧には、MachineAccountQuota にあたる設定も、ユーザー権利「ワークステーションをドメインに追加する」の行もありません[[25]](#ch63-ref-25)。
 
 この節の項目は、MDI の態勢の評価が検出するものと重なります。評価は、不備のあるオブジェクトを一覧にして是正の手順を示すので、強化する対象の洗い出しに使えます。
 
@@ -320,7 +320,7 @@ Tier モデルは、資産を3つの層に分け、拒否の対象を層ごと�
 
 | 項目 | 確かめる属性・場所 | 既定値 | 勧める状態 | 態勢の評価の名前 | 詳しい節 |
 |---|---|---|---|---|---|
-| コンピューター アカウントの作成枠 | ドメインのルート オブジェクトの `ms-DS-MachineAccountQuota` | 10 | 0。参加は、作成の権限を委任した OU で行う | Resolve unsecure domain configurations（推奨アクション：Set ms-DS-MachineAccountQuota to "0"） | [2.4.1節](#ch63-machine-account-quota) |
+| MachineAccountQuota | ドメインのルート オブジェクトの `ms-DS-MachineAccountQuota` | 10 | 0。参加は、作成の権限を委任した OU で行う | Resolve unsecure domain configurations（推奨アクション：Set ms-DS-MachineAccountQuota to "0"） | [2.4.1節](#ch63-machine-account-quota) |
 | Pre-Windows 2000 Compatible Access | `CN=Builtin` のグループ（[セキュリティ識別子](../GLOSSARY.md#term-sid)（SID）は `S-1-5-32-554`）のメンバー | ドメインを作ったときの権限の互換モードで決まる | NT 4.0 以前の機器がなければメンバーを空にする | ― | [2.4.2節](#ch63-pre-win2000) |
 | 非制約委任 | DC 以外のアカウントの `userAccountControl` の `TRUSTED_FOR_DELEGATION`（`0x80000`） | 付いていない（DC を除く） | なくす。必要なら制約付き委任かリソース ベースの制約付き委任へ移す | Unsecure Kerberos delegation | [2.4.3節](#ch63-delegation) |
 | 特権アカウントの委任不可のフラグ | `userAccountControl` の `NOT_DELEGATED`（`0x100000`） | 付いていない | 特権アカウントすべてに付ける（委任が正当に要るアカウントを除く） | Ensure privileged accounts are not delegated | 2.4.3節 |
@@ -335,13 +335,13 @@ Tier モデルは、資産を3つの層に分け、拒否の対象を層ごと�
 | [グループ ポリシーの基本設定](../GLOSSARY.md#term-gpp)（GPP）のパスワード | SYSVOL の基本設定の XML の `cpassword` | MS14-025 より前に作った GPO に残りうる | 項目を GPO から消し、露出したパスワードを変更する | Reversible passwords found in GPOs | 2.4.7節 |
 | 組み込みの Guest | `Guest` の `ACCOUNTDISABLE` | 無効 | 無効のまま保つ | Built-in Active Directory Guest account is enabled | [2.4.8節](#ch63-guest-account) |
 
-作成枠の既定値は Microsoft の技術情報の値で[[2]](#ch63-ref-2)、評価の名前と推奨アクションは MDI の文書のものです[[26]](#ch63-ref-26)[[14]](#ch63-ref-14)[[27]](#ch63-ref-27)。誰がどの権利を持つかのように、ドメインの運用で決まる値は環境ごとに違うので、勧める状態へ変える前に現状を読み取ります（[2.9節](#ch63-observations)）。
+MachineAccountQuota の既定値は Microsoft の技術情報の値で[[2]](#ch63-ref-2)、評価の名前と推奨アクションは MDI の文書のものです[[26]](#ch63-ref-26)[[14]](#ch63-ref-14)[[27]](#ch63-ref-27)。誰がどの権利を持つかのように、ドメインの運用で決まる値は環境ごとに違うので、勧める状態へ変える前に現状を読み取ります（[2.9節](#ch63-observations)）。
 
 態勢の評価にはこのほか、過去90日ログオンのないアカウント（Remove stale Active Directory accounts）や、`primaryGroupId` が既定値でないアカウント（Accounts with non-default Primary Group ID）などがあります[[14]](#ch63-ref-14)。これらは、特権の整理（[2.2節](#ch63-reduce-privilege)）と同じ棚卸しの中で確かめます。
 
 <a id="ch63-machine-account-quota" name="ch63-machine-account-quota"></a>
 
-#### 2.4.1 コンピューター アカウントの作成枠
+#### 2.4.1 MachineAccountQuota
 
 既定では、認証済みの一般ユーザーが最大10台のコンピューター アカウントを作れます[[2]](#ch63-ref-2)。一般ユーザーの資格情報が1件侵害されるだけで、攻撃者が作成者になるコンピューター アカウントをドメインへ足せるので、この枠を 0 にします。属性の仕組みは[第25章 2.2節](25-domain-join-secure-channel.md#ch25-join-delegation)、0 にする前後の動作は[第25章 4.8節](25-domain-join-secure-channel.md#ch25-observe-on-off)にあります。この項目は、新しいリスクが増えるのを止める項目なので、早い段階で行います。ただし、次の準備が先に要ります。
 
@@ -758,7 +758,7 @@ MDI の態勢の評価は、AD の構成の不備を点検し、是正の手順�
 
 | カテゴリ | 評価が見るもの | 本章の節 |
 |---|---|---|
-| Identity infrastructure | Print Spooler、ドメインの構成（LDAP 署名、コンピューター アカウントの作成枠）、センサーのないサーバー、組み込みの Guest | [2.4節](#ch63-directory-config)、[2.5節](#ch63-protocols)、[2.6節](#ch63-dc-protection) |
+| Identity infrastructure | Print Spooler、ドメインの構成（LDAP 署名、MachineAccountQuota）、センサーのないサーバー、組み込みの Guest | [2.4節](#ch63-directory-config)、[2.5節](#ch63-protocols)、[2.6節](#ch63-dc-protection) |
 | Accounts | 委任、アカウント フラグ、SID 履歴、krbtgt、複製の権利、特権グループと Operators のグループ、AdminSDHolder | [2.2節](#ch63-reduce-privilege)、2.4節 |
 | Certificates | 証明書テンプレートの権限と所有者、証明機関の ACL と設定、登録エンドポイントの保護 | [2.7節](#ch63-control-plane-trust) |
 | Group policy | GPO の編集権限、GPO によるローカル グループへの割り当て、GPO に残るパスワード | 2.4節 |
@@ -768,7 +768,7 @@ MDI の態勢の評価は、AD の構成の不備を点検し、是正の手順�
 
 1. 評価の結果を、日付を付けて保存し、前回との差を見ます。新しく現れた項目は、新しいリスクが増えた印です。
 2. センサーのないサーバー（Unmonitored domain controllers、AD CS、AD FS、Microsoft Entra Connect）の指摘を最初に直します。評価の前提が欠けているためです。
-3. 指摘された項目は、新しいリスクを増やす設定（コンピューター アカウントの作成枠、委任、アカウント フラグ）を先に、たまったアカウントや権限の整理を後に並べます。どの項目も、測る、監査で影響を調べる、一部で試す、強制、の順に進めます。
+3. 指摘された項目は、新しいリスクを増やす設定（MachineAccountQuota、委任、アカウント フラグ）を先に、たまったアカウントや権限の整理を後に並べます。どの項目も、測る、監査で影響を調べる、一部で試す、強制、の順に進めます。
 4. 評価のしきい値を、運用の周期と取り違えないようにします。評価が指摘する基準は、krbtgt のパスワードの最終設定が180日超、DC のコンピューター アカウントのパスワードが45日超、特権グループの休眠した機密アカウントが180日、ログオンのない一般アカウントが90日、Microsoft Entra Connect のコネクタ アカウントが90日、LAPS の管理するパスワードが60日超です[[14]](#ch63-ref-14)[[26]](#ch63-ref-26)[[44]](#ch63-ref-44)。特権グループの180日は、週次の一般アカウント衛生の棚卸しで使う90日の基準（[第68章 2.2節](68-routine-operations.md#ch68-weekly-ops)）とは対象が異なります。変更の周期は、基準に掛からないように組織で決めます。
 5. LM ハッシュや NTLMv1 のような古い方式の利用は、評価に出るのを待たず、[2.9節](#ch63-observations)のコマンドと第32章の確認で直接測ります。
 
@@ -814,7 +814,7 @@ Microsoft は、所有者のいないユーザーを毎日抽出して調べる�
 | アカウント | 特権の印（`adminCount=1`）があり、委任不可のフラグがないユーザー | `Get-ADUser -LDAPFilter '(&(adminCount=1)(!(userAccountControl:1.2.840.113556.1.4.803:=1048576)))' -Properties adminCount, userAccountControl` | 勧める状態では、現在の特権アカウントが出なくなる。過去に特権だったアカウントに残る `adminCount` や、委任不可のフラグを持たない `krbtgt` も結果に出る |
 | アカウント | 特権の印があり、SPN を持つユーザー | `Get-ADUser -LDAPFilter '(&(adminCount=1)(servicePrincipalName=*))' -Properties servicePrincipalName` | 勧める状態では、`krbtgt`（`kadmin/changepw`）だけになる（[第20章 3.1.3節](20-service-publication-spn.md#ch20-observe-spn-inventory)） |
 | 委任 | 非制約委任のアカウント（DC を除く） | `Get-ADObject -LDAPFilter '(&(userAccountControl:1.2.840.113556.1.4.803:=524288)(!(primaryGroupID=516)))' -Properties userAccountControl, servicePrincipalName` | 勧める状態は0件。結果に出たものを1件ずつ確かめ、必要なものは制約付き委任へ移す |
-| ディレクトリ | コンピューター アカウントの作成枠 | `Get-ADObject -Identity 'DC=ad,DC=example,DC=com' -Properties 'ms-DS-MachineAccountQuota'` | `0`（既定は `10`） |
+| ディレクトリ | MachineAccountQuota | `Get-ADObject -Identity 'DC=ad,DC=example,DC=com' -Properties 'ms-DS-MachineAccountQuota'` | `0`（既定は `10`） |
 | ディレクトリ | Pre-Windows 2000 Compatible Access のメンバー | `Get-ADGroup -Identity 'Pre-Windows 2000 Compatible Access' -Properties member` | NT 4.0 以前の機器がなければ、`member` が空（[2.4.2節](#ch63-pre-win2000)） |
 | ディレクトリ | krbtgt のパスワードの最終設定 | `Get-ADUser -Identity krbtgt -Properties PasswordLastSet` | 最終設定からの日数を読む。変え方は[2.4.6節](#ch63-krbtgt) |
 | ディレクトリ | ドメインのルートと AdminSDHolder の ACL | `(Get-Acl -Path 'AD:\CN=AdminSDHolder,CN=System,DC=ad,DC=example,DC=com').Access` | 管理者でない主体のエントリがない。ドメインのルートは、パスを `AD:\DC=ad,DC=example,DC=com` に替える。複製の権利だけを抜き出す方法は[第30章 2.2.5節](30-passwords-secrets.md#ch30-observe-replication-rights) |
@@ -1118,8 +1118,8 @@ DC 用の GPO とメンバー サーバー用の GPO の違いは、次のとお
 
 | SCT の GPO に入っていないもの | 代わりに行うこと |
 | --- | --- |
-| ディレクトリの中の設定（コンピューター アカウントの作成枠、Pre-Windows 2000 Compatible Access、非制約委任、アカウント フラグ、SPN、SIDHistory、krbtgt のパスワードの古さ、複製の権利、GPO の編集権限など） | GPO は AD の中のオブジェクトと属性を変えないので、2.4節の項目を1つずつ点検して直す |
-| コンピューター アカウントの作成枠に関わるユーザー権利 | `Add workstations to domain` の行がなく、`ms-DS-MachineAccountQuota`（既定は10）も変わらない。0 にする作業と、参加の権限の委任を別に行う（[2.4.1節](#ch63-machine-account-quota)） |
+| ディレクトリの中の設定（MachineAccountQuota、Pre-Windows 2000 Compatible Access、非制約委任、アカウント フラグ、SPN、SIDHistory、krbtgt のパスワードの古さ、複製の権利、GPO の編集権限など） | GPO は AD の中のオブジェクトと属性を変えないので、2.4節の項目を1つずつ点検して直す |
+| MachineAccountQuota に関わるユーザー権利 | `Add workstations to domain` の行がなく、`ms-DS-MachineAccountQuota`（既定は10）も変わらない。0 にする作業と、参加の権限の委任を別に行う（[2.4.1節](#ch63-machine-account-quota)） |
 | 特権グループの整理と、ログオンを拒否する GPO | グループのメンバーは GPO の値ではない。メンバー サーバーとワークステーションの OU へ配る拒否の GPO も含まれないので、[2.2節](#ch63-reduce-privilege)と[2.3節](#ch63-logon-restriction)の作業を行う |
 | DC の Credential Guard | DC では有効にしない（[2.6.5節](#ch63-dc-lsa)）。DC 用の仮想化ベースのセキュリティの GPO は、Credential Guard を Disabled にする |
 | DC の Windows LAPS | DSRM のパスワードの管理は、別に構成する（[第61章 2.1節](61-windows-laps.md#ch61-laps-platform)） |
@@ -1188,7 +1188,7 @@ DC 用の GPO とメンバー サーバー用の GPO の違いは、次のとお
 | ログオンを拒否する権利（[2.3節](#ch63-logon-restriction)） | 導入の前は、対象のアカウントの 4624（ログオン先と用途）。導入の後は、接続先の Security ログの 4625（`Status` または `Sub Status` の `0xC000015B`。どちらの欄に出るかは経路で変わる。第64章 3.1.1節） | 特権アカウントで動くサービスとタスク、緊急用のアカウント | GPO のリンクを外す。値が戻るかは、端末に以前の値の記録があるかで決まるので、記録しておいた値で上書きする | [次の章 3.1.1節](64-tier-model.md#ch64-logon-deny-rights-b36eee3)、[第47章 2.9節](47-security-settings.md#ch47-settings-persistence) |
 | LSA の保護（[2.6.5節](#ch63-dc-lsa)） | 監査モード（`LSASS.exe` の `AuditLevel` を 8）の CodeIntegrity/Operational の 3065・3066。有効にした後の読み込みの失敗は 3033・3063。起動の確認は WinInit の 12 | Microsoft の署名のないプラグイン（スマート カードのドライバー、パスワード フィルターなど） | UEFI ロックなしなら、ポリシーのオプションを Disabled にする。UEFI ロックありは、専用の道具で UEFI 変数を消す | [第33章 3.2節](33-interactive-logon.md#ch33-credential-protection) |
 | ロックアウトとパスワード | Security ログの 4740、4625、4771 | 古い資格情報で繰り返し試行する端末とサービス | Domain Security の GPO の値を戻す。対象を分けるには PSO を使う | [第67章 4.7節](67-security-audit-logs.md#ch67-observe-lockout) |
-| コンピューター アカウントの作成枠 | 作成されたコンピューターの `ms-DS-CreatorSID` と、DC の 4741（作成者）で、枠を使っている利用者を調べる。0 にした後の失敗は、参加を試みた端末の `NetSetup.LOG` の `0x216d`（十進 `8557`）で確かめる | 委任を受けていない利用者による端末の参加 | `ms-DS-MachineAccountQuota` を前の値へ戻す | [第25章 2.2節](25-domain-join-secure-channel.md#ch25-join-delegation)、[第25章 4.8節](25-domain-join-secure-channel.md#ch25-observe-on-off) |
+| MachineAccountQuota | 作成されたコンピューターの `ms-DS-CreatorSID` と、DC の 4741（作成者）で、枠を使っている利用者を調べる。0 にした後の失敗は、参加を試みた端末の `NetSetup.LOG` の `0x216d`（十進 `8557`）で確かめる | 委任を受けていない利用者による端末の参加 | `ms-DS-MachineAccountQuota` を前の値へ戻す | [第25章 2.2節](25-domain-join-secure-channel.md#ch25-join-delegation)、[第25章 4.8節](25-domain-join-secure-channel.md#ch25-observe-on-off) |
 
 高度な監査の設定（3.2.4節）は、通信を止める変更ではありませんが、記録が増えるサブカテゴリと減るサブカテゴリがあります。増える分は、Security ログの量に影響します。ベースラインは Security ログを 192 MB にします（ログのサイズ、転送、保存の設計は[第67章 2.7節](67-security-audit-logs.md#ch67-volume-retention)）。
 
@@ -1210,12 +1210,12 @@ DC 用の GPO とメンバー サーバー用の GPO の違いは、次のとお
 
 | 波 | 条件 | 項目 | 準備に要るもの |
 | --- | --- | --- | --- |
-| 第1波：すぐできて、影響が対象のアカウントや設定に限られる | 読み取りで足りる。または、影響が対象のアカウントや設定1つに限られ、すぐ戻せる | 現状の測定（[2.9節](#ch63-observations)）。監査の設定の現状の記録と、増やす監査の追加（監査のサブカテゴリ、LDAP の診断レベル、NTLM の監査）。コンピューター アカウントの作成枠を 0 にする。特権アカウントに委任不可のフラグを付ける。組み込みの Administrator の2つのアカウント オプション。Schema Admins を空にする。特権グループにいる休眠アカウントを外す作業と、Operators のグループと DnsAdmins のメンバーの整理（[2.2節](#ch63-reduce-privilege)）。認証を弱くするアカウント フラグのうち、`DONT_EXPIRE_PASSWORD` を除く4つ（`PASSWD_NOTREQD`、`DONT_REQ_PREAUTH`、`ENCRYPTED_TEXT_PWD_ALLOWED`、`USE_DES_KEY_ONLY`）と、特権アカウントの SPN の除去（[2.4節](#ch63-directory-config)）。Pre-Windows 2000 Compatible Access の点検。組み込みの Guest が無効であることの確認。GPP のパスワードの項目の削除と、露出したパスワードの変更。信頼の SID フィルタリングと選択的認証の現状の確認 | 現行の値の記録。緊急用のアカウントの確保。対象のアカウントで動くサービス、タスク、機器の確認。作成枠は、委任した参加の手順があること |
+| 第1波：すぐできて、影響が対象のアカウントや設定に限られる | 読み取りで足りる。または、影響が対象のアカウントや設定1つに限られ、すぐ戻せる | 現状の測定（[2.9節](#ch63-observations)）。監査の設定の現状の記録と、増やす監査の追加（監査のサブカテゴリ、LDAP の診断レベル、NTLM の監査）。MachineAccountQuota を 0 にする。特権アカウントに委任不可のフラグを付ける。組み込みの Administrator の2つのアカウント オプション。Schema Admins を空にする。特権グループにいる休眠アカウントを外す作業と、Operators のグループと DnsAdmins のメンバーの整理（[2.2節](#ch63-reduce-privilege)）。認証を弱くするアカウント フラグのうち、`DONT_EXPIRE_PASSWORD` を除く4つ（`PASSWD_NOTREQD`、`DONT_REQ_PREAUTH`、`ENCRYPTED_TEXT_PWD_ALLOWED`、`USE_DES_KEY_ONLY`）と、特権アカウントの SPN の除去（[2.4節](#ch63-directory-config)）。Pre-Windows 2000 Compatible Access の点検。組み込みの Guest が無効であることの確認。GPP のパスワードの項目の削除と、露出したパスワードの変更。信頼の SID フィルタリングと選択的認証の現状の確認 | 現行の値の記録。緊急用のアカウントの確保。対象のアカウントで動くサービス、タスク、機器の確認。MachineAccountQuota は、委任した参加の手順があること |
 | 第2波：調べる期間が要る | 強制すると通信や処理が止まり、止まる相手を、監査の記録か棚卸しで見つけられる | SCT の監査の GPO の適用（減る記録を別の GPO で補ってから。[3.2.4節](#ch63-bl-dc-audit)）。Netlogon のセキュア チャネルと証明書の強い対応付けの、拒否の記録の確認。LAN Manager 認証レベルを 5 にする。LDAP 署名とチャネル バインディングの強制。RC4 の除去。SMB 署名と SMBv1 の無効化。NTLM の制限。LSA の保護（監査モードから）。DC の Print Spooler の無効化（[2.6.4節](#ch63-dc-spooler)）。DC のファイアウォールの有効化と、アプリケーション制御（監査から）。非制約委任の除去（制約付き委任へ移してから）。影響を確かめた人間の特権アカウントを `Protected Users` へ段階的に編入（[2.4.3節](#ch63-delegation)）。`DONT_EXPIRE_PASSWORD`（無期限パスワード）の整理（[2.4.4節](#ch63-account-flags)）。SIDHistory の整理（旧 SID への依存を調べてから）。複製の権利、機密グループ、AdminSDHolder、GPO の編集権限の ACL の整理（付与した理由を確かめてから）。krbtgt のパスワードの古さへの対処（[2.4.6節](#ch63-krbtgt)） | 3.4節の記録、調べる期間、パイロット。ACL と委任は、権限を使っている製品と担当の確認 |
 | 第3波：設計の変更が要る | 運用の仕組みや構成を変える | 特権グループの常設のメンバーの削減（必要なときだけ足す運用への移行。[2.2.1節](#ch63-reduce-privilege-members)）。管理用のアカウントの分離。Tier モデルの導入（展開の範囲を運用の設計で決めてから。[次の章](64-tier-model.md#ch64-overview)）。特権グループのログオンを拒否する GPO（[2.3節](#ch63-logon-restriction)）と、PAW と踏み台サーバーへの管理経路の移行。DC の管理経路の制限（RDP の接続元、ブラウザー、インターネットへの接続）。DC の更新と構成管理の分離と、DC 上の不要なソフトウェアの削減。DC の OS の更新と Server Core への移行。物理の保護、仮想化基盤のホストの分離、RODC の配置。AD CS、Microsoft Entra Connect、バックアップ、仮想化基盤、監視・配布の基盤の見直し（[2.7節](#ch63-control-plane-trust)）。選択的認証への切り替えなど、信頼の設計の変更 | 管理端末、変更の計画、展開の範囲の決定 |
 | 波と独立に進める | ほかの項目に依存しない | ドメインのパスワード ポリシー、FGPP、Microsoft Entra Password Protection。Windows LAPS | ロックアウトのしきい値を下げる前に、ロックアウトの記録を調べる（[3.2.5節](#ch63-bl-domain-security)）。Windows LAPS は、パスワードを復号できる主体を Tier 0 として扱うグループに限る（[2.5節](#ch63-protocols)、[第61章 2.2.3節](61-windows-laps.md#ch61-laps-storage-rights-3875786)、[第65章 2.3節](65-paw-build-example.md#ch65-s02-device)） |
 
-コンピューター アカウントの作成枠は、新しいリスクを止める項目なので第1波に置きます。0 にしても、Administrators、Domain Admins、作成の権限を委任された主体は参加を続けられるので、委任した参加の手順があれば、止まるのは委任を受けていない利用者の参加だけです（[第25章 2.2節](25-domain-join-secure-channel.md#ch25-join-delegation)）。その手順がまだない環境では、先に手順を作ってください。
+MachineAccountQuota は、新しいリスクを止める項目なので第1波に置きます。0 にしても、Administrators、Domain Admins、作成の権限を委任された主体は参加を続けられるので、委任した参加の手順があれば、止まるのは委任を受けていない利用者の参加だけです（[第25章 2.2節](25-domain-join-secure-channel.md#ch25-join-delegation)）。その手順がまだない環境では、先に手順を作ってください。
 
 第2波のうち、認証プロトコルの項目の並びは、2.5.2節の順序に従います。ベースラインの GPO は、第2波の項目を配る手段です。監査の設定を先に配り、止まる通信の記録がなくなった項目から、強制の値を配ります。
 
@@ -1224,7 +1224,7 @@ DC 用の GPO とメンバー サーバー用の GPO の違いは、次のとお
 侵害後に攻撃者を追い出す場合は、第66章の次の段階で、この章の第1波から第3波の項目を適用します。第66章の段階4〜段階5は、切断後にその日だけ使う一時的な特権アカウントで進め、段階6以降は新しい人間の Tier 0 管理アカウントを基本に進めます。
 
 - 段階4（[第66章 2.4節](66-post-compromise-forest-recovery.md#ch66-stage5-replace-dcs)）：クリーンな OS とホストへ DC を入れ替えます。
-- 段階5（[第66章 2.5節](66-post-compromise-forest-recovery.md#ch66-post-recovery-hardening)）：下位の層へのログオン拒否 GPO を強制する前に、依存するサービスとスケジュール タスクを切り替え、事前の調査に基づき特権グループに入っているサービス アカウントを整理します（特権を外して残すものはグループから外し、特権を残す必要があるものはこの段階で作り直します）。あわせて、第1波の項目（作成枠の 0 化、特権アカウントへの委任不可フラグ、Schema Admins の空化、弱いフラグと SPN の除去など）と、第2波のうち印刷に使っていない DC の Print Spooler の無効化を適用します。
+- 段階5（[第66章 2.5節](66-post-compromise-forest-recovery.md#ch66-post-recovery-hardening)）：下位の層へのログオン拒否 GPO を強制する前に、依存するサービスとスケジュール タスクを切り替え、事前の調査に基づき特権グループに入っているサービス アカウントを整理します（特権を外して残すものはグループから外し、特権を残す必要があるものはこの段階で作り直します）。あわせて、第1波の項目（MachineAccountQuota を 0 にすること、特権アカウントへの委任不可フラグ、Schema Admins の空化、弱いフラグと SPN の除去など）と、第2波のうち印刷に使っていない DC の Print Spooler の無効化を適用します。
 - 段階7（[第66章 2.7節](66-post-compromise-forest-recovery.md#ch66-credential-rotation)）：組み込みの Administrator や `krbtgt` など削除できないアカウントを除き、古い人間の管理アカウントはパスワード変更にとどめず削除し（新しい管理アカウントは段階5で作成済みです）、緊急用アカウントは削除して作り直し、特権を外したサービス アカウントのパスワード更新や切替済みの旧特権サービス アカウントの削除を行います。
 - 段階9（[第66章 2.9節](66-post-compromise-forest-recovery.md#ch66-dc-redeployment)）：再接続の直前に、新しい Tier 0 管理アカウントによる管理を最終確認してから、予備として残していた一時的な特権アカウントを削除します。
 
@@ -1336,7 +1336,7 @@ Windows Server 2025 の新しい展開で安全側に変わった既定であっ
 | Kerberos Service Ticket Operations の監査 | ― | 失敗 | [3.2.4節](#ch63-bl-dc-audit) |
 | パスワードとロックアウト（8つの設定） | [3.2.5節](#ch63-bl-domain-security)の表の「既定」の列 | 3.2.5節の表の「値」の列 | 3.2.5節 |
 | パスワードの最長有効期間 | 42日（Default Domain Policy） | 設定しない | 3.2.5節 |
-| コンピューター アカウントの作成枠（`ms-DS-MachineAccountQuota`） | 10 | 設定しない（勧める値は 0） | [3.3節](#ch63-bl-not-covered) |
+| MachineAccountQuota（`ms-DS-MachineAccountQuota`） | 10 | 設定しない（勧める値は 0） | [3.3節](#ch63-bl-not-covered) |
 | Credential Guard | DC は既定の有効化の対象外 | Disabled（DC 用の VBS の GPO） | [3.3.1節](#ch63-bl-not-covered-cg) |
 | Print Spooler（`Spooler`） | 動作 | 設定しない（OSConfig の一覧は無効） | [2.6.4節](#ch63-dc-spooler) |
 | NTLMv1 の SSO（`BlockNtlmv1SSO`） | 値がなければ、Credential Guard が無効なデバイスでは 2026年10月13日の更新から拒否。MS-CHAPv2 を使う Wi-Fi・有線・VPN の SSO に影響する | 設定しない | [3.4節](#ch63-bl-rollout) |
@@ -1416,7 +1416,7 @@ Invoke-Command -ComputerName 'dc02.ad.example.com' -ScriptBlock { Remove-Item -L
 | ベースラインの GPO を `dc02$` だけに当てる（4.7.3節） | ユーザー権利、セキュリティ オプション、`AppIDSvc` の起動の種類、高度な監査のサブカテゴリが GPO の値に変わる | リンクと GPO を削除しても、`SecEdit` が書き込んだ一部のレジストリ値は残り（タトゥーイング）、高度な監査も適用前の設定へは戻らない。4.7.2節の記録（`audit.csv`、`values.xml`、`secpol.inf`）で上書きし、4.7.4節の比較で差分 0 を確かめる |
 | `dc02` で LSA の保護を監査モード（`AuditLevel = 8`）、続けて UEFI ロックなし（`RunAsPPL = 2`）で有効にして再起動する（4.8節） | 再起動の後、`lsass.exe` が保護されたプロセス（level 4）として起動し、署名要件を満たさないプラグインが読み込まれなくなる | 記録した `Lsa` の `RunAsPPL` と `LSASS.exe` の `AuditLevel` の値へ戻して再起動し、起動後の WinInit イベント 12 が 0件であることを確かめる。UEFI ロック付き（値 1）は使わない |
 
-前後の比較がほかの章にすでにある項目もあります。コンピューター アカウントの作成枠（[2.4.1節](#ch63-machine-account-quota)）は[第25章 4.8節](25-domain-join-secure-channel.md#ch25-observe-on-off)、特権グループの拒否の権利（[2.3節](#ch63-logon-restriction)）は[次の章 4.8節](64-tier-model.md#ch64-observe-tier-logon-deny)と[4.10節](64-tier-model.md#ch64-observe-deny-network-and-token-persistence)（[画面64-10](64-tier-model.md#ch64-screen-verify-62-14)）で確認できます。LDAP の署名とチャネル バインディング（[2.5節](#ch63-protocols)）は[第18章 4.3節](18-ldap-security.md#ch18-cbt-policy-250e863)と[第18章 4.6節](18-ldap-security.md#ch18-signing-cbt-events)（[画面18-19a](18-ldap-security.md#ch18-screen-verify-16-07-a)）、NTLM の監査は[第32章 4.6節](32-ntlm-authentication.md#ch32-observe-ntlm-audit)にあります。
+前後の比較がほかの章にすでにある項目もあります。MachineAccountQuota（[2.4.1節](#ch63-machine-account-quota)）は[第25章 4.8節](25-domain-join-secure-channel.md#ch25-observe-on-off)、特権グループの拒否の権利（[2.3節](#ch63-logon-restriction)）は[次の章 4.8節](64-tier-model.md#ch64-observe-tier-logon-deny)と[4.10節](64-tier-model.md#ch64-observe-deny-network-and-token-persistence)（[画面64-10](64-tier-model.md#ch64-screen-verify-62-14)）で確認できます。LDAP の署名とチャネル バインディング（[2.5節](#ch63-protocols)）は[第18章 4.3節](18-ldap-security.md#ch18-cbt-policy-250e863)と[第18章 4.6節](18-ldap-security.md#ch18-signing-cbt-events)（[画面18-19a](18-ldap-security.md#ch18-screen-verify-16-07-a)）、NTLM の監査は[第32章 4.6節](32-ntlm-authentication.md#ch32-observe-ntlm-audit)にあります。
 
 <a id="ch63-observe-inventory" name="ch63-observe-inventory"></a>
 
@@ -2395,7 +2395,7 @@ Remove-Item -LiteralPath 'C:\Hardening\lsa-record.xml', 'C:\Hardening\lsa-restor
 | 問い | 答え | 詳しい節 |
 | --- | --- | --- |
 | 特権を減らし、特権の資格情報が残る端末を減らすには | Enterprise Admins、Domain Admins、Administrators に日常のメンバーを置かず、組み込みの Administrator を保護します。特権グループには、メンバー サーバーとワークステーションへのログオンを拒否する GPO を当てます | [2.2節](#ch63-reduce-privilege)、[2.3節](#ch63-logon-restriction) |
-| ディレクトリの中に残る値と、たまった権限は、どう直すか | 作成枠、委任、アカウント フラグ、SPN、SIDHistory、krbtgt、ACL を1つずつ点検します。GPO では配れません | [2.4節](#ch63-directory-config)、[4.2節](#ch63-observe-inventory)〜[4.5節](#ch63-observe-passwd-notreqd) |
+| ディレクトリの中に残る値と、たまった権限は、どう直すか | MachineAccountQuota、委任、アカウント フラグ、SPN、SIDHistory、krbtgt、ACL を1つずつ点検します。GPO では配れません | [2.4節](#ch63-directory-config)、[4.2節](#ch63-observe-inventory)〜[4.5節](#ch63-observe-passwd-notreqd) |
 | 古い相手を止めずに、認証プロトコルを強化するには | 監査、強制済みの項目の確認、LDAP、RC4、SMB、NTLM の順に、相手を直してから強制します | [2.5節](#ch63-protocols)、[2.5.2節](#ch63-protocols-order) |
 | DC と、DC を制御できる周辺のシステムを守るには | 物理、管理経路、更新の別系統、Print Spooler、LSA の保護で DC を守り、AD CS や同期基盤などを同じ水準で守ります | [2.6節](#ch63-dc-protection)、[2.7節](#ch63-control-plane-trust)、[4.6節](#ch63-observe-spooler)、[4.8節](#ch63-observe-lsa) |
 | 強化した設定が、ずれていくのを見つけるには | 監査、態勢の評価、定期の点検で測り続けます | [2.8節](#ch63-monitoring)、[2.9節](#ch63-observations) |

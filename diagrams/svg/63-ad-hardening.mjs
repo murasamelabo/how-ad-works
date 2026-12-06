@@ -9,7 +9,7 @@ const defs = [
       { title: '特権', note: 'グループ、組み込みの Administrator、\n管理用のアカウント', items: [
         { name: 'ディレクトリのオブジェクト', detail: 'グループのメンバーとアカウント', icon: 'folder-tree' },
         { name: 'GPO', detail: 'ログオンを拒否する権利を配る', icon: 'file-cog' }] },
-      { title: 'ディレクトリの構成', note: '作成枠、委任、アカウント フラグ、\nACL', items: [
+      { title: 'ディレクトリの構成', note: 'MachineAccountQuota、委任、アカウント フラグ、\nACL', items: [
         { name: 'ディレクトリのオブジェクト', detail: 'オブジェクトと属性', icon: 'folder-tree' },
         { name: 'ACL', detail: 'ドメインのルート、AdminSDHolder、\n機密グループ', icon: 'lock-keyhole' }] },
       { title: '認証プロトコル', note: 'LDAP、NTLM、Kerberos、SMB', items: [
@@ -212,7 +212,7 @@ const defs = [
         { name: 'DC の OS', detail: 'ユーザー権利、セキュリティ オプション、\n監査、サービス、LSA の保護', icon: 'server' },
         { name: 'ドメイン', detail: 'パスワードとロックアウト', icon: 'globe' }] },
       { title: '別に行う', note: '当てても、何も変わらない', items: [
-        { name: 'ディレクトリの中', detail: '作成枠、委任、アカウント フラグ、SPN、\nSIDHistory、krbtgt、ACL', icon: 'folder-tree' },
+        { name: 'ディレクトリの中', detail: 'MachineAccountQuota、委任、アカウント フラグ、SPN、\nSIDHistory、krbtgt、ACL', icon: 'folder-tree' },
         { name: '特権', detail: 'グループの整理、拒否の GPO', icon: 'users' }] },
       { title: '配り方で違う', note: 'SCT の GPO と OSConfig で\n扱いが違う', items: [
         { name: 'Print Spooler の無効化', detail: '配り方によって、設定のしかたが違う', icon: 'printer' }] }] }],
@@ -239,8 +239,8 @@ const defs = [
     blocks: [{ type: 'matrix', labelWidth: 220, columns: [{ title: '各波の主な項目', icon: 'list-checks' }, { title: '準備に要るもの', icon: 'clipboard-check' }],
       rows: [
         { title: '第1波\n影響が対象に限られる', cells: [
-          '現状の測定と、増やす監査の追加\nコンピューター アカウントの作成枠を 0 にする\n特権グループにいる休眠アカウントを外す\n特権アカウントに委任不可のフラグを付ける\nSchema Admins を空にする',
-          '現行の値の記録、緊急用のアカウントの確保\n対象のアカウントで動くサービス、タスク、\n機器の確認\n作成枠は、委任した参加の手順があること'] },
+          '現状の測定と、増やす監査の追加\nMachineAccountQuota を 0 にする\n特権グループにいる休眠アカウントを外す\n特権アカウントに委任不可のフラグを付ける\nSchema Admins を空にする',
+          '現行の値の記録、緊急用のアカウントの確保\n対象のアカウントで動くサービス、タスク、\n機器の確認\nMachineAccountQuota は、委任した参加の手順があること'] },
         { title: '第2波\n調べる期間が要る', cells: [
           'SCT の監査の GPO の適用\nLDAP 署名とチャネル バインディングの強制\nRC4 の除去、SMB 署名と SMBv1 の無効化\nNTLM の制限、LSA の保護（監査モードから）\n非制約委任の除去、SIDHistory の整理',
           '記録、調べる期間、パイロット\nACL と委任は、権限を使っている製品と\n担当の確認'] },

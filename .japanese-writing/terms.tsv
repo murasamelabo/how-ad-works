@@ -7,7 +7,7 @@
 一次トークン	replace	プライマリ トークン	tech	Microsoft Learn 0 対 176（プライマリ トークン）。第34章とそろえる。依頼者が選択	user	2026-12-05
 人間の特権	replace	人が使う特権（アカウント）	tech	人間の管理者と同じ	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 人間の管理者	replace	人が使う管理者（アカウント）	tech	Qiita 26 対 人が使う 3,235	第66章の書き直し（依頼者が全体を了承）	2026-12-05
-作成枠	ask	クォータ	tech	Microsoft Learn 0 対 6311（クォータ）。quota の直訳で、コンピューター アカウントの作成数の上限を指す語として定着していない。（全章の検査 2026-12-05）		2026-12-05
+作成枠	replace	MachineAccountQuota	tech	ms-DS-MachineAccountQuota。Microsoft Learn：作成枠 0、MachineAccountQuota 25。本にすでに 86 回。依頼者が選択	user	2026-12-06
 作業窓	replace	作業時間	tech	Qiita 9 対 3,479、Microsoft Learn 0 対 1,024	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 公開実装	replace	公開リポジトリ	tech	Microsoft の ActiveDirectoryTierModel リポジトリを指す固有の語。依頼者が選択	user	2026-12-05
 到達試験	replace	疎通確認	tech	Qiita 2 対 3,445	第66章の書き直し（依頼者が全体を了承）	2026-12-05
