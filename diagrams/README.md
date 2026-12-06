@@ -708,7 +708,7 @@
 
 | 図 | 題 | 画像 |
 |---|---|---|
-| [図22-1](../articles/22-ad-design-decisions.md#figure-22-ad-design-decisions-01) | 変更コストで分ける Active Directory 設計判断の二層構造 | [PNG](../images/22-ad-design-decisions-01.png) |
+| [図22-1](../articles/22-ad-design-decisions.md#figure-22-ad-design-decisions-01) | 変更コストで分ける Active Directory 設計判断の2つの分類 | [PNG](../images/22-ad-design-decisions-01.png) |
 | [図22-2](../articles/22-ad-design-decisions.md#figure-22-ad-design-decisions-02) | Active Directory 設計の判断順序と要素間の依存関係 | [PNG](../images/22-ad-design-decisions-02.png) |
 | [図22-3](../articles/22-ad-design-decisions.md#figure-22-ad-design-decisions-03) | フォレスト数とドメイン数を決める判断フロー | [PNG](../images/22-ad-design-decisions-03.png) |
 | [図22-4](../articles/22-ad-design-decisions.md#figure-22-ad-design-decisions-04) | DNS 名前空間の設計方式と公開 Web・ハイブリッド連携への影響 | [PNG](../images/22-ad-design-decisions-04.png) |

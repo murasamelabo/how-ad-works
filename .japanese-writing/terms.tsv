@@ -15,7 +15,7 @@
 削除標識	replace	tombstone	tech	Microsoft Learn 0 対 5（廃棄オブジェクト）。tombstone の訳として見慣れず、公式の資料の語と違う可能性がある。（全章の検査 2026-12-05）	依頼者	2026-12-05
 同名再作成	replace	同じ名前での再作成	tech	Microsoft Learn ではどの候補も 0。ファイルにもアカウントにも使える形。依頼者が選択	user	2026-12-06
 基本鍵	replace	SessionBaseKey	tech	MS-NLMP の SessionBaseKey。Microsoft Learn：基本鍵 0、SessionBaseKey 11。依頼者が選択	user	2026-12-06
-境界層	ask	変更しにくい設計項目	tech	Microsoft Learn 0 対 0（変更しにくい設計項目）。「層」を比喩的に使っており、何を指すかが語から読み取りにくい。（全章の検査 2026-12-05）		2026-12-05
+境界層	replace	境界の項目	tech	Microsoft Learn ではどの形も 0。「層」の比喩をやめ、対の構成層も構成の項目に。表の列名は分類に。依頼者が選択	user	2026-12-06
 外向き	replace	送信	tech	Microsoft Learn：送信接続 2,245 対 外向きの接続 5、送信の規則 258 対 0、送信 NTLM 6 対 0。GPO 名「リモート サーバーに対する送信 NTLM トラフィック」。依頼者が選択	user	2026-12-05
 外部の主体	replace	外部のセキュリティプリンシパル	tech	Microsoft Learn 0 対 2。ドメインの主体と同じ決定。依頼者が選択	user	2026-12-06
 広告ショートカット	replace	アドバタイズされたショートカット	tech	MSI の advertise。Microsoft Learn：広告ショートカット 0、アドバタイズされたショートカット 10、アドバタイズ 2,338。第49章の「広告」全体をアドバタイズに。依頼者が選択	user	2026-12-06

@@ -1,12 +1,12 @@
 // 第22章 ADの設計判断の図（svgfig の型による定義）。中身は diagrams/src/22-ad-design-decisions.mjs と同じ。
 export const figures = [
-  { id: '22-ad-design-decisions-01', title: '変更コストで分ける Active Directory 設計判断の二層構造', message: '境界層は導入後の変更コストが極めて高く、構成層は運用しながら見直せる',
+  { id: '22-ad-design-decisions-01', title: '変更コストで分ける Active Directory 設計判断の2つの分類', message: '境界の項目は導入後の変更コストが極めて高く、構成の項目は運用しながら見直せる',
     blocks: [{ type: 'topology', groups: [
-      { id: 'fixed', title: '変更コストが高い境界層', icon: 'lock', nodes: [
+      { id: 'fixed', title: '変更コストが高い境界の項目', icon: 'lock', nodes: [
         { id: 'forest', title: 'フォレスト数\n（セキュリティ境界）', detail: 'スキーマ・構成 NC・\n管理自律性の境界', icon: 'trees', tone: 'ng' },
         { id: 'domain', title: 'ドメイン数\n（管理・複製境界）', detail: 'ドメイン SID と NC 分割の前提', icon: 'network', tone: 'ng' },
         { id: 'dns', title: 'ルート DNS 名・\nNetBIOS 名', detail: 'Kerberos レルム・証明書・\nUPN・Entra 連携の基盤', icon: 'globe', tone: 'ng' }] },
-      { id: 'flex', title: '運用しながら見直せる構成層\n（柔軟に変更可能）', icon: 'settings', nodes: [
+      { id: 'flex', title: '運用しながら見直せる構成の項目\n（柔軟に変更可能）', icon: 'settings', nodes: [
         { id: 'ou', title: 'OU 階層・\nGPO リンク・委任', detail: '管理単位と Tier 境界に沿って\n再編可能', icon: 'folder-tree', tone: 'ok' },
         { id: 'grp', title: 'グループ（AGDLP）・\ngMSA/dMSA', detail: '権限分離とサービス ID の\n段階移行', icon: 'users', tone: 'ok' },
         { id: 'site', title: 'サイト・サブネット・\nDC/RODC 配置', detail: '拠点の増減や回線変更に\n合わせて調整', icon: 'map-pin', tone: 'ok' }] }
