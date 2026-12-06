@@ -760,7 +760,7 @@ kdestroy
 | 項目 | 画面の値 | 読み方 |
 | --- | --- | --- |
 | keytab エントリ（`klist -ke` 出力） | KVNO `3`、`HTTP/linux01...@AD...`、`(aes256-cts-hmac-sha1-96)` | [画面72-2](#ch72-screen-verify-66-01)の `msDS-KeyVersionNumber: 3` および AES 構成（`24`）と一致している |
-| `Default principal`（`klist` 上段） | `HTTP/linux01...@AD...` | `kinit -k -t` がエラーなく完了し、サービス主体として資格情報キャッシュ（`FILE:/tmp/krb5cc_0`）が作成された |
+| `Default principal`（`klist` 上段） | `HTTP/linux01...@AD...` | `kinit -k -t` がエラーなく完了し、サービスプリンシパルとして資格情報キャッシュ（`FILE:/tmp/krb5cc_0`）が作成された |
 | 取得済みチケット（`klist` 下段） | `Valid starting`〜`Expires`（10時間）、`krbtgt/AD...@AD...` | KDC が AES256 鍵とソルトの一致を検証し、正規の TGT を発行した証拠となる |
 
 Apache や Nginx などのアプリケーション側で SPNEGO 認証が失敗するときは、アプリ本体の設定を疑う前にこの `kinit -k -t` テストを実行してください。ここで TGT が取れれば、AD 側のアカウント鍵・kvno・AES ソルト・KDC 到達性の4点は正常であると切り分けられます。
