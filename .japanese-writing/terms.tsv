@@ -32,7 +32,7 @@
 検索起点	replace	SearchBase	tech	LDAP の search base。Microsoft Learn：検索起点 0、検索ベース 87。コードの -SearchBase に合わせる。依頼者が選択	user	2026-12-05
 機械パスワード	replace	コンピューター アカウントのパスワード	tech	Microsoft Learn 0 対 —（コンピューター アカウントのパスワード）。machine password の直訳で、AD の資料ではコンピューター（マシン）アカウントのパスワードと言う。（全章の検査 2026-12-05）	依頼者	2026-12-05
 正規エラー	replace	想定内のエラー	tech	判断	第66章の書き直し（依頼者が全体を了承）	2026-12-05
-歴史的機構	ask	従来の仕組み	tech	Microsoft Learn 0 対 0（従来の仕組み）。legacy mechanism の直訳らしく、技術文書では見慣れない。（全章の検査 2026-12-05）		2026-12-05
+歴史的機構	replace	rendom による名前変更	tech	Microsoft Learn ではどの候補も 0。指すものを書く形。依頼者が選択	user	2026-12-06
 残っている前提	replace	侵害を想定して（Assume Breach）	tech	Microsoft Learn 侵害を想定 174 対 侵害を前提 39	依頼者	2026-12-05
 注意シーケンス	ask	セキュア アテンション シーケンス	tech	Microsoft Learn 2 対 —（セキュア アテンション シーケンス）。Windows の資料にある定まった呼び方と違う直訳。（全章の検査 2026-12-05）		2026-12-05
 特権衛生	replace	特権の継続的な見直し	tech	判断	第66章の書き直し（依頼者が全体を了承）	2026-12-05
