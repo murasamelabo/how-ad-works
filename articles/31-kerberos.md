@@ -1580,7 +1580,7 @@ krbtgt の鍵が侵害されると、TGT の信頼そのものを悪用した偽
 
 #### 3.1.6 ドメインの `krbtgt` と RODC 専用の `krbtgt` アカウントの表示
 
-ドメイン全体で共有される `krbtgt` アカウントとは別に、RODC を配置すると RODC ごとに独立した `krbtgt_<番号>` アカウントが作られます。ドメインコントローラーの PowerShell で `krbtgt*` を検索し、逆リンク属性 `msDS-KrbTgtLinkBl` がどの RODC を指しているかを確かめます。
+ドメイン全体で共有される `krbtgt` アカウントとは別に、RODC を配置すると RODC ごとに独立した `krbtgt_<番号>` アカウントが作られます。ドメインコントローラーの PowerShell で `krbtgt*` を検索し、バックリンク属性 `msDS-KrbTgtLinkBl` がどの RODC を指しているかを確かめます。
 
 ```powershell
 Get-ADUser -Filter "Name -like 'krbtgt*'" -Server dc01.ad.example.com `

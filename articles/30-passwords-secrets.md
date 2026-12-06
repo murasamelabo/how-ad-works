@@ -614,7 +614,7 @@ PSO の主な属性と、対応するドメイン オブジェクトの属性は
 | `msDS-LockoutObservationWindow` | 観測期間 | `lockOutObservationWindow` |
 | `msDS-LockoutDuration` | ロックアウト期間 | `lockoutDuration` |
 
-適用先は PSO の `msDS-PSOAppliesTo` に書きます。ユーザーやグループの側からは、逆リンクの `msDS-PSOApplied` で見えます[[8]](#ch30-ref-8)。
+適用先は PSO の `msDS-PSOAppliesTo` に書きます。ユーザーやグループの側からは、バックリンクの `msDS-PSOApplied` で見えます[[8]](#ch30-ref-8)。
 
 きめ細かいパスワードポリシーは Windows Server 2008 で導入されました[[19]](#ch30-ref-19)。管理センターと PowerShell で作る現行の手順は、ドメインの機能レベルが Windows Server 2012 以上であることを前提にしています[[21]](#ch30-ref-21)。
 
