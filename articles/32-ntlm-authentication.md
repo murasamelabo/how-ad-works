@@ -133,7 +133,7 @@ Microsoft は拡張監査、IAKerb（クライアントが DC に届かないと
 
 **図32-1**　NTLM の構成要素と認証の順序
 
-[図32-1](#figure-32-ntlm-authentication-01)のとおり、クライアントのアプリケーションは SSPI と Negotiate を通じて NTLM（MSV1_0）を呼び出し、リソースを持つサーバーとの間で3つのメッセージ（1〜3）を交換します。ドメイン アカウントの場合、クライアントは DC と直接通信せず、サーバーの MSV1_0 が Netlogon 経由で DC に応答を渡します（4）。DC は [Active Directory Domain Services](../GLOSSARY.md#term-ad-ds)（AD DS）の NT ハッシュで応答を照合し、検証情報とセッションの基本鍵をサーバーへ返します（5）[[14]](#ch32-ref-14)。ローカル アカウントの場合は DC への問い合わせが起きず、サーバーが自身の SAM で検証を完結させます。
+[図32-1](#figure-32-ntlm-authentication-01)のとおり、クライアントのアプリケーションは SSPI と Negotiate を通じて NTLM（MSV1_0）を呼び出し、リソースを持つサーバーとの間で3つのメッセージ（1〜3）を交換します。ドメイン アカウントの場合、クライアントは DC と直接通信せず、サーバーの MSV1_0 が Netlogon 経由で DC に応答を渡します（4）。DC は [Active Directory Domain Services](../GLOSSARY.md#term-ad-ds)（AD DS）の NT ハッシュで応答を照合し、検証情報と SessionBaseKey をサーバーへ返します（5）[[14]](#ch32-ref-14)。ローカル アカウントの場合は DC への問い合わせが起きず、サーバーが自身の SAM で検証を完結させます。
 
 <a id="ch32-basics" name="ch32-basics"></a>
 
@@ -199,7 +199,7 @@ NTLMv2 の応答は、いくつかの値を組み合わせて順に計算しま�
 
 **図32-5**　NTLMv2 の応答ができるまで
 
-[図32-5](#figure-32-ntlm-authentication-05)が示すように、計算の出発点となる NT ハッシュは、パスワードの UTF-16LE 文字列に MD4 をかけた値です[[14]](#ch32-ref-14)。この NT ハッシュを鍵に、大文字にしたユーザー名とそのままのドメイン名をつないだ値へ HMAC-MD5 をかけて、応答の鍵（NTOWFv2）を作り[[9]](#ch32-ref-9)、さらにサーバー チャレンジと、時刻・クライアント チャレンジ・ターゲット情報を並べたデータに対してその鍵で HMAC-MD5 を計算した値が NTProofStr です。最終的な NTLMv2 応答はこの NTProofStr に先ほどのデータを連結したものであり、セッションの基本鍵も応答の鍵と NTProofStr から導出されます[[9]](#ch32-ref-9)。式の中でパスワードが直接関わるのは最初の NT ハッシュだけなので、NT ハッシュを持つ者はパスワードを知らなくても応答を計算できます。これが pass-the-hash が成り立つ理由です（[2.5節](#ch32-weaknesses)）。NT ハッシュの生成と保存は、[第30章 2.1.1節](30-passwords-secrets.md#ch30-derived-values-nt)・[2.2節](30-passwords-secrets.md#ch30-ad-storage)にあります。
+[図32-5](#figure-32-ntlm-authentication-05)が示すように、計算の出発点となる NT ハッシュは、パスワードの UTF-16LE 文字列に MD4 をかけた値です[[14]](#ch32-ref-14)。この NT ハッシュを鍵に、大文字にしたユーザー名とそのままのドメイン名をつないだ値へ HMAC-MD5 をかけて、応答の鍵（NTOWFv2）を作り[[9]](#ch32-ref-9)、さらにサーバー チャレンジと、時刻・クライアント チャレンジ・ターゲット情報を並べたデータに対してその鍵で HMAC-MD5 を計算した値が NTProofStr です。最終的な NTLMv2 応答はこの NTProofStr に先ほどのデータを連結したものであり、SessionBaseKey も応答の鍵と NTProofStr から導出されます[[9]](#ch32-ref-9)。式の中でパスワードが直接関わるのは最初の NT ハッシュだけなので、NT ハッシュを持つ者はパスワードを知らなくても応答を計算できます。これが pass-the-hash が成り立つ理由です（[2.5節](#ch32-weaknesses)）。NT ハッシュの生成と保存は、[第30章 2.1.1節](30-passwords-secrets.md#ch30-derived-values-nt)・[2.2節](30-passwords-secrets.md#ch30-ad-storage)にあります。
 
 NTLM の版（LM、NTLMv1、NTLMv2）は、メッセージの流れが同じで、応答を計算する関数と、どの応答の欄を埋めるかだけが違います[[3]](#ch32-ref-3)。版はプロトコルの中で交渉されず、クライアントとサーバーにあらかじめ設定しておく必要があります[[9]](#ch32-ref-9)。この設定が LAN Manager 認証レベルです（[2.6節](#ch32-lm-levels)）。
 
@@ -213,7 +213,7 @@ NTLM の版（LM、NTLMv1、NTLMv2）は、メッセージの流れが同じで�
 
 ドメイン アカウントの NT ハッシュは、リソースを持つサーバーにはありません。そこでサーバーは、ユーザー名、クライアントに送ったチャレンジ、クライアントから受け取った応答を DC に送り、DC がアカウントの NT ハッシュで応答を計算し直して照合します[[1]](#ch32-ref-1)[[4]](#ch32-ref-4)。この方式をパススルー認証と呼びます。
 
-パススルー認証では、サーバーが Netlogon リモート プロトコル（MS-NRPC）で DC に問い合わせて検証を任せます[[13]](#ch32-ref-13)。DC は、検証に成功すると、利用者の情報を入れた検証情報（`NETLOGON_VALIDATION_SAM_INFO4`）を返し、その中の `UserSessionKey` にセッションの基本鍵を入れてサーバーに渡します。アカウントが見つからなければ `STATUS_NO_SUCH_USER` を返し、ログオンは失敗します[[12]](#ch32-ref-12)。この通信は、コンピューターと DC の間のセキュアチャネルを通ります（[第29章 2.3.1節](29-trusts.md#ch29-tdo-and-trust-keys-3c06023)）。やり取りの順を[図32-6](#figure-32-ntlm-authentication-06)に示します。
+パススルー認証では、サーバーが Netlogon リモート プロトコル（MS-NRPC）で DC に問い合わせて検証を任せます[[13]](#ch32-ref-13)。DC は、検証に成功すると、利用者の情報を入れた検証情報（`NETLOGON_VALIDATION_SAM_INFO4`）を返し、その中の `UserSessionKey` に SessionBaseKey を入れてサーバーに渡します。アカウントが見つからなければ `STATUS_NO_SUCH_USER` を返し、ログオンは失敗します[[12]](#ch32-ref-12)。この通信は、コンピューターと DC の間のセキュアチャネルを通ります（[第29章 2.3.1節](29-trusts.md#ch29-tdo-and-trust-keys-3c06023)）。やり取りの順を[図32-6](#figure-32-ntlm-authentication-06)に示します。
 
 <a id="figure-32-ntlm-authentication-06" name="figure-32-ntlm-authentication-06"></a>
 
@@ -221,7 +221,7 @@ NTLM の版（LM、NTLMv1、NTLMv2）は、メッセージの流れが同じで�
 
 **図32-6**　パススルー認証のやり取り
 
-[図32-6](#figure-32-ntlm-authentication-06)のとおり、パススルー認証ではリソースを持つサーバーがクライアントと DC の双方とやり取りします。クライアントとサーバーの間で3つのメッセージ（①〜③）を交わした後、サーバーが受け取った応答を DC へ渡し（④）、DC から検証情報とセッションの基本鍵を受け取って（⑤）[アクセストークン](../GLOSSARY.md#term-access-token)を作ります。クライアントは DC と直接通信しないため、クライアントから DC への通信を追ってもこの認証の成否は分かりません。一方、サーバーからは新しいアクセストークンが必要になるたびに DC への問い合わせが発生します[[2]](#ch32-ref-2)。
+[図32-6](#figure-32-ntlm-authentication-06)のとおり、パススルー認証ではリソースを持つサーバーがクライアントと DC の双方とやり取りします。クライアントとサーバーの間で3つのメッセージ（①〜③）を交わした後、サーバーが受け取った応答を DC へ渡し（④）、DC から検証情報と SessionBaseKey を受け取って（⑤）[アクセストークン](../GLOSSARY.md#term-access-token)を作ります。クライアントは DC と直接通信しないため、クライアントから DC への通信を追ってもこの認証の成否は分かりません。一方、サーバーからは新しいアクセストークンが必要になるたびに DC への問い合わせが発生します[[2]](#ch32-ref-2)。
 
 ドメイン名の扱いは、Netlogon が決めます。サーバーは、AUTHENTICATE_MESSAGE のドメイン名を見て、どこで検証するかを振り分けます[[14]](#ch32-ref-14)（[図32-7](#figure-32-ntlm-authentication-07)）。
 
@@ -476,7 +476,7 @@ MIC は、3つのメッセージをつないだものを、交換したセッシ
 
 前提：[2.2 3つのメッセージ](#ch32-three-messages)
 
-NTLM は、認証のほかに、署名（完全性）と暗号化（機密性）のセッション セキュリティを提供できます[[3]](#ch32-ref-3)。署名と暗号化の鍵は、交換したセッション鍵から作られます[[7]](#ch32-ref-7)[[8]](#ch32-ref-8)。MS-NLMP は、セッション セキュリティを使う場合、クライアントはサーバーからの次のメッセージの完全性を検査したときに、サーバーが直接または間接にパスワードを知り得たことを検出できると書いています[[8]](#ch32-ref-8)。ドメイン アカウントでは、サーバーはセッションの基本鍵を DC から受け取ります（[2.3節](#ch32-pass-through)）。
+NTLM は、認証のほかに、署名（完全性）と暗号化（機密性）のセッション セキュリティを提供できます[[3]](#ch32-ref-3)。署名と暗号化の鍵は、交換したセッション鍵から作られます[[7]](#ch32-ref-7)[[8]](#ch32-ref-8)。MS-NLMP は、セッション セキュリティを使う場合、クライアントはサーバーからの次のメッセージの完全性を検査したときに、サーバーが直接または間接にパスワードを知り得たことを検出できると書いています[[8]](#ch32-ref-8)。ドメイン アカウントでは、サーバーは SessionBaseKey を DC から受け取ります（[2.3節](#ch32-pass-through)）。
 
 RPC を含む NTLM SSP のセッション セキュリティの最低条件は、クライアント向けとサーバー向けの2つのセキュリティ オプションで決めます。クライアント向けは「Network security: Minimum session security for NTLM SSP based (including secure RPC) clients」です。サーバー向けは「Network security: Minimum session security for NTLM SSP based (including secure RPC) servers」です。レジストリの値は `HKLM\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0` の `NtlmMinClientSec` と `NtlmMinServerSec` です[[22]](#ch32-ref-22)。0x20000000（128ビットの暗号化を要求）を設定すると、暗号化を使うのに128ビットを交渉できない接続は成り立ちません。0x00080000（NTLMv2 のセッション セキュリティを要求）では、NTLMv2 のセッション セキュリティを交渉できない接続が成り立ちません[[22]](#ch32-ref-22)。[Policy CSP](../GLOSSARY.md#term-policy-csp) は、クライアント向けとサーバー向けのどちらも、既定値を 536870912（0x20000000、128ビットの暗号化を要求）としています[[21]](#ch32-ref-21)。
 
@@ -1473,7 +1473,7 @@ DC の「資格情報の確認」の失敗監査を有効にした状態で、�
 | --- | --- | --- |
 | Windows の認証基盤で NTLM はいつ選ばれるか | アプリケーションは SSPI から Negotiate を呼び、Kerberos が優先されます。SPN 欠落・IP アドレス指定・DC 未到達で Kerberos を使えないときや、ローカル アカウント・ワークグループ・直接指定のときに NTLM が選ばれます。 | [2.1節](#ch32-ntlm-position) |
 | NTLM は平文パスワードを送らずにどう証明するか | NEGOTIATE・CHALLENGE・AUTHENTICATE の 3メッセージを交換し、サーバーのチャレンジと NT ハッシュから計算した応答を返します。 | [2.2節](#ch32-three-messages) |
-| ドメイン アカウントの応答は誰が検証するか | リソースを持つサーバーが Netlogon のパススルー認証で DC に応答を渡し、DC が AD DS の NT ハッシュで照合して検証情報とセッションの基本鍵を返します。 | [2.3節](#ch32-pass-through) |
+| ドメイン アカウントの応答は誰が検証するか | リソースを持つサーバーが Netlogon のパススルー認証で DC に応答を渡し、DC が AD DS の NT ハッシュで照合して検証情報と SessionBaseKey を返します。 | [2.3節](#ch32-pass-through) |
 | ローカル アカウントとドメイン アカウントでは検証場所がどう違うか | ドメイン アカウントは DC が検証し 4776 も DC に残ります。ローカル アカウントは接続先サーバー自身の SAM で検証し、4776 もそのサーバーに残ります。 | [2.4節](#ch32-local-accounts) |
 | NTLM の構造的な弱さにはどう対処するか | サーバー未認証・NT ハッシュ再利用・接続先未結合・古い暗号に対して、受信プロトコルの署名や拡張保護（EPA）、Credential Guard、Protected Users で経路を閉じます。 | [2.5節](#ch32-weaknesses)、[3.3節](#ch32-relay-epa) |
 | 古い LM・NTLMv1 の応答はどう止めるか | Windows Server 2025 と Windows 11 24H2 では NTLMv1 プロトコルが削除されています。DC では、版によらず LAN Manager 認証レベルを 5 に上げて NTLMv2 のみを受け付けます。 | [2.6節](#ch32-lm-levels) |

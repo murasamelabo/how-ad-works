@@ -68,7 +68,7 @@ export const figures = [
         { id: 'ntowf', title: 'NTOWFv2', detail: '応答の鍵\nHMAC-MD5', icon: 'key-round' },
         { id: 'proof', title: 'NTProofStr', detail: 'HMAC-MD5 で\n計算した証明', icon: 'shield-check' }] },
       { id: 'go', title: '出力', icon: 'log-out', nodes: [
-        { id: 'base', title: 'セッションの基本鍵', detail: 'NTOWFv2 と NTProofStr から作る\nDC がサーバーに渡す', icon: 'key-round' },
+        { id: 'base', title: 'SessionBaseKey', detail: 'NTOWFv2 と NTProofStr から作る\nDC がサーバーに渡す', icon: 'key-round' },
         { id: 'resp', title: '応答', detail: 'NTProofStr と\nデータを並べる', icon: 'file-text' }] }
     ], links: [
       { from: 'pw', to: 'nt', label: 'MD4', dx: -50 }, { from: 'nt', to: 'note', dash: true },
@@ -86,7 +86,7 @@ export const figures = [
         { id: 's2', lane: 's', row: 2, title: '検証を DC に任せる', detail: 'Netlogon で渡す' },
         { id: 'd2', lane: 'd', row: 2, title: '応答を照合する', detail: 'Netlogon 経由で MSV1_0' },
         { id: 's3', lane: 's', row: 3, title: 'トークンを作る', detail: '検証情報から作る', tone: 'ok' },
-        { id: 'd3', lane: 'd', row: 3, title: '検証情報を返す', detail: 'セッションの基本鍵' }],
+        { id: 'd3', lane: 'd', row: 3, title: '検証情報を返す', detail: 'SessionBaseKey' }],
       links: [
         { from: 'c0', to: 's0', label: 'NEGOTIATE', n: '1' }, { from: 's0', to: 's1' }, { from: 's1', to: 'c1', label: 'CHALLENGE', n: '2' }, { from: 'c1', to: 'c2' },
         { from: 'c2', to: 's2', label: 'AUTHENTICATE', n: '3' }, { from: 's2', to: 'd2', label: '検証の要求', n: '4' }, { from: 'd2', to: 'd3' }, { from: 'd3', to: 's3', label: '検証情報', n: '5' }] }] },
