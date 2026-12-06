@@ -51,7 +51,7 @@
 設定実体	ask	設定の実際の値	tech	Microsoft Learn 0 対 9（設定の実際の値）。定義ファイルとの対比のための造語で、見慣れない。（全章の検査 2026-12-05）		2026-12-05
 認証材料	replace	資格情報	tech	Microsoft Learn：認証材料 0、資格情報 36,182、認証情報 4,001。本のほかの章とそろえる。依頼者が選択	user	2026-12-05
 読取権	replace	読み取り権限	tech	Microsoft Learn 0 対 492（読み取り権限）。本のほかの章とそろえる。対の復号権は復号権限に。依頼者が選択	user	2026-12-05
-識別機関	ask	識別子機関	tech	Microsoft Learn 1 対 12（識別子機関）。identifier authority の直訳で、Windows の資料では「識別子機関」。（全章の検査 2026-12-05）		2026-12-05
+識別機関	replace	識別子機関	tech	SID の identifier authority。Microsoft Learn 1 対 12。依頼者が選択	user	2026-12-06
 追い出し	keep		tech	Qiita 1 対 9、Microsoft Learn 0 対 3（排除）。差は判断できない	依頼者	2026-12-05
 退路	replace	切り戻し手段	tech	Qiita 75 対 873（切り戻し）。ロールバックは USN ロールバックとぶつかる	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 逆リンク	replace	バックリンク	tech	Microsoft Learn 2 対 40（バックリンク）。本にすでにバックリンク 30 回。依頼者が選択	user	2026-12-06

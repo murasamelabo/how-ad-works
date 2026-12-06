@@ -116,12 +116,12 @@ export const figures = [
     ], links: [{ from: 'in1', to: 'c1', label: '探し始める' }, { from: 'in2', to: 'c3', label: 'ドメインを指定' }, { from: 'c1', to: 'c2' }, { from: 'c2', to: 'c3' }, { from: 'c3', to: 'c4' }, { from: 'c2', to: 'out1', label: '先に見つかる' }, { from: 'c3', to: 'out2', label: '見つかる' }] }],
     footer: '修飾のない名前はローカルのアカウントが先に見つかるので、ドメイン付きの完全修飾名で指定する' },
 
-  { id: '36-security-identifiers-01', title: 'SID の文字列の読み方', message: 'SID の文字列は、印、版、識別機関、サブオーソリティ、ドメインの識別値、RID の順に並ぶ',
+  { id: '36-security-identifiers-01', title: 'SID の文字列の読み方', message: 'SID の文字列は、印、版、識別子機関、サブオーソリティ、ドメインの識別値、RID の順に並ぶ',
     blocks: [{ type: 'matrix', labelWidth: 330, rowHeight: 80, columns: [{ title: '名前' }, { title: '意味' }],
       rows: [
         { title: 'S', cells: ['SID の印', '文字列の先頭に付く目印'] },
         { title: '1', cells: ['版', 'Revision　常に 1'] },
-        { title: '5', cells: ['識別機関', 'NT Authority'] },
+        { title: '5', cells: ['識別子機関', 'NT Authority'] },
         { title: '21', cells: ['サブオーソリティ', 'アカウント SID の型を示す'] },
         { title: '120000001-220000002-320000003', cells: ['ドメインの識別値', '3つの数値の組でドメインを識別する'] },
         { title: '1107', cells: ['RID', 'ドメイン内で主体を区別する通し番号'] }
@@ -133,7 +133,7 @@ export const figures = [
       rows: [
         { title: '01', cells: ['Revision（1バイト）', '版。文字列の「S-1」の 1'] },
         { title: '05', cells: ['SubAuthorityCount（1バイト）', '続くサブオーソリティの数。最大 15。文字列には現れない'] },
-        { title: '00-00-00-00-00-05', cells: ['IdentifierAuthority（6バイト）', '最上位の識別機関。5 は NT Authority。文字列の「5」'] },
+        { title: '00-00-00-00-00-05', cells: ['IdentifierAuthority（6バイト）', '最上位の識別子機関。5 は NT Authority。文字列の「5」'] },
         { title: '15-00-00-00', cells: ['SubAuthority[0]（4バイト）', '下位のバイトから並べた 21。文字列の「21」'] },
         { title: 'xx-xx-xx-xx-xx-xx-xx-xx-xx-xx-xx-xx', cells: ['SubAuthority[1] から [3]（各 4バイト）', 'ドメインを識別する3つの値。文字列の「…-…-…」'] },
         { title: '53-04-00-00', cells: ['SubAuthority[4]（4バイト）', 'RID。1107（0x453）を下位から並べた値。文字列の末尾'] }
