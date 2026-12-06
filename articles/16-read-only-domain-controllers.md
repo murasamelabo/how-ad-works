@@ -416,7 +416,7 @@ RODC は他の RODC の `krbtgt_<番号>` の鍵を持ちません。そのた�
 
 **図16-11**　通常の複製（拡張操作なし）と単一秘密取得（EXOP\_REPL\_SECRETS）の分離
 
-[図16-11](#figure-16-read-only-domain-controllers-11)の構造により、RODC は一括複製で他アカウントのパスワードを引き出すことも、PRP に反するアカウントの秘密を `EXOP_REPL_SECRETS` で取得することもできません。RODC のコンピューターオブジェクトには、`userAccountControl` の `PARTIAL_SECRETS_ACCOUNT`（`0x04000000`）ビットが立ち、`primaryGroupID` が `521`（`Read-only Domain Controllers`）に設定されます。書き込み可能 DC はこれで RODC を識別します[[7]](#ch16-ref-7)。さらに、`msDS-RevealedUsers` に記録されたアカウントのパスワードが書き込み可能 DC 上で変更されると、書き込み可能 DC は次回の複製で、RODC 側の秘密の更新またはキャッシュの無効化を反映します[[3]](#ch16-ref-3)[[8]](#ch16-ref-8)。
+[図16-11](#figure-16-read-only-domain-controllers-11)の構造により、RODC は一括複製で他アカウントのパスワードを引き出すことも、PRP に反するアカウントの秘密を `EXOP_REPL_SECRETS` で取得することもできません。RODC のコンピューターオブジェクトには、`userAccountControl` の `PARTIAL_SECRETS_ACCOUNT`（`0x04000000`）ビットが立ち、`primaryGroupID` が `521`（`Read-only Domain Controllers`）に設定されます。書き込み可能 DC はこれで RODC を識別します[[7]](#ch16-ref-7)。さらに、`msDS-RevealedUsers` に記録されたアカウントのパスワードが書き込み可能 DC 上で変更されると、書き込み可能 DC は次回の複製で、RODC 側の資格情報の更新またはキャッシュの無効化を反映します[[3]](#ch16-ref-3)[[8]](#ch16-ref-8)。
 
 実機で確かめる：[4.4 パスワード複製ポリシーの許可・拒否グループ構成を確認する](#ch16-observe-prp)、[4.5 スキーマのフィルター対象属性セットを確認する](#ch16-observe-fas)、[4.6 AD DS の単方向複製を確認する](#ch16-observe-unidirectional-repl)
 

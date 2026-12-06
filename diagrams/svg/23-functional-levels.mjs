@@ -96,7 +96,7 @@ export const figures = [
   { id: '23-functional-levels-08', title: '機能レベルごとに加わる機能', message: '2016には2012 R2の機能に加えてドメインとフォレストの機能が含まれ、2025で加わるのは32KB ページだけ',
     blocks: [{ type: 'bands', rows: [
       { title: '2012 R2機能レベル', note: '', items: [{ name: 'Protected Users', detail: 'DC 側の保護\nNTLM を使えないなど', icon: 'shield' }, { name: '認証ポリシー', detail: '', icon: 'file-check' }, { name: '認証ポリシーサイロ', detail: '', icon: 'boxes' }] },
-      { title: '2016機能レベル', note: 'ドメインとフォレストの機能を含む', items: [{ name: 'NTLM の秘密の更新', detail: 'スマートカードを\n要求するアカウント', icon: 'refresh-cw' }, { name: 'NTLM の許可', detail: 'ドメイン参加デバイスに\n制限したユーザー', icon: 'monitor-check' }, { name: '公開鍵の識別 SID', detail: 'PKINIT Freshness で\n認証したクライアント', icon: 'badge-check' }, { name: 'MIM の PAM', detail: 'フォレスト機能レベル\n特権アクセス管理', icon: 'key-round' }] },
+      { title: '2016機能レベル', note: 'ドメインとフォレストの機能を含む', items: [{ name: 'NTLM シークレットの更新', detail: 'スマートカードを\n要求するアカウント', icon: 'refresh-cw' }, { name: 'NTLM の許可', detail: 'ドメイン参加デバイスに\n制限したユーザー', icon: 'monitor-check' }, { name: '公開鍵の識別 SID', detail: 'PKINIT Freshness で\n認証したクライアント', icon: 'badge-check' }, { name: 'MIM の PAM', detail: 'フォレスト機能レベル\n特権アクセス管理', icon: 'key-round' }] },
       { title: '2025機能レベル', note: '', items: [{ name: '32KB ページ', detail: '任意機能を\n有効にできる', icon: 'database' }, { name: '有効にするのは別の操作', detail: '', icon: 'info' }] }] }] },
 
   { id: '23-functional-levels-02', title: '2025導入から32KB 有効化までの段階', message: 'DC の統一、機能レベル、DB の形式、検証の順に確かめてから、取り消せない32KB の有効化を行う',

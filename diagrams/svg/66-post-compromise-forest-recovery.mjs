@@ -348,7 +348,7 @@ export const figures = [
         { id: 'r4', title: '段階5 管理の足場（必須）', detail: 'Tier 0分離とログオン拒否GPO\nクリーンなPAWの導入\nDCへITDR・EDRセンサー導入', icon: 'shield-check', tone: 'warn' }] },
       { id: 'p1', title: '浄化と鍵の更新', icon: 'key-round', nodes: [
         { id: 'r2', title: '段階6 永続化の検査と除去', detail: '永続化10領域の検査と除去\nAdminSDHolder・ACL・委任\nGPO・SYSVOL・スキーマ基準', icon: 'search' },
-        { id: 'r3', title: '段階7 鍵と秘密の更新', detail: 'krbtgtを2回リセット（RODC含む）\n間は、ユーザー チケットと\nサービス チケットの最長有効期間の\nうち長いほうを超える時間をあける\n管理者・DC・DSRM・信頼\nKDS／gMSA・LAPSも更新', icon: 'refresh-cw' }] },
+        { id: 'r3', title: '段階7 鍵と資格情報の更新', detail: 'krbtgtを2回リセット（RODC含む）\n間は、ユーザー チケットと\nサービス チケットの最長有効期間の\nうち長いほうを超える時間をあける\n管理者・DC・DSRM・信頼\nKDS／gMSA・LAPSも更新', icon: 'refresh-cw' }] },
       { id: 'p2', title: '信頼再建と復帰・監視', icon: 'eye', nodes: [
         { id: 'r5', title: '段階8 CA・クラウド再建', detail: '侵害CAの失効・信頼除去\nクラウド点検・トークン失効\nEntra Connectを段階導入', icon: 'cloud' },
         { id: 'r6', title: '段階9〜10 復帰と監視', detail: 'クリーンOSでDCを増設\n試験端末から段階復帰\n復帰後60日以上の監視', icon: 'circle-check', tone: 'ok' }] }

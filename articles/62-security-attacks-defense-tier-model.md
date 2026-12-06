@@ -306,7 +306,7 @@ CISA と国際パートナーの「Detecting and Mitigating Active Directory Com
 |技法の群|成立に必要な主な条件|中心となる防御の面|詳しい説明|
 |---|---|---|---|
 |列挙・パスワードスプレー|到達できる認証経路、利用可能なアカウント情報|認証経路、認証、失敗の相関と利用者保護|[3.1.1節](#ch62-credential-protection-6038b3b)|
-|資格情報の取得と再利用|露出した秘密、侵害端末、受け入れる認証方式|端末保護、特権ログオン分離、秘密の更新|[3.1.2節](#ch62-credential-protection-4453b22)・[3.1.3節](#ch62-credential-protection-0a24a57)|
+|資格情報の取得と再利用|露出した秘密、侵害端末、受け入れる認証方式|端末保護、特権ログオン分離、資格情報の更新|[3.1.2節](#ch62-credential-protection-4453b22)・[3.1.3節](#ch62-credential-protection-0a24a57)|
 |Kerberoasting／AS-REP roasting|該当するチケットやアカウント条件、推測可能な秘密|サービス ID、事前認証、暗号と鍵、KDC 監査|[3.2.1節](#ch62-kerberos-protection-5050fba)・[3.2.2節](#ch62-kerberos-protection-b72ce35)|
 |チケット・証明書の偽造|検証に使う鍵や発行権限の侵害|コントロール プレーン、公開鍵基盤（PKI）、失効と回復|[3.2.3節](#ch62-kerberos-protection-47e5cfe)・[3.5.3節](#ch62-replication-and-pki-568b1bb)・[3.5.4節](#ch62-replication-and-pki-ecf826c)|
 |NTLM リレー|認証を中継できる経路と、保護が不足した受信サービス|プロトコルごとの署名・結合、不要な受信経路の除去|[3.3節](#ch62-ntlm-protection)|
@@ -516,7 +516,7 @@ v3.x の自動監査は有効なライセンス、対応するサーバーと設
 |PAW と安全な開始点|侵害端末から上位セッションを操作する経路|端末自身の管理者、配布・更新・EDR・鍵、利用するインターフェイス|
 |最小権限と限定した委任|権利を再委任し、上位へ到達する経路|ACL・Owner・継承、管理グループ、GPO、サービスの権利と所有者|
 |必要な期間・作業だけの権限|常設の広い権限の再利用|承認、対象、時間、回収、既存チケット・セッションの扱い|
-|端末別のローカル秘密とサービス ID 管理|共有秘密から多数の機器へ広がる経路|[Windows Local Administrator Password Solution](../GLOSSARY.md#term-windows-laps)（Windows LAPS、総称は LAPS）の取得者、サービスの実行先、秘密の更新と取得権|
+|端末別のローカル秘密とサービス ID 管理|共有秘密から多数の機器へ広がる経路|[Windows Local Administrator Password Solution](../GLOSSARY.md#term-windows-laps)（Windows LAPS、総称は LAPS）の取得者、サービスの実行先、資格情報の更新と取得権|
 |認証方式と通信の強化|弱い暗号、認証の中継、盗聴・改変|実際の暗号、署名・CBT・Extended Protection for Authentication（EPA）、対応する相手と例外|
 |DC と同等の管理基盤の保護|ホスト、バックアップ、配布基盤からのコントロール プレーン侵害|仮想化・保存・復元・配布・監視を制御できる主体と経路|
 |PKI の発行と鍵の保護|他の主体として使える資格情報の取得|CA・テンプレート・登録・承認・失効・秘密鍵の状態|
