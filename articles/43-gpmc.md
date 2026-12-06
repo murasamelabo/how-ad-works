@@ -1507,7 +1507,7 @@ Get-GPO -All -Server 'dc01.ad.example.com' | Select-Object -First 1 DisplayName,
 Central Store の ADMX と ADML が不整合になる、名前空間が重複する、製品の定義が欠落するといった場合、GPO の編集画面が開けなくなることがあります。このとき、対象端末は既存の Registry.pol を読んで適用し続けることがあります。編集できないのは定義が読めないためで、設定が失われたわけではありません。修復のために GPO を削除すると、表示だけの障害が設定の消失にまで広がるおそれがあります。[[6]](#ch43-ref-6)
 
 ```powershell
-# Central Store 上の ADMX 件数と、対象 GPO の設定実体が残っていることを確認する
+# Central Store 上の ADMX 件数と、対象 GPO の設定の実際の値が残っていることを確認する
 Get-ChildItem '\\ad.example.com\SYSVOL\ad.example.com\Policies\PolicyDefinitions' -Filter *.admx -ErrorAction SilentlyContinue | Measure-Object
 ```
 

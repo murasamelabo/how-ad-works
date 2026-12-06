@@ -48,7 +48,7 @@
 管理面	replace	意味ごと：管理プレーン（第66章）／管理手段（第54章）／管理操作・管理用の通信（第8・52章）／管理の領域（第42章）	tech	Microsoft Learn 36 対 337（管理プレーン）。章ごとに意味が違うので分けた。依頼者が選択	user	2026-12-06
 複製要約	replace	複製の概要	tech	repadmin /replsummary の出力	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 訪問件数	replace	アクセスしたエントリ数	tech	LDAP 検索の Entries Visited（イベント 1644、Search Stats）。初めの候補の試行回数は誤り。Microsoft Learn：訪問件数 0、アクセスしたエントリ 2。依頼者が選択	user	2026-12-05
-設定実体	ask	設定の実際の値	tech	Microsoft Learn 0 対 9（設定の実際の値）。定義ファイルとの対比のための造語で、見慣れない。（全章の検査 2026-12-05）		2026-12-05
+設定実体	replace	設定の実際の値	tech	Qiita 7、Microsoft Learn 0（設定実体）。設定値は Qiita 15,580、Microsoft Learn 3,123	user	2026-12-06
 認証材料	replace	資格情報	tech	Microsoft Learn：認証材料 0、資格情報 36,182、認証情報 4,001。本のほかの章とそろえる。依頼者が選択	user	2026-12-05
 読取権	replace	読み取り権限	tech	Microsoft Learn 0 対 492（読み取り権限）。本のほかの章とそろえる。対の復号権は復号権限に。依頼者が選択	user	2026-12-05
 識別機関	replace	識別子機関	tech	SID の identifier authority。Microsoft Learn 1 対 12。依頼者が選択	user	2026-12-06
