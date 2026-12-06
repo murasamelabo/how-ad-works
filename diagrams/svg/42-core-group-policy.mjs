@@ -1,14 +1,14 @@
 // 第42章 グループポリシーの基盤の図（svgfig の型による定義）。中身は diagrams/src/42-core-group-policy.mjs と同じ。
 export const figures = [
-  { id: '42-core-group-policy-08', title: 'GPO を管理、保存と複製、適用の3つの領域で見る', message: 'GPO は管理面で作られ、GPC と GPT に分かれて置かれ、適用面で端末に取り込まれる',
+  { id: '42-core-group-policy-08', title: 'GPO を管理、保存と複製、適用の3つの領域で見る', message: 'GPO は管理の領域で作られ、GPC と GPT に分かれて置かれ、適用の領域で端末に取り込まれる',
     blocks: [{ type: 'topology', gap: 150, groups: [
-      { id: 'ga', title: '管理面', icon: 'settings', nodes: [
+      { id: 'ga', title: '管理の領域', icon: 'settings', nodes: [
         { id: 'a1', title: 'GPMC と編集ツール', detail: 'RSAT を備えた管理端末', icon: 'monitor' },
         { id: 'c1', title: '主な操作', detail: 'GPO の作成、リンク、委任\nフィルター、バックアップ\nレポート\n個々の設定の編集' }] },
-      { id: 'gs', title: '保存と複製の面', icon: 'database', nodes: [
+      { id: 'gs', title: '保存と複製の領域', icon: 'database', nodes: [
         { id: 'a2', title: 'GPC と GPT', detail: 'AD DS と SYSVOL', icon: 'database' },
         { id: 'c2', title: '保存するもの', detail: 'GPC：GPO の識別、状態、\nバージョン、GPT への参照\nGPT：Registry.pol や\nスクリプトなどのファイル' }] },
-      { id: 'gp', title: '適用面', icon: 'hard-drive', nodes: [
+      { id: 'gp', title: '適用の領域', icon: 'hard-drive', nodes: [
         { id: 'a3', title: 'GPSvc と CSE', detail: '適用する端末', icon: 'cog' },
         { id: 'c3', title: '端末での処理', detail: 'GPSvc が対象の GPO を選ぶ\nCSE を呼び出す\nCSE が設定を反映する\n履歴とイベントを記録する' }] }
     ], links: [{ from: 'a1', to: 'a2', label: '書き込む', n: 1 }, { from: 'a2', to: 'a3', label: '読み取る', n: 2 }] }],

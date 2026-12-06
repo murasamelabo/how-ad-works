@@ -444,7 +444,7 @@ Windows Server 2025 の LSA は、コンピューターアカウント間で名�
 
 #### 2.6.3 RPC を使う管理と RPC を使わない通信
 
-DNS Server の管理と時刻サービスの管理は、複製や Netlogon とは別の RPC インターフェイスを使います。DNS の通常 QUERY は DNS プロトコル、時刻同期は NTP、AD の一般検索は LDAP を使い、管理面に RPC があっても、これらの通常の通信は RPC に置き換わりません。[画面8-6c](#ch08-screen-verify-08-02-c)でも、`repadmin` の通信の一部は LDAP（389）です。RPC で動く処理と RPC を使わない通信の違いを[図8-8](#figure-08-rpc-08)で比較します。
+DNS Server の管理と時刻サービスの管理は、複製や Netlogon とは別の RPC インターフェイスを使います。DNS の通常 QUERY は DNS プロトコル、時刻同期は NTP、AD の一般検索は LDAP を使い、管理操作に RPC を使っても、これらの通常の通信は RPC に置き換わりません。[画面8-6c](#ch08-screen-verify-08-02-c)でも、`repadmin` の通信の一部は LDAP（389）です。RPC で動く処理と RPC を使わない通信の違いを[図8-8](#figure-08-rpc-08)で比較します。
 
 <a id="figure-08-rpc-08" name="figure-08-rpc-08"></a>
 

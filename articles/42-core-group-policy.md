@@ -115,7 +115,7 @@
 
 ### 1.3 全体像
 
-GPO の作成から保存・複製、端末での適用までの関係は、管理面、保存と複製の面、適用面の 3つの領域に分けて捉えられます（[図42-1](#figure-42-core-group-policy-08)）。
+GPO の作成から保存・複製、端末での適用までの関係は、管理、保存と複製、適用の 3つの領域に分けて捉えられます（[図42-1](#figure-42-core-group-policy-08)）。
 
 <a id="figure-42-core-group-policy-08" name="figure-42-core-group-policy-08"></a>
 
@@ -123,7 +123,7 @@ GPO の作成から保存・複製、端末での適用までの関係は、管�
 
 **図42-1**　GPO を管理、保存と複製、適用の3つの領域で見る
 
-[図42-1](#figure-42-core-group-policy-08)のとおり、管理面では管理者が[グループポリシー管理コンソール](../GLOSSARY.md#term-gpmc)（GPMC）と編集ツールで GPO の作成・リンク・設定の編集を行い、保存と複製の面にある AD DS（GPC）と SYSVOL（GPT）へ書き込みます（①）。適用面では、端末の GPSvc が参照先の DC から GPC と GPT を読み取り（②）、対象となる GPO を選んで CSE を呼び出し、設定を反映して履歴とイベントを記録します。3つの領域が独立しているため、DC 上に保存された設定、端末が選択した設定、端末上に実現した設定は、同じ時点で一致するとは限りません。
+[図42-1](#figure-42-core-group-policy-08)のとおり、管理の領域では管理者が[グループポリシー管理コンソール](../GLOSSARY.md#term-gpmc)（GPMC）と編集ツールで GPO の作成・リンク・設定の編集を行い、保存と複製の領域にある AD DS（GPC）と SYSVOL（GPT）へ書き込みます（①）。適用の領域では、端末の GPSvc が参照先の DC から GPC と GPT を読み取り（②）、対象となる GPO を選んで CSE を呼び出し、設定を反映して履歴とイベントを記録します。3つの領域が独立しているため、DC 上に保存された設定、端末が選択した設定、端末上に実現した設定は、同じ時点で一致するとは限りません。
 
 <a id="ch42-basics" name="ch42-basics"></a>
 
@@ -149,7 +149,7 @@ Windows Server 2003 では、SYSVOL の複製に旧ファイル複製サービ�
 
 <a id="ch42-management-storage-client-94a6342" name="ch42-management-storage-client-94a6342"></a>
 
-#### 2.1.1 管理面
+#### 2.1.1 管理の領域
 
 GPMC は GPO の作成、リンク、委任、フィルター、バックアップ、レポートを管理します。個々の設定を編集するときは [Group Policy Management Editor](../GLOSSARY.md#term-gpo-editor) を開きます。管理端末が DC である必要はなく、リモートサーバー管理ツール（RSAT）を備えた適切な管理端末から実行できます。管理者の資格情報で AD DS と SYSVOL を読み書きするので、この通信は通常のクライアントによる読み取りとは権限が異なります。[[3]](#ch42-ref-3)
 
@@ -157,7 +157,7 @@ GPMC は GPO の作成、リンク、委任、フィルター、バックアッ�
 
 <a id="ch42-management-storage-client-c9f77e6" name="ch42-management-storage-client-c9f77e6"></a>
 
-#### 2.1.2 保存と複製の面
+#### 2.1.2 保存と複製の領域
 
 ドメイン GPO は AD DS の Group Policy Container（GPC）と SYSVOL の Group Policy Template（GPT）で構成される論理的な単位です。GPC は GPO の識別、状態、バージョン、拡張情報、GPT への参照などを持ち、GPT は [Registry.pol](../GLOSSARY.md#term-registry-pol)、セキュリティテンプレート、スクリプトなどのファイルを収めています。拡張によっては AD DS にも固有のオブジェクトを持ちます。[[1]](#ch42-ref-1)[[12]](#ch42-ref-12)
 
@@ -165,7 +165,7 @@ GPC と GPT は独立に複製されます。GPC は AD DS の複製で、GPT �
 
 <a id="ch42-management-storage-client-73c9dce" name="ch42-management-storage-client-73c9dce"></a>
 
-#### 2.1.3 適用面
+#### 2.1.3 適用の領域
 
 Windows Server 2003 までは Winlogon が Userenv.dll の中の CSE を呼び出していましたが、現在の Windows では Group Policy Client サービス（GPSvc）が処理の中心であり、詳細ログも GPSvc のログとして記録されます。[[5]](#ch42-ref-5) 対話ログオン機構、サービス、拡張、各機能のプロセスが協調して動作し、拡張を実装するホストや DLL は拡張によって異なる場合があります。[[1]](#ch42-ref-1)
 
@@ -813,7 +813,7 @@ AD に登録された拡張の GUID は、クライアント側にその処理�
 
 #### 2.6.2 端末に登録された CSE と GPSvc サービスの表示
 
-代表的な CSE（Registry・Scripts・Security）の GUID・DLL・処理条件フラグはクライアントの `HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\GPExtensions` に登録されており、`gpsvc` サービスは `LocalSystem` として稼働します（適用面の役割は[2.1.3節](#ch42-management-storage-client-73c9dce)）。
+代表的な CSE（Registry・Scripts・Security）の GUID・DLL・処理条件フラグはクライアントの `HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\GPExtensions` に登録されており、`gpsvc` サービスは `LocalSystem` として稼働します（適用の領域の役割は[2.1.3節](#ch42-management-storage-client-73c9dce)）。
 
 ```powershell
 Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon\GPExtensions' |
@@ -984,7 +984,7 @@ GPO を復元することは、AD DS や DFSR の複製機構を修復するこ�
 
 前提：[2.1 GPO の単位と管理・保存・適用の3つの領域](#ch42-gp-purpose)、[2.2 適用する GPO の一覧を作る](#ch42-gpo-selection)
 
-保存と複製の面のうち、AD DS の側にあるのが GPC と、GPO を管理範囲に結び付けるリンクです。
+保存と複製の領域のうち、AD DS の側にあるのが GPC と、GPO を管理範囲に結び付けるリンクです。
 
 <a id="ch42-gpc-links-3ff5b89" name="ch42-gpc-links-3ff5b89"></a>
 

@@ -45,7 +45,7 @@
 稼働先	replace	利用先	tech	Qiita 13 対 250、Microsoft Learn 0 対 13	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 筋書き	replace	シナリオ	tech	机上演習ではシナリオが一般的	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 管理の足場	replace	管理環境	tech	Qiita 3 対 560、Microsoft Learn 0 対 487	第66章の書き直し（依頼者が全体を了承）	2026-12-05
-管理面	ask	管理プレーン	tech	Microsoft Learn 36 対 337。5 章（本全体の語。依頼者の判断待ち）		2026-12-05
+管理面	replace	意味ごと：管理プレーン（第66章）／管理手段（第54章）／管理操作・管理用の通信（第8・52章）／管理の領域（第42章）	tech	Microsoft Learn 36 対 337（管理プレーン）。章ごとに意味が違うので分けた。依頼者が選択	user	2026-12-06
 複製要約	replace	複製の概要	tech	repadmin /replsummary の出力	第66章の書き直し（依頼者が全体を了承）	2026-12-05
 訪問件数	replace	アクセスしたエントリ数	tech	LDAP 検索の Entries Visited（イベント 1644、Search Stats）。初めの候補の試行回数は誤り。Microsoft Learn：訪問件数 0、アクセスしたエントリ 2。依頼者が選択	user	2026-12-05
 設定実体	ask	設定の実際の値	tech	Microsoft Learn 0 対 9（設定の実際の値）。定義ファイルとの対比のための造語で、見慣れない。（全章の検査 2026-12-05）		2026-12-05

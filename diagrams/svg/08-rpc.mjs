@@ -99,7 +99,7 @@ export const figures = [
     relabel: { '指定より上のレベルになる': '上のレベルになる' },
     footer: '右へ進むほど保護が増える' },
 
-  { id: '08-rpc-08', title: 'RPC で動く処理と、RPC を使わない通信', message: '各管理面に RPC があっても、通常の通信がすべて RPC になるわけではない',
+  { id: '08-rpc-08', title: 'RPC で動く処理と、RPC を使わない通信', message: '管理操作に RPC を使っても、通常の通信がすべて RPC になるわけではない',
     blocks: [{ type: 'grid', groups: [
       { title: 'RPC で動く処理（インターフェイスはそれぞれ別）', tone: 'ok', cols: 3, rowHeight: 100, items: [
         { name: 'AD DS 複製', detail: 'MS-DRSR\nNC の差分取得など', icon: 'refresh-cw' },
