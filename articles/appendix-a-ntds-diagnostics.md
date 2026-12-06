@@ -14,9 +14,9 @@
 **この付録のキーポイント**
 
 - `NTDS\Diagnostics` の全27項目を個別にレベル 5 として標準11操作を実行すると、ベースライン（全項目 `0` のときにガベージコレクションの実行（`OP10`）で出力される4件）を除いて482件のイベントが追加されました。そのうち 90.7%（437件）は `16 LDAP Interface Events`（220件）、`5 Replication Events`（112件）、`9 Internal Processing`（105件）の3項目に集中しています。
-- 追加出力が確認できた全12項目についてレベル `1`〜`5` の全段階を実測し、ベースライン常時出力を含む全52個のイベント ID について最小発火レベル（`min_diag_level`）と記録内容を特定しました（全一覧は[4.4節](#appA-results-catalog)および `data/appendix-a/ntds-diag-observed-catalog.csv`）。
+- 追加出力が確認できた全12項目についてレベル `1`〜`5` の全段階を実測し、ベースライン常時出力を含む全52個のイベント ID について最小の診断レベル（`min_diag_level`）と記録内容を特定しました（全一覧は[4.4節](#appA-results-catalog)および `data/appendix-a/ntds-diag-observed-catalog.csv`）。
 - `15 Field Engineering` のイベント `1644` は既定のしきい値では小規模環境で出力されず、`NTDS\Parameters` のしきい値を下げて初めて記録されました。イベント `1644` の XML は `<EventData>` 配下に `Name` 属性を持たない位置依存の `<Data>` 要素として格納されます。
-- Windows Server 2025 の[ドメインコントローラー](../GLOSSARY.md#term-dc)（DC）は、新規の展開では既定で [Lightweight Directory Access Protocol](../GLOSSARY.md#term-ldap)（LDAP）署名を要求します。サーバー側のポリシーを設定済みの環境をアップグレードした場合は、そのポリシーが維持されます[[5]](#appA-ref-5)。この測定環境でも署名が要求されるため、標準操作ではイベント `2889` は0件でした。平文の簡易バインドを送信するクライアントが接続した時点で初めて `16 LDAP Interface Events`（最小発火レベル `1`、運用推奨 `2`）により `2889`（`Binding Type: 1`）と `1535` が記録されました。
+- Windows Server 2025 の[ドメインコントローラー](../GLOSSARY.md#term-dc)（DC）は、新規の展開では既定で [Lightweight Directory Access Protocol](../GLOSSARY.md#term-ldap)（LDAP）署名を要求します。サーバー側のポリシーを設定済みの環境をアップグレードした場合は、そのポリシーが維持されます[[5]](#appA-ref-5)。この測定環境でも署名が要求されるため、標準操作ではイベント `2889` は0件でした。平文の簡易バインドを送信するクライアントが接続した時点で初めて `16 LDAP Interface Events`（最小の診断レベル `1`、運用推奨 `2`）により `2889`（`Binding Type: 1`）と `1535` が記録されました。
 - 全27項目を同時にレベル 5 とすると、単一ワークロード（実測 38.146秒）でも422件（422件 ÷ 38.146秒で毎分約663.8件、書き出し `.evtx` 換算で毎分 1.68 MiB）のイベントが生成されます。運用では対象項目を1〜2個に絞り、必要最小限のレベルで短時間だけ有効にし、使い終えたら必ず `0` へ戻してください。
 
 **目次**
@@ -53,7 +53,7 @@ Windows Server 2025 の DC 2台で構成した隔離[フォレスト](../GLOSSAR
 | フェーズ A-1 補足（項目 15） | `15 Field Engineering = 5`（しきい値引き下げ） | 総数8件（追加 +4件） | `1644` が3件（`OP03` で1件、`OP09` で2件）、`1643` が1件出力 |
 | フェーズ A-2（段階比較） | 項目 `1`・`5`・`15`・`16` をレベル `1`・`3`・`5` | レベル 1：総計18件 → レベル 3：総計43件 → レベル 5：総計365件（ベースライン含む4項目合計） | `5 Replication Events` は総数 5 → 28 → 137件（追加 +1 → +24 → +133件）、`16 LDAP Interface Events` はレベル 5 で `1138`/`1139` が急増し総数212件（追加 +208件）。A-1 とは別の試行で、背景処理の違いにより同じレベル 5 でも 12〜21件ほど件数が異なる |
 | フェーズ A-3（全項目同時 5） | 全27項目を同時に `5`（実測 38.146秒） | 総数422件（422件 ÷ 38.146秒で毎分663.8件） | 書き出し `.evtx` 換算で毎分 1.68 MiB、`lsass` 平均 CPU 0.16%（試験負荷のみの単発値） |
-| 補足：レベル `1`〜`5` 全段階の網羅 | 発火した12項目（`1, 5, 6, 8, 9, 10, 15, 16, 21, 23, 24, 27`）＋ `NTDS` 再起動（`11`・`12`） | 全52イベント ID（＋`12` 再起動時の `1551`） | 各イベント ID の最小発火レベル（`0`〜`5`）と `<Data>` 構成を確定し、`data/appendix-a/ntds-diag-observed-catalog.csv` へ収録 |
+| 補足：レベル `1`〜`5` 全段階の網羅 | イベントが出た12項目（`1, 5, 6, 8, 9, 10, 15, 16, 21, 23, 24, 27`）＋ `NTDS` 再起動（`11`・`12`） | 全52イベント ID（＋`12` 再起動時の `1551`） | 各イベント ID の最小の診断レベル（`0`〜`5`）と `<Data>` 構成を確定し、`data/appendix-a/ntds-diag-observed-catalog.csv` へ収録 |
 
 これらの数値は、オブジェクト数556件・定常トラフィックほぼゼロの2台構成における相対比較です。本番 DC では、LDAP 検索や複製トランザクションの頻度、DC 台数、クライアント要求数に応じて、イベントの生成量と CPU 消費がさらに増えます。レベルは段階的に上げ、そのつど負荷を確かめてください。
 
@@ -135,7 +135,7 @@ Windows Server 2025 の DC 2台で構成した隔離[フォレスト](../GLOSSAR
 2. **フェーズ A-1（`single_lv5`）**：項目 `1`〜`27` を1つずつレベル `5` にして11操作を実行し、直後に `0` へ戻しました。`15 Field Engineering` のみ、既定しきい値（`default`）に加えてしきい値を引き下げた条件（`lowered`：`Expensive = 10`、`Inefficient = 5`、`Search Time = 0`）でも測定しました。
 3. **フェーズ A-2（`level_compare`）**：代表4項目（`1`・`5`・`15`・`16`）についてレベル `1`・`3`・`5` で11操作を実行し、段階ごとの差分を比較しました。
 4. **フェーズ A-3（`all_lv5`）**：全27項目を同時にレベル `5` にして11操作を1回だけ実行し、総イベント数・書き出し `.evtx` 容量・`lsass` の平均 CPU 使用率を記録しました。
-5. **補足：レベル `1`〜`5` の全段階計測と `NTDS` サービス再起動検証**：フェーズ A-1 で発火が確認できた全12項目（`1, 5, 6, 8, 9, 10, 15, 16, 21, 23, 24, 27`）についてレベル `1`〜`5` のすべてを個別に実行しました。ベースライン常時出力を含む全52イベント ID の正確な最小発火レベル（`min_diag_level`）と記録内容は、`data/appendix-a/ntds-diag-observed-catalog.csv` に確定しています。さらに `11 Initialization/Termination` と `12 Service Control` については、主測定 DC 上で `NTDS` サービスの再起動をレベル `0`〜`5` で実施し、レベル依存で増えるイベントの有無を確認しました。
+5. **補足：レベル `1`〜`5` の全段階計測と `NTDS` サービス再起動検証**：フェーズ A-1 でイベントの出力が確認できた全12項目（`1, 5, 6, 8, 9, 10, 15, 16, 21, 23, 24, 27`）についてレベル `1`〜`5` のすべてを個別に実行しました。ベースライン常時出力を含む全52イベント ID の正確な最小の診断レベル（`min_diag_level`）と記録内容は、`data/appendix-a/ntds-diag-observed-catalog.csv` に確定しています。さらに `11 Initialization/Termination` と `12 Service Control` については、主測定 DC 上で `NTDS` サービスの再起動をレベル `0`〜`5` で実施し、レベル依存で増えるイベントの有無を確認しました。
 
 クラシック形式の `Directory Service` イベントを PowerShell の `Get-WinEvent` で一括取得すると、`EventRecord.TaskDisplayName` がまれに別カテゴリの表示名を返す挙動を実測で確認しました。たとえばイベント `2041` は、XML 上の数値が `<Task>9</Task>`（`Internal Processing`）であるにもかかわらず、`TaskDisplayName` が `Garbage Collection` と表示される場合がありました。自動集計スクリプトでは表示名文字列ではなく、イベント XML 内の数値 `<Task>` ID を正として分類しています。
 
@@ -149,19 +149,19 @@ Windows Server 2025 の DC 2台で構成した隔離[フォレスト](../GLOSSAR
 
 ベースライン（全項目 `0`）では、`OP10`（ガベージコレクション）の実行時に4件のイベント（`700`・`701`［タスク `Performance`］、`3027`・`3033`［タスク `Garbage Collection`］）が出力され、他の10操作では0件でした。この4件は全27項目の個別レベル 5 実行でも毎回同じように記録されるため、以下の集計では「総件数」と「ベースライン4件を除いた追加件数」を併記します。
 
-項目ごとの追加イベント件数と発火した操作の内訳を[図A-1](#figure-appendix-a-ntds-diagnostics-01)に示します。
+項目ごとの追加イベント件数とイベントを出した操作の内訳を[図A-1](#figure-appendix-a-ntds-diagnostics-01)に示します。
 
 <a id="figure-appendix-a-ntds-diagnostics-01" name="figure-appendix-a-ntds-diagnostics-01"></a>
 
-![図A-1 NTDS\Diagnostics 項目別のレベル5出力イベント件数と発火操作の内訳](../images/appendix-a-ntds-diagnostics-01.png)
+![図A-1 NTDS\Diagnostics 項目別のレベル5出力イベント件数とイベントを出した操作の内訳](../images/appendix-a-ntds-diagnostics-01.png)
 
-**図A-1**　NTDS\\Diagnostics 項目別のレベル5出力イベント件数と発火操作の内訳
+**図A-1**　NTDS\\Diagnostics 項目別のレベル5出力イベント件数とイベントを出した操作の内訳
 
 [図A-1](#figure-appendix-a-ntds-diagnostics-01)のとおり、標準11操作の実行時にベースライン4件を超えて追加出力されたのは12項目（残る15項目は0件）です。`16 LDAP Interface Events`（追加220件）、`5 Replication Events`（追加112件）、`9 Internal Processing`（追加105件）の3項目だけで既定しきい値における追加イベント 482件の 90.7% を占め、特に `OP06`（強制複製）と `OP04`（オブジェクト作成・変更・削除）で件数が集中しています。
 
 全27項目の個別レベル 5 実測結果（`data/appendix-a/ntds-diag-events.csv`、`phase = single_lv5`）は次の表のとおりです。
 
-| 番号 | レジストリ値名 | 総件数 | 追加件数 | 発火した操作（追加分） | 追加出力された主なイベント ID（件数） |
+| 番号 | レジストリ値名 | 総件数 | 追加件数 | イベントを出した操作（追加分） | 追加出力された主なイベント ID（件数） |
 |---:|---|---:|---:|---|---|
 | 1 | `1 Knowledge Consistency Checker` | 10 | 6 | `OP07`(6) | `1009`(1), `1013`(1), `1133`(1), `1485`(1), `1486`(1), `1902`(1) |
 | 2 | `2 Security Events` | 4 | 0 | なし | — |
@@ -343,7 +343,7 @@ Windows Server 2025 の DC 2台で構成した隔離[フォレスト](../GLOSSAR
 
 | 欄 | 表示値 | 読み方 |
 |---|---|---|
-| `Event ID` / `Task Category` | `1073` / `Replication` | `GetNCChanges` 要求に対する送信側 DC の応答サマリー（最小発火レベル `2`） |
+| `Event ID` / `Task Category` | `1073` / `Replication` | `GetNCChanges` 要求に対する送信側 DC の応答サマリー（最小の診断レベル `2`） |
 | `Logged` / `User` | `2026/12/02 4:34:10` / `BENCH\BENCHDC02$` | 応答を返した時刻と、変更を要求してきたパートナー DC のコンピューターアカウント |
 | `Total number of objects` / `Total bytes` | `0` / `1384` | 応答パケットに含めたオブジェクト数と送信バイト数（差分 0件でも 1,384バイトを送信） |
 | `Update sequence number` / `Time Taken (msec)` | `14162` / `0` | 応答時点のローカル USN 水位と応答生成に要した時間（ms） |
@@ -361,7 +361,7 @@ Windows Server 2025 の DC 2台で構成した隔離[フォレスト](../GLOSSAR
 
 | 欄 | 表示値 | 読み方 |
 |---|---|---|
-| `Event ID` / `Task Category` | `1674` / `Linked-Value Replication` | リンク値複製（LVR）の個別値に対する状態遷移の記録（最小発火レベル `4`、対になるメタデータ記録は `1679`） |
+| `Event ID` / `Task Category` | `1674` / `Linked-Value Replication` | リンク値複製（LVR）の個別値に対する状態遷移の記録（最小の診断レベル `4`、対になるメタデータ記録は `1679`） |
 | `Logged` / `User` | `2026/12/02 4:46:19` / `SYSTEM` | 記録時刻と処理コンテキスト（`SYSTEM`） |
 | `Object` / `Attribute` | `CN=diag-g,OU=DiagWorkload,DC=bench,DC=example,DC=test` / `member` | 更新対象のグループ オブジェクトとリンク属性名 |
 | `Value` / `Deletion Time` | `CN=diag-tmp-1e1c4364,OU=DiagWorkload,DC=bench,DC=example,DC=test` / `Not deleted` | 対象メンバーの識別名と削除時刻（未削除）。イベントのメッセージには `The absent value will be changed to a present value.`（`absent` の値が `present` の値に変わる）と表示される |
@@ -378,7 +378,7 @@ Windows Server 2025 の DC 2台で構成した隔離[フォレスト](../GLOSSAR
 
 | 欄 | 表示値 | 読み方 |
 |---|---|---|
-| `Event ID` / `Task Category` | `1582` / `DS Schema` | スキーマキャッシュ再構築の正常完了記録（最小発火レベル `1`） |
+| `Event ID` / `Task Category` | `1582` / `DS Schema` | スキーマキャッシュ再構築の正常完了記録（最小の診断レベル `1`） |
 | `Logged` / `User` | `2026/12/02 4:48:25` / `SYSTEM` | スキーマキャッシュ更新完了の時刻と実行コンテキスト |
 | `General` 本文 | `Internal event: Active Directory Domain Services schema cache has been updated successfully.` | スキーマ拡張や強制再読み込みの反映完了をレベル `1` の最小負荷で確認できる |
 
@@ -394,7 +394,7 @@ Windows Server 2025 の DC 2台で構成した隔離[フォレスト](../GLOSSAR
 
 | 欄 | 表示値 | 読み方 |
 |---|---|---|
-| `Event ID` / `Task Category` | `3035` / `PDC Password Updates` | 非 PDC（メッセージ上の表記は `BDC`）から PDC エミュレーターへの緊急パスワード更新通知の処理完了（最小発火レベル `4`） |
+| `Event ID` / `Task Category` | `3035` / `PDC Password Updates` | 非 PDC（メッセージ上の表記は `BDC`）から PDC エミュレーターへの緊急パスワード更新通知の処理完了（最小の診断レベル `4`） |
 | `Logged` / `User` | `2026/12/02 4:50:04` / `ANONYMOUS LOGON` | 処理完了時刻とイベント記録時のユーザー欄（この例では `ANONYMOUS LOGON` が記録された） |
 | `BDC` | `BENCHDC02` | パスワード変更を受け付けて通知を送信してきた元の DC 名 |
 | `User` / `User RID` | `CN=diag-pw,OU=DiagWorkload,DC=bench,DC=example,DC=test` / `1107` | パスワードが更新された対象ユーザーの識別名と[相対識別子](../GLOSSARY.md#term-rid)（RID） |
@@ -436,9 +436,9 @@ Get-WinEvent -LogName 'Directory Service' -FilterXPath $xpath |
 
 ### 4.4 実測で確認できた全52イベント ID の網羅一覧
 
-ベースライン（全項目 `0`）および発火12カテゴリの全レベル（`1`〜`5`）実測で確認できた **全52イベント ID** を、`NTDS\Diagnostics` のカテゴリ番号・イベント ID 順にまとめた網羅表を以下に示します。完全な生データ（実際のサンプルメッセージ全文・`<Data>` 個数・重要度を含む）は `data/appendix-a/ntds-diag-observed-catalog.csv` に収録しています。表中の「最小発火レベル」は当該カテゴリを `0`〜`5` で段階的に検証して初めて出現したレベル（`0` は診断レベルを上げなくても常時出力）であり、括弧内は実測で出力を確認したレベル範囲です。発火操作の `OPX02` は補足操作の平文簡易バインド（TCP 389・TLS なし）を指します。
+ベースライン（全項目 `0`）およびイベントが出た12カテゴリの全レベル（`1`〜`5`）実測で確認できた **全52イベント ID** を、`NTDS\Diagnostics` のカテゴリ番号・イベント ID 順にまとめた網羅表を以下に示します。完全な生データ（実際のサンプルメッセージ全文・`<Data>` 個数・重要度を含む）は `data/appendix-a/ntds-diag-observed-catalog.csv` に収録しています。表中の「最小の診断レベル」は当該カテゴリを `0`〜`5` で段階的に検証して初めて出現したレベル（`0` は診断レベルを上げなくても常時出力）であり、括弧内は実測で出力を確認したレベル範囲です。イベントを出した操作の `OPX02` は補足操作の平文簡易バインド（TCP 389・TLS なし）を指します。
 
-| イベント ID | 診断カテゴリ（Task Category / 数値 Task） | 最小発火レベル（実測範囲） | 発火操作 | 記録される内容と示唆される内部動作・調査上の意味 |
+| イベント ID | 診断カテゴリ（Task Category / 数値 Task） | 最小の診断レベル（実測範囲） | イベントを出した操作 | 記録される内容と示唆される内部動作・調査上の意味 |
 |---:|---|---|---|---|
 | `1009` | `1 Knowledge Consistency Checker`（`Knowledge Consistency Checker` / `1`） | `3`（`3,4,5`） | `OP07` | 固定文（`<Data>` 1個）。KCC が複製トポロジーの更新を開始したことを示す。KCC サイクル起動時刻の基準点（[画面A-1](#appA-screen-verify-a-01)）。 |
 | `1013` | `1 Knowledge Consistency Checker`（`Knowledge Consistency Checker` / `1`） | `3`（`3,4,5`） | `OP07` | 固定文（`<Data>` 1個）。KCC の複製トポロジー更新タスクが正常終了したことを示す。`1009` との差分時刻で KCC 処理時間を計測できる。 |
@@ -493,7 +493,7 @@ Get-WinEvent -LogName 'Directory Service' -FilterXPath $xpath |
 | `1846` | `24 DS Schema`（`DS Schema` / `24`） | `1`（`1,2,3,4,5`） | `OP09` | `deactivated schema object`（例：`msDS-DrsFarmID (908d9, 908d9)`、`<Data>` 3個）。スキーマキャッシュ再構築時に無効化済みスキーマ オブジェクトを無視したことを示す。 |
 | `3035` | `27 PDC Password Update Notifications`（`PDC Password Updates` / `27`） | `4`（`4,5`） | `OP05` | `BDC`（通知元 DC 名）・`User`（対象ユーザー DN）・`User RID`（`<Data>` 3個）。PDC エミュレーターが他 DC からの緊急パスワード更新通知を正常処理したことを示す（[画面A-10](#appA-screen-verify-a-10)）。 |
 
-上記の定常11操作＋補足2操作とは別に、`11 Initialization/Termination` と `12 Service Control` について `NTDS` サービス再起動時の出力をレベル `0`〜`5` で検証しました。その結果、通常の起動・停止に関するイベントはレベル `0` の段階から記録されており、診断レベルの引き上げによって新たに追加されたのは `12 Service Control` のレベル `2` 以上で発火するイベント `1551` のみでした。
+上記の定常11操作＋補足2操作とは別に、`11 Initialization/Termination` と `12 Service Control` について `NTDS` サービス再起動時の出力をレベル `0`〜`5` で検証しました。その結果、通常の起動・停止に関するイベントはレベル `0` の段階から記録されており、診断レベルの引き上げによって新たに追加されたのは `12 Service Control` のレベル `2` 以上で出力されるイベント `1551` のみでした。
 
 <a id="appA-discussion" name="appA-discussion"></a>
 
@@ -505,7 +505,7 @@ Get-WinEvent -LogName 'Directory Service' -FilterXPath $xpath |
 
 調査したい現象から、引き上げる項目、推奨レベル、確認するイベント ID、代表画面を引ける表を次に示します。実測結果（[4.1節](#appA-results-a1)・[4.2節](#appA-results-level)・[4.4節](#appA-results-catalog)）と一次資料[[1]](#appA-ref-1)[[3]](#appA-ref-3)[[4]](#appA-ref-4)に基づきます。
 
-| 調べたい現象 | 引き上げる項目 | 推奨レベル | 確認する主なイベント ID（最小発火レベル） | 代表画面・補足 |
+| 調べたい現象 | 引き上げる項目 | 推奨レベル | 確認する主なイベント ID（最小の診断レベル） | 代表画面・補足 |
 |---|---|---:|---|---|
 | KCC の接続オブジェクト計算が動くか・失敗理由を追いたい | `1 Knowledge Consistency Checker` | 3（詳細時 5） | `1009`, `1013`, `1133`（レベル 3〜）、`1485`, `1486`, `1902`（レベル 5） | [画面A-1](#appA-screen-verify-a-01)。レベル 1〜2 では標準 KCC 完了が出ないため 3 から始める |
 | 複製の開始・完了や遅延を追いたい | `5 Replication Events` | 2〜3（詳細時 4〜5） | `3008`（レベル 1〜）、`1070`, `1072`, `1073`, `1360`, `1363`, `1364`, `2986`（レベル 2〜）、`1060`, `1366`（レベル 3〜）、`1412`, `1413`（レベル 4〜） | [画面A-7](#appA-screen-verify-a-07)（`1073`）・[画面A-2](#appA-screen-verify-a-02)（`1412`）。属性単位（`1239`/`1412`/`1413`・レベル 5 の `1240`）は短時間のみ使う |
@@ -540,7 +540,7 @@ Microsoft の資料は、レベル 3 以上は資源を消費し性能を落と�
 |---|---|---|
 | 環境メタデータ | `data/appendix-a/env-metadata.json` | 測定 DC の OS ビルド、vCPU、メモリー、機能レベル、オブジェクト数 |
 | 全イベント集計 CSV | `data/appendix-a/ntds-diag-events.csv` | `baseline`・`single_lv5`・`level_compare`・`all_lv5`・`supplement` の全469行 |
-| 全52イベント網羅カタログ CSV | `data/appendix-a/ntds-diag-observed-catalog.csv` | 実測確認した全52イベント ID のカテゴリ・最小発火レベル（`min_diag_level`）・実測レベル範囲・`<Data>` 構成・サンプルメッセージ |
+| 全52イベント網羅カタログ CSV | `data/appendix-a/ntds-diag-observed-catalog.csv` | 実測確認した全52イベント ID のカテゴリ・最小の診断レベル（`min_diag_level`）・実測レベル範囲・`<Data>` 構成・サンプルメッセージ |
 | 全項目同時 5 負荷 CSV | `data/appendix-a/ntds-diag-allv5-summary.csv` | フェーズ A-3 の経過時間、イベント数、`.evtx` 書き出し容量、`lsass` CPU |
 | 計測スクリプト | `tools/benchmarks/appendix-a/Invoke-NtdsDiagScan.ps1` | 全27項目スキャン・段階比較・全項目同時 5 と自動リセット検証 |
 | 環境記録スクリプト | `tools/benchmarks/Get-BenchEnvMetadata.ps1` | `env-metadata.json` の生成スクリプト |

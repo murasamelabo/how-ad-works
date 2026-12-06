@@ -491,7 +491,7 @@ Windows Server 2025 の DC の `HKLM\SYSTEM\CurrentControlSet\Services\NTDS\Diag
 | `24 DS Schema` | 2〜3 | スキーマ変更・キャッシュ再構築・検証の追跡 |
 | `27 PDC Password Update Notifications` | 4 | `3035`〜`3038`（非 PDC から PDC へのパスワード更新通知の成否） |
 
-どの項目もレジストリの書き換え直後に反映され、NTDS サービスの再起動は不要です[[1]](#ch71-ref-1)。調査を終えたら、変更した値をすべて `0` に戻したことを必ず確認してください。全 27項目を個別にレベル 5 へ引き上げたときの操作別の発火イベント件数は[付録A 4節](appendix-a-ntds-diagnostics.md#appA-results)に、レベル 1・3・5 の段階差と症状別の逆引き指針は[付録A 5節](appendix-a-ntds-diagnostics.md#appA-discussion)に、確認できた全 52イベント ID のカテゴリ・最小発火レベル・記録内容の一覧は[付録A 4.4節](appendix-a-ntds-diagnostics.md#appA-results-catalog)にあります。
+どの項目もレジストリの書き換え直後に反映され、NTDS サービスの再起動は不要です[[1]](#ch71-ref-1)。調査を終えたら、変更した値をすべて `0` に戻したことを必ず確認してください。全 27項目を個別にレベル 5 へ引き上げたときの操作別の出力イベント件数は[付録A 4節](appendix-a-ntds-diagnostics.md#appA-results)に、レベル 1・3・5 の段階差と症状別の逆引き指針は[付録A 5節](appendix-a-ntds-diagnostics.md#appA-discussion)に、確認できた全 52イベント ID のカテゴリ・最小の診断レベル・記録内容の一覧は[付録A 4.4節](appendix-a-ntds-diagnostics.md#appA-results-catalog)にあります。
 
 <a id="ch71-observe-ntds-diag" name="ch71-observe-ntds-diag"></a>
 <a id="ch71-observe-ntds-diag-levels" name="ch71-observe-ntds-diag-levels"></a>

@@ -2,7 +2,7 @@
 // 集計から OP10（ガベージコレクション実行）のレベル0基底4件（イベントID 700・701・3027・3033）だけを除く。
 const COND = '測定条件：Windows Server 2025 DC 2台（4 vCPU・8 GiB RAM）、11標準操作（OP01〜OP11）での実測値';
 export const figures = [
-  { id: 'appendix-a-ntds-diagnostics-01', title: 'NTDS\\Diagnostics 項目別のレベル5出力イベント件数と発火操作の内訳',
+  { id: 'appendix-a-ntds-diagnostics-01', title: 'NTDS\\Diagnostics 項目別のレベル5出力イベント件数とイベントを出した操作の内訳',
     message: '27項目のうち12項目だけがイベントを出し、15項目は11標準操作では0件のままだった',
     blocks: [{ type: 'chart', mode: 'bar', horizontal: true, noteW: 330, rowHeight: 34,
       xLabel: 'イベント件数（件、OP10 のレベル0基底4件（700・701・3027・3033）を除く）',

@@ -1936,7 +1936,7 @@
 
 | 図 | 題 | 画像 |
 |---|---|---|
-| [図A-1](../articles/appendix-a-ntds-diagnostics.md#figure-appendix-a-ntds-diagnostics-01) | NTDS\Diagnostics 項目別のレベル5出力イベント件数と発火操作の内訳 | [PNG](../images/appendix-a-ntds-diagnostics-01.png) |
+| [図A-1](../articles/appendix-a-ntds-diagnostics.md#figure-appendix-a-ntds-diagnostics-01) | NTDS\Diagnostics 項目別のレベル5出力イベント件数とイベントを出した操作の内訳 | [PNG](../images/appendix-a-ntds-diagnostics-01.png) |
 | [図A-2](../articles/appendix-a-ntds-diagnostics.md#figure-appendix-a-ntds-diagnostics-02) | 診断レベル1・3・5の段階差と全27項目同時レベル5の負荷比較 | [PNG](../images/appendix-a-ntds-diagnostics-02.png) |
 
 ## 付録B パフォーマンスの実測
