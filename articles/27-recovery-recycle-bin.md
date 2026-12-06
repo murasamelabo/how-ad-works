@@ -43,7 +43,7 @@
   - [4.5 削除されたオブジェクトの状態を属性で確認する](#ch27-observe-deleted-object-states)
   - [4.6 復元前後の SID とグループ所属を確認する](#ch27-observe-link-recovery)
   - [4.7 Recycle Bin の復元対象と親の状態を確認する](#ch27-object-restore-checks)
-  - [4.8 同名再作成での別主体化と Recycle Bin 復元時の名前衝突を確認する](#ch27-observe-recreate-conflict)
+  - [4.8 同じ名前での再作成による別主体化と Recycle Bin 復元時の名前衝突を確認する](#ch27-observe-recreate-conflict)
   - [4.9 グループとメンバーを両方削除した後に復元してメンバーリンクが戻ることを確認する](#ch27-observe-restore-group-and-member)
   - [4.10 DSRM での NTDS 停止状態を確認する](#ch27-observe-dsrm-state)
   - [4.11 Authoritative Restore の前後を複製メタデータで確認する](#ch27-observe-restore-authority)
@@ -264,7 +264,7 @@ dsacls 'CN=Deleted Objects,DC=ad,DC=example,DC=com' | Select-Object -First 18
 
 [画面27-2](#ch27-screen-verify-22-17)では、`Insufficient access rights to perform the operation.` と返ります。`CN=Deleted Objects` コンテナーの既定の[随意アクセス制御リスト](../GLOSSARY.md#term-dacl)（DACL）で、組み込み `Administrators` に許されているのは一覧の表示（`LIST CONTENTS`）とプロパティの読み取り（`READ PROPERTY`）だけです。`SYSTEM` には、`READ PERMISSIONS` と `WRITE PERMISSIONS` を含む権限が許されています。非管理者に削除済みオブジェクトの閲覧を委任する際は、`dsacls "CN=Deleted Objects,<ドメインDN>" /takeownership` で所有権を取得してから最小限の読み取り[アクセス制御エントリ](../GLOSSARY.md#term-ace)（ACE）を与えます[[15]](#ch27-ref-15)。
 
-実機で確かめる：[4.2 Recycle Bin が有効な範囲を確認する](#ch27-observe-recycle-bin-enablement)、[4.2.1 Recycle Bin が無効のときの管理センター](#ch27-screen-verify-22-02-a-section)、[4.2.2 有効化を取り消せないことを示す警告](#ch27-screen-verify-22-02-b-section)、[4.2.3 有効化前後の Get-ADOptionalFeature を確認する](#ch27-screen-verify-22-06-a-section)、[4.8 同名再作成での別主体化と Recycle Bin 復元時の名前衝突を確認する](#ch27-observe-recreate-conflict)
+実機で確かめる：[4.2 Recycle Bin が有効な範囲を確認する](#ch27-observe-recycle-bin-enablement)、[4.2.1 Recycle Bin が無効のときの管理センター](#ch27-screen-verify-22-02-a-section)、[4.2.2 有効化を取り消せないことを示す警告](#ch27-screen-verify-22-02-b-section)、[4.2.3 有効化前後の Get-ADOptionalFeature を確認する](#ch27-screen-verify-22-06-a-section)、[4.8 同じ名前での再作成による別主体化と Recycle Bin 復元時の名前衝突を確認する](#ch27-observe-recreate-conflict)
 
 さらに詳しく：[3.1 tombstone と削除済みオブジェクトの有効期間](#ch27-deletion-retention)、[3.2 設定値・既定値・上限の一覧](#ch27-reference-values)
 
@@ -775,7 +775,7 @@ Remove-ADOrganizationalUnit -Identity 'OU=Tests,DC=ad,DC=example,DC=com' -Confir
 | `LinkTest` / `demo-grp01`・`demo.link01` | リンク復元確認用の OU・グループ・ユーザー | [4.6.1節](#ch27-screen-verify-22-04-a-section) | [4.6.1節](#ch27-screen-verify-22-04-a-section)（`finally` で削除） |
 | `RestoreTestOU` / `demo.child01` | 親子順復元確認用の OU とユーザー | [4.7節](#ch27-object-restore-checks) | [4.7節](#ch27-object-restore-checks)（`finally` で削除） |
 | `ProtDelTest` / `demo.prot01` | 誤削除防止確認用の OU とユーザー | [4.7.2節](#ch27-observe-protected-deletion) | [4.7.2節](#ch27-observe-protected-deletion)（`finally` で削除） |
-| `RecreateTest` / `demo-grp02`・`demo.recreate01` | 同名再作成・衝突確認用の OU・グループ・ユーザー | [4.8節](#ch27-observe-recreate-conflict) | [4.8節](#ch27-observe-recreate-conflict)（`finally` で削除） |
+| `RecreateTest` / `demo-grp02`・`demo.recreate01` | 同じ名前での再作成・衝突確認用の OU・グループ・ユーザー | [4.8節](#ch27-observe-recreate-conflict) | [4.8節](#ch27-observe-recreate-conflict)（`finally` で削除） |
 | `LinkRestoreTest` / `demo-recgrp01`・`demo.rec01` | 同時削除・復元確認用の OU・グループ・ユーザー | [4.9節](#ch27-observe-restore-group-and-member) | [4.9節](#ch27-observe-restore-group-and-member)（`finally` で削除） |
 | `OU=Sales` / `sales01`・`Sales Team` | Authoritative Restore の確認に使う OU・ユーザー・グループ（`contoso.net`） | [4.11.1節](#ch27-screen-verify-22-07-a-section)〜[4.11.5節](#ch27-screen-verify-22-07-e-section) | [4.11.5節](#ch27-screen-verify-22-07-e-section)（確認後に検証用 OU ごと削除） |
 | `FDC05` の `NTDS Settings`・サーバー オブジェクト・DNS レコード | 失われた旧 DC の残骸（`contoso.net`） | [4.12.4節](#ch27-screen-verify-55-02-d-section)〜[4.12.7節](#ch27-screen-verify-55-02-g-section) | [4.12.7節](#ch27-screen-verify-55-02-g-section)（手順内で削除） |
@@ -785,7 +785,7 @@ Remove-ADOrganizationalUnit -Identity 'OU=Tests,DC=ad,DC=example,DC=com' -Confir
 
 | 第2部・第3部の解説 | 対応する第4部の節 |
 | --- | --- |
-| [2.2 Recycle Bin を有効にする条件と不可逆性](#ch27-recycle-bin-enablement) | [4.2節](#ch27-observe-recycle-bin-enablement)（有効範囲）、[4.8節](#ch27-observe-recreate-conflict)（同名再作成と名前衝突） |
+| [2.2 Recycle Bin を有効にする条件と不可逆性](#ch27-recycle-bin-enablement) | [4.2節](#ch27-observe-recycle-bin-enablement)（有効範囲）、[4.8節](#ch27-observe-recreate-conflict)（同じ名前での再作成と名前衝突） |
 | [2.5 System State とフルサーバーバックアップ](#ch27-system-state-backup) | [4.3節](#ch27-observe-system-state-backup)（VSS ライター、バックアップ記録、通常モードの NTDS）、[4.10節](#ch27-observe-dsrm-state)（DSRM での NTDS 停止状態） |
 | [2.1 回復手段を故障の種類で選ぶ](#ch27-recovery-selection) | [4.4節](#ch27-observe-recovery-selection)（誤削除が複製された範囲） |
 | [2.3 削除されたオブジェクトの状態遷移](#ch27-deleted-object-states) | [4.5節](#ch27-observe-deleted-object-states)（Deleted と Recycled の属性）、[4.7節](#ch27-object-restore-checks)（復元対象と親の状態・誤削除防止） |
@@ -1320,7 +1320,7 @@ try {
 
 <a id="ch27-observe-recreate-conflict" name="ch27-observe-recreate-conflict"></a>
 
-### 4.8 同名再作成での別主体化と Recycle Bin 復元時の名前衝突を確認する
+### 4.8 同じ名前での再作成による別主体化と Recycle Bin 復元時の名前衝突を確認する
 
 [2.2節](#ch27-recycle-bin-enablement)と[4.7節](#ch27-object-restore-checks)の挙動を確かめるため、試験用 OU にグループとユーザーを作成して所属させた後、ユーザーを削除して同じ名前で作り直します。作り直したユーザーの SID・GUID が別になりグループ所属が戻らないことと、同名オブジェクトがある状態で元の削除済みオブジェクトに `Restore-ADObject` を実行すると名前衝突エラーになることを確認します。
 
@@ -1358,9 +1358,9 @@ try {
 
 <a id="ch27-screen-verify-22-10" name="ch27-screen-verify-22-10"></a>
 
-![画面27-16 同名再作成による別 SID/GUID 化と Restore-ADObject の名前衝突エラー](../images/captures/VERIFY-27-10.png)
+![画面27-16 同じ名前での再作成による別 SID/GUID 化と Restore-ADObject の名前衝突エラー](../images/captures/VERIFY-27-10.png)
 
-**画面27-16**　同名再作成による別 SID/GUID 化と Restore-ADObject の名前衝突エラー
+**画面27-16**　同じ名前での再作成による別 SID/GUID 化と Restore-ADObject の名前衝突エラー
 
 [画面27-16](#ch27-screen-verify-22-10)では、元のユーザー（SID 末尾 `1428`・GUID `e3e29415-...`・`MemberOf=1`）を削除して同名で作り直すと、別の SID（末尾 `1429`）と別の GUID（`24677e10-...`）になり、`MemberOf=0`・`grpMembers=0` で所属は戻りません。一方、元のオブジェクトは `Deleted Objects` に残っており、同名ユーザーが存在するまま `Restore-ADObject` を実行すると `An attempt was made to add an object to the directory with a name that is already in use` で失敗します。誤削除の後に慌てて同名アカウントを作り直すと、元のオブジェクトを同じ名前では復元できません。再作成側を改名または削除するか、`Restore-ADObject` の `-NewName` で別の名前を指定して復元します[[39]](#ch27-ref-39)。
 
@@ -1985,7 +1985,7 @@ AD DS の回復は、障害の範囲に応じて、Recycle Bin、System State �
 | --- | --- | --- |
 | 障害の範囲に応じて、回復手段をどう選ぶか | 誤削除は条件を満たせば Recycle Bin を優先し、単一 DC の故障は再昇格か Non-Authoritative Restore、Recycle Bin 対象外の誤削除は Authoritative Restore、フォレスト全体の破損・侵害は隔離環境でのフォレスト回復、SYSVOL 単独の破損は DFSR 同期を選びます | [2.1 回復手段を故障の種類で選ぶ](#ch27-recovery-selection) |
 | Recycle Bin はいつから使え、有効化すると何が変わるか | 既定では無効で、フォレスト機能レベル Windows Server 2008 R2 以上で有効化すると取り消せません。構成 NC の `EnabledScopes` が全 DC へ複製されてから機能し、有効化後に削除されたオブジェクトの全属性とリンクを保持します | [2.2 Recycle Bin を有効にする条件と不可逆性](#ch27-recycle-bin-enablement) |
-| 削除されたオブジェクトはどの状態なら復元でき、親やグループ所属はどう戻るか | `isDeleted=TRUE` かつ `isRecycled` 未設定の Deleted 状態の間だけ完全復元できます。親 OU が削除済みなら親から順に復元し、リンク属性は有効化後の削除であれば復元時に元の SID・グループ所属ごと戻ります（同名再作成では別 SID になります） | [2.3 削除されたオブジェクトの状態遷移](#ch27-deleted-object-states)、[2.4 リンク属性の保持とグループメンバーシップ](#ch27-link-recovery)、[4.7 Recycle Bin の復元対象と親の状態を確認する](#ch27-object-restore-checks) |
+| 削除されたオブジェクトはどの状態なら復元でき、親やグループ所属はどう戻るか | `isDeleted=TRUE` かつ `isRecycled` 未設定の Deleted 状態の間だけ完全復元できます。親 OU が削除済みなら親から順に復元し、リンク属性は有効化後の削除であれば復元時に元の SID・グループ所属ごと戻ります（同じ名前での再作成では別 SID になります） | [2.3 削除されたオブジェクトの状態遷移](#ch27-deleted-object-states)、[2.4 リンク属性の保持とグループメンバーシップ](#ch27-link-recovery)、[4.7 Recycle Bin の復元対象と親の状態を確認する](#ch27-object-restore-checks) |
 | System State バックアップはどのように取得され、どの状態で復元するか | `NTDS` や DFSR などの VSS ライターで整合した状態を取得し、別ハードウェアへの復元には `-allCritical` のフルサーバーバックアップを用意します。既存 OS 上の復元は AD DS を停止した DSRM で行います | [2.5 System State とフルサーバーバックアップ](#ch27-system-state-backup) |
 | Non-Authoritative Restore と Authoritative Restore は、複製の向きと用途がどう違うか | Non-Authoritative Restore は他 DC の変更を取り込んで1台の DC 故障から追いつく方式です。Authoritative Restore は DSRM で対象オブジェクトの属性バージョンを、バックアップ取得からの経過日数1日につき既定で `100,000` 引き上げ、他 DC の削除・変更を上書きしたうえで LDIF でバックリンクを戻します | [2.6 Non-Authoritative Restore と Authoritative Restore](#ch27-restore-authority) |
 | フォレスト全体や SYSVOL が破損したとき、どう回復するか | 危険な旧 DC を遮断した隔離ネットワークで安全なバックアップからルートドメイン順に再構築し、RID プールの無効化と引き上げを行います。SYSVOL は別系統として1台の DC を基準に DFSR の権限のある同期を行い、他 DC は権限のない同期で取り込みます | [2.7 フォレストの回復](#ch27-forest-recovery)、[2.8 SYSVOL の DFSR の回復](#ch27-dfsr-recovery) |

@@ -1881,7 +1881,7 @@ finally {
 
 #### 4.5.3 SYSVOL ファイルの Identifier（UID）・GlobalVersionSequenceNumber（GVSN）・FileId（FID）の変化を確認する
 
-書き込み可能 DC（例では `dc01`）上の管理者 PowerShell で、SYSVOL の `scripts` 配下に試験用フォルダーとファイルを作成し、作成・内容更新・改名と、削除後の同名再作成（18秒待機後）の 4段階を順に実行します。各段階で `Get-DfsrIdRecord` の `Identifier`（UID）・`GlobalVersionSequenceNumber`（GVSN）・`FileId`（FID）と `Get-DfsrFileHash` の変化を確認します（[3.1.4節](#ch13-frs2-protocol-670bccb)、[3.3節](#ch13-local-state-87c9bcf)）。
+書き込み可能 DC（例では `dc01`）上の管理者 PowerShell で、SYSVOL の `scripts` 配下に試験用フォルダーとファイルを作成し、作成・内容更新・改名と、削除後の同じ名前での再作成（18秒待機後）の 4段階を順に実行します。各段階で `Get-DfsrIdRecord` の `Identifier`（UID）・`GlobalVersionSequenceNumber`（GVSN）・`FileId`（FID）と `Get-DfsrFileHash` の変化を確認します（[3.1.4節](#ch13-frs2-protocol-670bccb)、[3.3節](#ch13-local-state-87c9bcf)）。
 
 > [!WARNING]
 > SYSVOL 配下にフォルダーやファイルを作成する操作は、DFSR によってドメイン内の全 DC へ複製されます。試験用フォルダーはスクリプトの `finally` ブロックが削除します。スクリプトを最後まで実行し、フォルダーが残っていないことを確認してください。
@@ -1932,7 +1932,7 @@ try {
 | 1. 新規作成 | 新規採番（例：`...-v23858`） | `...-v23858` | 新規採番 | 新しいファイルとして登録 |
 | 2. 内容の上書き更新 | **不変**（`...-v23858`） | 進む（`...-v23860`） | **不変** | 同じファイルの新しいバージョンとして差分複製 |
 | 3. 改名（リネーム） | **不変**（`...-v23858`） | 進む（`...-v23861`） | **不変** | 同じファイルの移動・改名として追跡 |
-| 4. 削除→18秒待機→同名再作成 | **新規採番**（`...-v23863`） | 新規採番（`...-v23863`） | **新規採番** | 別の新しいファイルとして登録 |
+| 4. 削除→18秒待機→同じ名前で再作成 | **新規採番**（`...-v23863`） | 新規採番（`...-v23863`） | **新規採番** | 別の新しいファイルとして登録 |
 
 <a id="ch13-observe-rpc-and-offline-limits" name="ch13-observe-rpc-and-offline-limits"></a>
 

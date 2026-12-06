@@ -857,7 +857,7 @@ Remove-ADOrganizationalUnit -Identity 'OU=Tests,DC=ad,DC=example,DC=com' -Recurs
 |---|---|---|
 | 複製テンプレートの `msPKI-Enrollment-Flag`（`0x00080000`）変更 | `CT_FLAG_NO_SECURITY_EXTENSION` を立てたテンプレートから発行する証明書には CA が SID 拡張を付けなくなります。構成名前付けコンテキスト（NC）の変更としてフォレスト全体へ複製されます。 | 既定の `User` テンプレートは変更せず、試験用に複製した試験テンプレートだけを対象にします。戻すときは `$t.'msPKI-Enrollment-Flag' -band (-bnot 0x80000)` で書き戻すか `certutil -dstemplate <テンプレート名> msPKI-Enrollment-Flag -0x00080000` を実行し、不要な試験テンプレートは公開一覧から外します。 |
 | `altSecurityIdentities` 属性への値の追加・削除・置換 | 対象アカウントへ明示マッピングが登録・解除され、他 DC へ複製されます。`-Replace` を使うと別用途の既存値がすべて消えます。 | 変更前に `Get-ADUser -Properties altSecurityIdentities` で現在の全値を控え、追加には `-Add`、個別削除には `-Remove` を使います。確認後は追加した試験値だけを `-Remove` で外し、残る値を再確認します。 |
-| 試験用 OU・ユーザーの作成と削除（同名再作成の比較） | AD DS 上にオブジェクトが作成・削除され、複製されます。削除したアカウントを同名で再作成しても元の `objectSid` には戻りません。 | 検証専用の OU（例：`OU=Tests`）配下に限定して作成し、確認後は対象 DN を確かめてから試験用ユーザー・OU を削除します。 |
+| 試験用 OU・ユーザーの作成と削除（同じ名前での再作成の比較） | AD DS 上にオブジェクトが作成・削除され、複製されます。削除したアカウントを同名で再作成しても元の `objectSid` には戻りません。 | 検証専用の OU（例：`OU=Tests`）配下に限定して作成し、確認後は対象 DN を確かめてから試験用ユーザー・OU を削除します。 |
 | `StrongCertificateBindingEnforcement` の一時変更（[4.5節](#ch58-observe-kdc-strong-cert-binding)） | `1` を設定して 2025年9月以降の更新済み DC で互換モードが廃止されていることを確認します（再起動不要）。 | 変更前の値を保存し、確認直後に元の値へ戻します（未設定だった場合は `Remove-ItemProperty` で削除して既定の Full Enforcement へ戻します）。 |
 | Schannel の `CertificateMappingMethods` 一時変更（[4.5節](#ch58-observe-kdc-strong-cert-binding)） | `0x1F` にすると弱い名前マッピング（Subject/Issuer・Issuer・UPN）が一時的に許可されます（再起動不要）。 | 変更前の値を保存し、確認直後に元の値へ戻します（未設定だった場合は `Remove-ItemProperty` で削除して既定 `0x18` に戻します）。 |
 
@@ -1432,7 +1432,7 @@ Remove-ADUser -Identity 'sales02' -Confirm:$false
 | 状態 | `SamAccountName` / `UPN` | `objectSid` 末尾の RID | 旧証明書（SID 末尾 `1311`）でのログオン | DC のイベント |
 | --- | --- | --- | --- | --- |
 | **削除前（元アカウント）** | `sales02` / `sales02@ad.example.com` | `1311` | 証明書の SID と一致し**許可** | 異常イベントなし |
-| **削除して同名再作成後** | `sales02` / `sales02@ad.example.com` | `1312` | SID 不一致（`KDC_ERR_CERTIFICATE_MISMATCH`）で**拒否** | System ログに KDC イベント **`41`** |
+| **削除して同じ名前で再作成した後** | `sales02` / `sales02@ad.example.com` | `1312` | SID 不一致（`KDC_ERR_CERTIFICATE_MISMATCH`）で**拒否** | System ログに KDC イベント **`41`** |
 
 <a id="ch58-mapping-diagnostics" name="ch58-mapping-diagnostics"></a>
 
@@ -1452,7 +1452,7 @@ KB5014754 は DC の System ログ、ソース Kdcsvc の主要イベントを�
 |---|---|---|
 | **39** | 強い対応付けが見つからず、使用できる SID 拡張もない | 互換時は警告、強制時はエラー。証明書自体が改ざんされたという意味ではない |
 | **40** | 強い対応付けがなく、証明書が候補アカウントより古い | 互換モードでだけ記録されるエラーで、この証明書による認証は拒否されている。強制モードで強い対応付けがなければ、40 ではなく39 が記録される |
-| **41** | 証明書 SID と候補ユーザー SID が一致しない | エラー。同名再作成、別対象、登録経路、移行を確認 |
+| **41** | 証明書 SID と候補ユーザー SID が一致しない | エラー。同じ名前での再作成、別対象、登録経路、移行を確認 |
 
 イベントの本文には、対象のユーザー（User）、Certificate Subject、Certificate Issuer、Certificate Serial Number、Certificate Thumbprint が含まれます。40 にはさらに Certificate Issuance Time と Account Creation Time が、41 には User SID と Certificate SID が加わります。40 の2つの時刻を比べれば証明書がアカウントより古いこと、41 の2つの SID を比べれば別のアカウントに発行された証明書であることが分かります[[1]](#ch58-ref-1)。 調査時はサーバー名と発生時刻、実際に提示した証明書ファイルを保全したうえで、CA の Request ID や発行レコードと結び付けて確認するのが基本です。Event 39 を見て無条件に新証明書を発行しても、第三者 CA の発行経路や例外テンプレートが同じなら SID 欠落が続く可能性があります。
 
@@ -1515,7 +1515,7 @@ Remove-Item .\authentication.cer -ErrorAction SilentlyContinue
 | `System` | `Kernel-Power`（`Microsoft-Windows-Kernel-Power`） | `41` | `Critical` | `The system has rebooted without cleanly shutting down first...`（異常再起動） | [画面58-12](#ch58-screen-verify-51-09)で表示されている別ソースのイベント。証明書マッピングとは無関係 |
 | `System` | `Kerberos-Key-Distribution-Center`（KB 表記 `Kdcsvc`） | `39` | `Warning`（互換） / `Error`（強制） | 強い対応付けも有効な SID 拡張も見つからない（User・Issuer・Serial・Thumbprint を記録） | Full Enforcement の DC で証明書ログオンが拒否された典型ログ |
 | `System` | `Kerberos-Key-Distribution-Center` | `40` | `Error` | 強い対応付けがなく証明書発行時刻がアカウント作成時刻より古い | 互換モード時のみの事前発行拒否（2025年9月以降の更新済み DC では原則 `39`） |
-| `System` | `Kerberos-Key-Distribution-Center` | `41` | `Error` | `User SID` と `Certificate SID` の不一致 | 同名再作成・別ユーザー証明書提示などの SID 不一致エラー |
+| `System` | `Kerberos-Key-Distribution-Center` | `41` | `Error` | `User SID` と `Certificate SID` の不一致 | 同じ名前での再作成・別ユーザー証明書提示などの SID 不一致エラー |
 
 イベントビューアーの一覧やイベントプロパティの **Source（ソース）** が `Kernel-Power` ではなく `Kerberos-Key-Distribution-Center` になっていることを確かめてから、上の表の読み方を当てはめてください。該当イベントが 0件であっても、別の DC が認証要求を処理した場合にはその DC 側だけに記録されるため、クライアントの `Security-Kerberos/Operational` ログやアプリケーションサーバー側のログで接続先 DC を特定してから見直します[[1]](#ch58-ref-1)[[12]](#ch58-ref-12)。
 
