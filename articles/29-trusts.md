@@ -314,7 +314,7 @@ repadmin /showobjmeta $dc "$t" |
 
 外部信頼は直接結んだ2ドメインに限定されます。A と R が信頼関係にあっても、A の親、子、別ツリーのドメインや、R の子ドメインに同じ外部信頼が自動拡張されるわけではありません。複数ドメインへ接続する設計で外部信頼を増やすと、関係数、秘密更新、SID フィルタリング、選択的認証、検証試験の管理対象も増えます。
 
-信頼された外部のドメインの主体を内部のドメインのグループに加えると、AD はその主体を表す foreignSecurityPrincipal（FSP）オブジェクトを内部のドメインに自動作成し、ドメインローカルグループのメンバーにします[[1]](#ch29-ref-1)。FSP は Active Directory Users and Computers で Advanced Features を有効にすると表示され、手動での編集は不要です[[1]](#ch29-ref-1)。これは外部主体を SID で参照するディレクトリ上の表現であり、相手ユーザーアカウントの移行コピーではありません。表示名が解決できなくても SID 自体は残っている場合がある一方、相手側で同名ユーザーを削除して作り直すと SID が変わるため、同じ表示名だけでは既存許可を引き継げません。
+信頼された外部のドメインのセキュリティプリンシパルを内部のドメインのグループに加えると、AD はその主体を表す foreignSecurityPrincipal（FSP）オブジェクトを内部のドメインに自動作成し、ドメインローカルグループのメンバーにします[[1]](#ch29-ref-1)。FSP は Active Directory Users and Computers で Advanced Features を有効にすると表示され、手動での編集は不要です[[1]](#ch29-ref-1)。これは外部主体を SID で参照するディレクトリ上の表現であり、相手ユーザーアカウントの移行コピーではありません。表示名が解決できなくても SID 自体は残っている場合がある一方、相手側で同名ユーザーを削除して作り直すと SID が変わるため、同じ表示名だけでは既存許可を引き継げません。
 
 <a id="ch29-trust-types-and-transitivity-fd95957" name="ch29-trust-types-and-transitivity-fd95957"></a>
 
@@ -530,7 +530,7 @@ foreignSecurityPrincipal は外部 SID をディレクトリのグループメ�
 
 #### 2.7.3 CN=ForeignSecurityPrincipals とドメインローカルグループ一覧の表示
 
-外部ドメインの主体をグループメンバーとして参照する際に使われる `CN=ForeignSecurityPrincipals` コンテナーと、リソース側のアクセス許可を与える先となるドメインローカルグループの一覧は、次のコマンドで表示できます。
+外部ドメインのセキュリティプリンシパルをグループメンバーとして参照する際に使われる `CN=ForeignSecurityPrincipals` コンテナーと、リソース側のアクセス許可を与える先となるドメインローカルグループの一覧は、次のコマンドで表示できます。
 
 ```powershell
 $domDN = (Get-ADRootDSE).defaultNamingContext

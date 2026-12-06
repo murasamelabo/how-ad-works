@@ -931,7 +931,7 @@ Winlogon 自動再起動サインオン（Automatic Restart Sign-On、ARSO）は
 | 第2・3部の節 | 対応する第4部の節 |
 | --- | --- |
 | [2.5節](#ch33-online-domain-logon)、[2.6節](#ch33-cached-logon-and-sso) | [4.2節](#ch33-observe-cached-logon-and-sso)（オンライン／オフライン比較とパスワード リセット） |
-| [2.4節](#ch33-local-logon) | [4.3節](#ch33-observe-local-logon)（ローカルとドメインの主体・チケット比較） |
+| [2.4節](#ch33-local-logon) | [4.3節](#ch33-observe-local-logon)（ローカルとドメインのセキュリティプリンシパル・チケット比較） |
 | [2.8節](#ch33-uac-elevation) | [4.4節](#ch33-observe-uac-elevation)（UAC 確認画面と昇格プロセス） |
 | [2.1節](#ch33-logon-authentication-authorization) | [4.5節](#ch33-observe-logon-authentication-authorization)（ログオン拒否と 4768／4625）、[4.6節](#ch33-logon-diagnosis)（ログオンの種類と失敗理由） |
 

@@ -40,7 +40,7 @@
 - [4. 実機で確かめる：主体属性・グループ スコープ・保護機能・トークンの動作と設定による違い](#ch34-hands-on)
   - [4.1 道具、権限、状態を変える操作の注意](#ch34-ho-tools)
   - [4.2 ユーザー アカウントの制御フラグを確認する](#ch34-observe-user-accounts)
-  - [4.3 メンバーサーバーと DC のアカウント属性・ローカルとドメインの主体を確認する](#ch34-observe-computer-accounts)
+  - [4.3 メンバーサーバーと DC のアカウント属性・ローカルとドメインのセキュリティプリンシパルを確認する](#ch34-observe-computer-accounts)
   - [4.4 グループ スコープごとの所属の可否を確認する](#ch34-observe-group-scopes)
   - [4.5 保護グループから外した後の属性と継承を確認する](#ch34-observe-protected-principals)
   - [4.6 ログオン方式によるトークン内の特殊 ID を確認する](#ch34-observe-special-identities)
@@ -59,7 +59,7 @@
 
 対話型ログオンやネットワーク認証が成立すると、Windows は認証された主体に対して[アクセストークン](../GLOSSARY.md#term-access-token)を作成します（[第33章](33-interactive-logon.md#ch33-overview)）。この認証とアクセス制御の対象となる主体を、[セキュリティプリンシパル](../GLOSSARY.md#term-security-principal)と呼びます[[2]](#ch34-ref-2)。
 
-セキュリティプリンシパルには、ユーザー、コンピューター、サービス用アカウント（グループ管理サービスアカウント（[gMSA](../GLOSSARY.md#term-gmsa)）と委任された管理サービスアカウント（[dMSA](../GLOSSARY.md#term-dmsa)）を含む）、およびセキュリティ グループの 4種類があります[[2]](#ch34-ref-2)[[6]](#ch34-ref-6)。いずれも固有の SID を持ち、ドメインの主体は AD DS に、ローカルの主体は各コンピューターの SAM に保存されます[[2]](#ch34-ref-2)。
+セキュリティプリンシパルには、ユーザー、コンピューター、サービス用アカウント（グループ管理サービスアカウント（[gMSA](../GLOSSARY.md#term-gmsa)）と委任された管理サービスアカウント（[dMSA](../GLOSSARY.md#term-dmsa)）を含む）、およびセキュリティ グループの 4種類があります[[2]](#ch34-ref-2)[[6]](#ch34-ref-6)。いずれも固有の SID を持ち、ドメインのセキュリティプリンシパルは AD DS に、ローカルのセキュリティプリンシパルは各コンピューターの SAM に保存されます[[2]](#ch34-ref-2)。
 
 セキュリティプリンシパルには次の 4つの特徴があります[[2]](#ch34-ref-2)[[3]](#ch34-ref-3)[[4]](#ch34-ref-4)[[9]](#ch34-ref-9)。
 
@@ -105,7 +105,7 @@ AD DS のセキュリティプリンシパルは、不変の SID と3つのグ�
 
 | 課題 | 求められること | 主な仕組み |
 | --- | --- | --- |
-| ドメインとローカルの主体管理 | 保存先が異なる主体を混同せず、対象端末のトークンで合流させる | AD DS と SAM の分離、SID と [`objectGUID`](../GLOSSARY.md#term-object-guid)・[ユーザープリンシパル名](../GLOSSARY.md#term-upn)（UPN）・`sAMAccountName` の使い分け |
+| ドメインとローカルのセキュリティプリンシパル管理 | 保存先が異なる主体を混同せず、対象端末のトークンで合流させる | AD DS と SAM の分離、SID と [`objectGUID`](../GLOSSARY.md#term-object-guid)・[ユーザープリンシパル名](../GLOSSARY.md#term-upn)（UPN）・`sAMAccountName` の使い分け |
 | ユーザー アカウントのライフサイクル制御 | 作成・無効化・改名・削除・フラグ変更が認証と権限へ及ぼす影響を制御する | [相対識別子](../GLOSSARY.md#term-rid)（RID）割り当てと `userAccountControl` ビットフラグ |
 | 機械の自律認証 | 人がサインインしていなくても端末や[ドメインコントローラー](../GLOSSARY.md#term-dc)（DC）がドメインと安全に通信する | コンピューター アカウントと [Netlogon セキュアチャネル](../GLOSSARY.md#term-netlogon-secure-channel) |
 | サービスの実行主体分離 | 人間のアカウントに依存せず最小権限でサービスを実行する | LocalSystem・LocalService・NetworkService・仮想アカウント・gMSA／dMSA |
@@ -149,9 +149,9 @@ Windows の認証とアクセス制御では、ユーザー、コンピュータ
 
 <a id="ch34-principal-authorities-a047b7f" name="ch34-principal-authorities-a047b7f"></a>
 
-#### 2.1.2 ドメインの主体とローカルの主体
+#### 2.1.2 ドメインのセキュリティプリンシパルとローカルのセキュリティプリンシパル
 
-ドメインの主体とローカルの主体は、保存される場所が違い、対象のコンピューターで作られるトークンで合流します。その関係を[図34-2](#figure-34-security-principals-01)に示します。
+ドメインのセキュリティプリンシパルとローカルのセキュリティプリンシパルは、保存される場所が違い、対象のコンピューターで作られるトークンで合流します。その関係を[図34-2](#figure-34-security-principals-01)に示します。
 
 <a id="figure-34-security-principals-01" name="figure-34-security-principals-01"></a>
 
@@ -195,7 +195,7 @@ DN は改名や移動で変わるので、オブジェクトを恒久的に識�
 
 メンバーサーバーのローカル `Administrator`（たとえば `S-1-5-21-<メンバーサーバー固有値>-500`）と、ドメインの `Administrator`（`S-1-5-21-<ドメイン固有値>-500`）は、表示名も末尾の相対識別子（RID）（`500`）も同じですが、その手前の識別子が異なるため別の主体です。また、コンピューターがドメインに参加するとローカルの `Administrators` へ `Domain Admins` が既定で追加され[[3]](#ch34-ref-3)（[3.2.2節](#ch34-built-in-privilege-paths-9644c5e)）、ローカルの `Administrators` のメンバーにはローカル アカウントとドメインのグループが並びます。なお、DC では AD DS のインストール後にローカル ユーザーを作れず、DC の Administrator はドメインの Administrator になります[[10]](#ch34-ref-10)。
 
-実機で確かめる：[4.3.2 ローカルの主体とドメインの主体の SID を確認する](#ch34-observe-local-domain-sid)
+実機で確かめる：[4.3.2 ローカルのセキュリティプリンシパルとドメインのセキュリティプリンシパルの SID を確認する](#ch34-observe-local-domain-sid)
 
 <a id="ch34-principal-authorities-2d18ca2" name="ch34-principal-authorities-2d18ca2"></a>
 
@@ -353,7 +353,7 @@ DC のコンピューター アカウントや所属を、一般の端末と同�
 
 さらに詳しく：[3.5 バージョンによる違い（Windows Server 2016〜2025）](#ch34-version-differences)
 
-実機で確かめる：[4.3 メンバーサーバーと DC のアカウント属性・ローカルとドメインの主体を確認する](#ch34-observe-computer-accounts)
+実機で確かめる：[4.3 メンバーサーバーと DC のアカウント属性・ローカルとドメインのセキュリティプリンシパルを確認する](#ch34-observe-computer-accounts)
 
 <a id="ch34-observe-secure-channel-verify" name="ch34-observe-secure-channel-verify"></a>
 
@@ -503,7 +503,7 @@ Get-CimInstance -ClassName Win32_Service |
 
 ユニバーサル グループは、同じフォレストの複数ドメインのアカウント、グローバル グループ、ユニバーサル グループをまとめます。複数ドメインに共通するロールの集約に向きます。ユニバーサル グループのメンバーは、ほかのドメインのユーザーのログオンでも必要になるので、グローバルカタログ（GC）が持ち、ログオン時に GC から得ます（[2.6.2節](#ch34-membership-expansion-02b881c)、[第15章](15-global-catalog.md#ch15-logon-and-gc)）。そのため、頻繁に変わる個人の所属を大規模なユニバーサル グループへ直接集めると、その変更がフォレスト全体の GC に複製され、複製と評価の負荷や運用の範囲が増えます。
 
-ユニバーサル グループのメンバーにできるのは、同じフォレストのアカウントとグループだけです[[3]](#ch34-ref-3)。外部のフォレストや外部ドメインの主体は入れられないので、それらをまとめるには、外部の主体をメンバーにできるリソース側のドメイン ローカル グループを使います[[3]](#ch34-ref-3)（外部の主体は Foreign Security Principal（FSP）として表されます。[2.5.8節](#ch34-group-scopes-6a0aec8)）。
+ユニバーサル グループのメンバーにできるのは、同じフォレストのアカウントとグループだけです[[3]](#ch34-ref-3)。外部のフォレストや外部ドメインのセキュリティプリンシパルは入れられないので、それらをまとめるには、外部の主体をメンバーにできるリソース側のドメイン ローカル グループを使います[[3]](#ch34-ref-3)（外部の主体は Foreign Security Principal（FSP）として表されます。[2.5.8節](#ch34-group-scopes-6a0aec8)）。
 
 <a id="ch34-group-scopes-2e9aa8e" name="ch34-group-scopes-2e9aa8e"></a>
 
@@ -556,7 +556,7 @@ FSP は外部の主体を SID だけで表すので、信頼を削除すると�
 
 #### 2.5.9 ForeignSecurityPrincipals コンテナーの既存オブジェクトの表示
 
-信頼先ドメインの主体や既知 SID を参照する `foreignSecurityPrincipal` オブジェクトは、ドメイン直下の `CN=ForeignSecurityPrincipals` コンテナーに格納されます（[2.5.8節](#ch34-group-scopes-6a0aec8)）。既存のオブジェクトを一覧表示するコマンドは次のとおりです。
+信頼先ドメインのセキュリティプリンシパルや既知 SID を参照する `foreignSecurityPrincipal` オブジェクトは、ドメイン直下の `CN=ForeignSecurityPrincipals` コンテナーに格納されます（[2.5.8節](#ch34-group-scopes-6a0aec8)）。既存のオブジェクトを一覧表示するコマンドは次のとおりです。
 
 ```powershell
 $dn = (Get-ADDomain -Server 'dc01.ad.example.com').DistinguishedName
@@ -1243,7 +1243,7 @@ Remove-ADUser -Identity 'uactest1' -Confirm:$false -Server 'dc01.ad.example.com'
 
 <a id="ch34-observe-computer-accounts" name="ch34-observe-computer-accounts"></a>
 
-### 4.3 メンバーサーバーと DC のアカウント属性・ローカルとドメインの主体を確認する
+### 4.3 メンバーサーバーと DC のアカウント属性・ローカルとドメインのセキュリティプリンシパルを確認する
 
 メンバーサーバーと DC はどちらもコンピューター アカウントを持ちますが、プライマリ グループと制御フラグは異なります（[2.3節](#ch34-computer-accounts)）。あわせて、ローカルとドメインの `Administrator` の SID の違い（[2.1.4節](#ch34-principal-authorities-b1da90b)）と、`CN=Builtin`・`CN=Users` の既定グループの一覧（[3.2.1節](#ch34-built-in-privilege-paths-75e9eb9)）も確認します。
 
@@ -1273,7 +1273,7 @@ Remove-ADUser -Identity 'uactest1' -Confirm:$false -Server 'dc01.ad.example.com'
 
 <a id="ch34-observe-local-domain-sid" name="ch34-observe-local-domain-sid"></a>
 
-#### 4.3.2 ローカルの主体とドメインの主体の SID を確認する
+#### 4.3.2 ローカルのセキュリティプリンシパルとドメインのセキュリティプリンシパルの SID を確認する
 
 メンバーサーバー（`srv01`）上でローカルの `Administrator` とローカルの `Administrators` グループのメンバーを調べ、DC（`dc01`）上のドメイン `Administrator` の SID と照合します（[2.1.4節](#ch34-principal-authorities-b1da90b)）。
 

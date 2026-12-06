@@ -2,7 +2,7 @@
 アカウント衛生	replace	アカウントの棚卸し	tech	account hygiene。Microsoft Learn：アカウント衛生 0、アカウントの整理 22。Qiita：アカウントの棚卸し 53。依頼者が選択	user	2026-12-06
 サイト親和性	replace	サイト アフィニティ	tech	UGMC の msDS-Site-Affinity。Microsoft Learn：サイト親和性 0、サイト アフィニティ 1。依頼者が選択	user	2026-12-05
 サービス主体	ask	サービス プリンシパル	tech	Microsoft Learn 44 対 9418（サービス プリンシパル）。principal の直訳で、公式の資料はカタカナの「プリンシパル」を使う。（全章の検査 2026-12-05）		2026-12-05
-ドメインの主体	ask	ドメインのセキュリティ プリンシパル	tech	Microsoft Learn 0 対 —（ドメインのセキュリティ プリンシパル）。security principal を「主体」と訳した語で、公式の語と違う。（全章の検査 2026-12-05）		2026-12-05
+ドメインの主体	replace	ドメインのセキュリティプリンシパル	tech	Microsoft Learn ではどの形もほぼ 0。対のローカルの主体もローカルのセキュリティプリンシパルに。ほかの「主体」は変えない。依頼者が選択	user	2026-12-06
 ポリシー用領域	replace	ポリシー キー	tech	Microsoft Learn 0 対 338（ポリシー キー）。依頼者が選択。表記ゆれのポリシーキーも空白ありにそろえた	user	2026-12-05
 一次トークン	replace	プライマリ トークン	tech	Microsoft Learn 0 対 176（プライマリ トークン）。第34章とそろえる。依頼者が選択	user	2026-12-05
 人間の特権	replace	人が使う特権（アカウント）	tech	人間の管理者と同じ	第66章の書き直し（依頼者が全体を了承）	2026-12-05
